@@ -19,45 +19,38 @@ export function getSupabase(): SupabaseClient {
 
 export async function getGuildSettings(guildId: string): Promise<Record<string, unknown>> {
   const { data, error } = await getSupabase().from('guilds').select('settings').eq('id', guildId).maybeSingle();
-  if (error || !data) return {};
+  if (error) {
+    console.error('guild settings read failed', error.message);
+    throw new Error('Request failed');
+  }
+  if (!data) return {};
   return (data.settings as Record<string, unknown>) || {};
 }
 
 export async function patchGuildSettings(guildId: string, patch: Record<string, unknown>) {
   const supabase = getSupabase();
-  let last = mergeSettings({}, patch);
 
-  for (let attempt = 0; attempt < 5; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     const { data, error } = await supabase.from('guilds').select('settings').eq('id', guildId).maybeSingle();
     if (error) {
-      console.error('guild settings read failed');
+      console.error('guild settings read failed', error.message);
       throw new Error('Request failed');
     }
 
-    const current = (data?.settings as Record<string, unknown> | null) ?? null;
-    const next = mergeSettings(current || {}, patch);
-    last = next;
+    const current = (data?.settings as Record<string, unknown> | null) || {};
+    const next = mergeSettings(current, patch);
 
-    if (!data) {
-      const inserted = await supabase.from('guilds').insert({ id: guildId, settings: next }).select('id');
-      if (!inserted.error && inserted.data?.length) return next;
-      continue;
-    }
+    const { error: writeError } = await supabase.from('guilds').upsert(
+      { id: guildId, settings: next },
+      { onConflict: 'id' }
+    );
 
-    let query = supabase.from('guilds').update({ settings: next }).eq('id', guildId);
-    query = current === null ? query.is('settings', null) : query.eq('settings', current);
-    const updated = await query.select('id');
-    if (updated.error) {
-      console.error('guild settings write failed');
-      throw new Error('Request failed');
-    }
-    if (updated.data?.length) return next;
+    if (!writeError) return next;
+
+    console.error('guild settings write failed', writeError.message, writeError.code);
+    // brief pause then retry (concurrent write / transient)
+    await new Promise((r) => setTimeout(r, 40 * (attempt + 1)));
   }
 
-  const fallback = await supabase.from('guilds').upsert({ id: guildId, settings: last });
-  if (fallback.error) {
-    console.error('guild settings fallback failed');
-    throw new Error('Request failed');
-  }
-  return last;
+  throw new Error('Request failed');
 }
