@@ -185,8 +185,8 @@ export default function TicketsPage() {
             allowEmpty
           />
           <ChannelSelect
-            label="Canal de logs"
-            subtitle="Donde se registran aperturas y cierres."
+            label="Registro de este panel"
+            subtitle="Aperturas y cierres de estos tickets. No es el canal de Logs del servidor."
             value={draft.canal_logs || ''}
             onChange={(v) => setDraft((d) => ({ ...d, canal_logs: v || undefined }))}
             channels={channels}

@@ -101,9 +101,9 @@ export default function WarnPage() {
         )}
       </Card>
 
-      <p className="text-sm text-zinc-500">
-        Textos del warn, auto-ban y formato del mensaje →{' '}
-        <Link href={`/dashboard/${guildId}/embeds`} className="text-zinc-300 underline-offset-2 hover:text-white hover:underline">
+      <p className="text-sm text-zinc-200">
+        Textos del aviso y del ban automático en{' '}
+        <Link href={`/dashboard/${guildId}/embeds`} className="lp-link">
           Personalización
         </Link>
         .

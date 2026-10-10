@@ -90,7 +90,7 @@ export default function TtsPage() {
           <StatusChip label="Canal de texto" status={textStatus} />
           <StatusChip label="Canal de voz" status={voiceStatus} />
         </div>
-        <p className="text-xs leading-relaxed text-zinc-500">
+        <p className="text-xs leading-relaxed text-zinc-300">
           En Discord: <code className="text-zinc-300">/tts join</code> para conectar,{' '}
           <code className="text-zinc-300">/tts leave</code> para salir. Cada usuario puede elegir su voz con{' '}
           <code className="text-zinc-300">/tts voice</code> o un apodo con{' '}

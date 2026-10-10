@@ -164,12 +164,9 @@ export default function EmbedsPage() {
         description="Título, descripción, color y formato. El comportamiento (público/DM/auto-ban) se configura en Moderación y Advertencias."
       />
 
-      <p className="text-sm text-zinc-500">
-        Embeds genéricos (anuncios, reglas) →{' '}
-        <Link
-          href={`/dashboard/${guildId}/templates`}
-          className="text-zinc-300 underline-offset-2 hover:text-white hover:underline"
-        >
+      <p className="text-sm text-zinc-200">
+        Anuncios y reglas en{' '}
+        <Link href={`/dashboard/${guildId}/templates`} className="lp-link">
           Plantillas
         </Link>
         .
@@ -212,7 +209,7 @@ export default function EmbedsPage() {
           <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
             <div>
               <div className="text-sm font-semibold text-white">Vista previa</div>
-              <p className="mt-0.5 text-xs text-zinc-500">Así se verá aproximadamente en Discord.</p>
+              <p className="mt-0.5 text-xs text-zinc-300">Así se verá aproximadamente en Discord.</p>
             </div>
             <MessageFormatRow
               asEmbed={asEmbed}

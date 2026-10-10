@@ -100,7 +100,7 @@ export default function OpsPage() {
                   : 'border-white/10 bg-[#0a0a0b] hover:border-white/20'
               }`}
             >
-              <div className="flex items-center gap-2 text-zinc-500">
+              <div className="flex items-center gap-2 text-zinc-300">
                 <Icon size={14} />
                 <span className="text-[11px] font-medium tracking-wide uppercase">{t.label}</span>
               </div>
@@ -122,7 +122,7 @@ export default function OpsPage() {
                     <div className="truncate text-sm text-white">
                       Usuario <span className="font-mono text-zinc-300">{String(w.user_id)}</span>
                     </div>
-                    <div className="truncate text-xs text-zinc-500">{String(w.reason || 'Sin motivo')}</div>
+                    <div className="truncate text-xs text-zinc-300">{String(w.reason || 'Sin motivo')}</div>
                   </div>
                   <div className="shrink-0 text-[11px] text-zinc-600">{fmtDate(w.timestamp || w.created_at)}</div>
                 </li>
@@ -145,7 +145,7 @@ export default function OpsPage() {
                       <span className="mx-1.5 text-zinc-600">·</span>
                       <span className="font-mono text-zinc-300">{String(a.user_id || a.target_id)}</span>
                     </div>
-                    <div className="truncate text-xs text-zinc-500">{String(a.reason || '—')}</div>
+                    <div className="truncate text-xs text-zinc-300">{String(a.reason || '—')}</div>
                   </div>
                   <div className="shrink-0 text-[11px] text-zinc-600">{fmtDate(a.timestamp || a.created_at)}</div>
                 </li>
@@ -161,7 +161,7 @@ export default function OpsPage() {
               {giveaways.slice(0, 20).map((g, i) => (
                 <li key={String(g.id || i)} className="bg-[#0a0a0b] px-4 py-3">
                   <div className="text-sm text-white">{String(g.prize || g.title || `Giveaway ${i + 1}`)}</div>
-                  <div className="mt-0.5 text-xs text-zinc-500">
+                  <div className="mt-0.5 text-xs text-zinc-300">
                     {String(g.status || '—')} · {fmtDate(g.ends_at || g.created_at)}
                   </div>
                 </li>
@@ -177,7 +177,7 @@ export default function OpsPage() {
               {polls.slice(0, 20).map((p, i) => (
                 <li key={String(p.id || i)} className="bg-[#0a0a0b] px-4 py-3">
                   <div className="text-sm text-white">{String(p.question || p.title || `Poll ${i + 1}`)}</div>
-                  <div className="mt-0.5 text-xs text-zinc-500">{fmtDate(p.created_at || p.ends_at)}</div>
+                  <div className="mt-0.5 text-xs text-zinc-300">{fmtDate(p.created_at || p.ends_at)}</div>
                 </li>
               ))}
             </ul>

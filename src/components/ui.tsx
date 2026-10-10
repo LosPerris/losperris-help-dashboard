@@ -46,13 +46,13 @@ export function Toggle({
           {hint && <div className="mt-1 text-[12px] leading-snug text-zinc-300">{hint}</div>}
         </div>
         <div className="mt-3 flex items-center justify-between">
-          <span className={`text-[12px] font-medium ${checked ? 'text-zinc-100' : 'text-zinc-400'}`}>
+          <span className={`text-[12px] font-medium ${checked ? 'text-white' : 'text-zinc-300'}`}>
             {checked ? 'Activo' : 'Off'}
           </span>
           <span
             role="switch"
             aria-checked={checked}
-            className={`relative h-6 w-10 shrink-0 rounded-full transition ${checked ? 'bg-zinc-500' : 'bg-zinc-700'}`}
+            className={`relative h-6 w-10 shrink-0 rounded-full transition ${checked ? 'bg-[var(--lp-accent)]' : 'bg-zinc-600'}`}
           >
             <span
               className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white transition ${checked ? 'translate-x-4' : ''}`}

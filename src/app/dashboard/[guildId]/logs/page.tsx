@@ -26,18 +26,23 @@ export default function LogsPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader title="Logs" description="Canales y tipos de eventos a registrar." />
+      <PageHeader
+        title="Logs"
+        description="Registro interno. No es el canal donde el bot anuncia bans o advertencias en público."
+      />
 
       <Card title="Canales">
         <ChannelSelect
-          label="Canal de logs"
+          label="Eventos del servidor"
+          subtitle="Roles, mensajes y entradas o salidas de voz."
           value={String(settings.logs_channel || '')}
           onChange={(v) => set('logs_channel', v || null)}
           channels={channels}
           types={[0, 5]}
         />
         <ChannelSelect
-          label="Canal de modlogs"
+          label="Historial de sanciones"
+          subtitle="Copia interna de warns, bans y kicks. El anuncio público se elige en Moderación o Advertencias."
           value={String(settings.modlogs_channel || '')}
           onChange={(v) => set('modlogs_channel', v || null)}
           channels={channels}

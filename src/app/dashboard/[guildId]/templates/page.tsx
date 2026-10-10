@@ -188,11 +188,11 @@ export default function TemplatesPage() {
         description="Biblioteca de embeds reutilizables (anuncios, reglas, etc.). No es lo mismo que Personalización de warn/ban."
       />
 
-      <p className="text-sm text-zinc-500">
+      <p className="text-sm text-zinc-200">
         Textos de moderación →{' '}
         <Link
           href={`/dashboard/${guildId}/embeds`}
-          className="text-zinc-300 underline-offset-2 hover:text-white hover:underline"
+          className="lp-link"
         >
           Personalización
         </Link>

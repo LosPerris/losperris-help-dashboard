@@ -36,6 +36,16 @@
 }
 
 /* Fondo estilo losperris.dev: estrellas + grain (sin glows) */
+.lp-link {
+  color: var(--lp-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.lp-link:hover {
+  color: var(--lp-accent-hover);
+}
+
 body {
   color: var(--lp-text);
   min-height: 100vh;
