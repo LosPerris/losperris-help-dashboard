@@ -15,12 +15,12 @@ export type DropdownOption = {
 const triggerClass =
   'flex w-full items-center gap-2.5 rounded-[var(--lp-radius)] border border-white/[0.06] bg-black px-3 py-2.5 text-left text-sm transition hover:border-white/12 focus:border-[var(--lp-accent)]/50 focus:outline-none';
 const panelClass =
-  'absolute z-50 mt-2 overflow-hidden rounded-[var(--lp-radius-lg)] border-2 border-[var(--lp-accent)] bg-black shadow-2xl shadow-black/80';
+  'absolute z-50 mt-2 overflow-hidden rounded-[var(--lp-radius-lg)] border border-[var(--lp-accent)]/35 bg-black shadow-2xl shadow-black/80';
 const itemClass = (active: boolean) =>
-  `flex w-full items-center gap-2.5 rounded-lg border-l-2 px-2.5 py-2 text-left text-sm transition ${
+  `flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition ${
     active
-      ? 'border-[var(--lp-accent)] bg-[var(--lp-nav-active)] font-medium text-white'
-      : 'border-transparent text-zinc-300 hover:border-[var(--lp-accent)]/40 hover:bg-white/[0.04]'
+      ? 'bg-[var(--lp-nav-active)] font-medium text-white'
+      : 'text-zinc-300 hover:bg-white/[0.04]'
   }`;
 
 function useClickOutside(open: boolean, setOpen: (v: boolean) => void) {
@@ -103,7 +103,7 @@ export function SearchableDropdown({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className={`${triggerClassName || triggerClass} ${open ? 'border-[var(--lp-accent)]' : ''}`}
+        className={`${triggerClassName || triggerClass} ${open ? 'border-[var(--lp-accent)]/45' : ''}`}
       >
         {leading && <span className="shrink-0 text-zinc-500">{leading}</span>}
         <span className="min-w-0 flex-1">
@@ -120,7 +120,7 @@ export function SearchableDropdown({
       {open && (
         <div className={`${panelClass} w-full`}>
           {searchable && (
-            <div className="border-b border-[var(--lp-accent)]/50 p-2">
+            <div className="border-b border-[var(--lp-accent)]/25 p-2">
               <div className="relative">
                 <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-zinc-500">
                   <Icons.search size={14} />
