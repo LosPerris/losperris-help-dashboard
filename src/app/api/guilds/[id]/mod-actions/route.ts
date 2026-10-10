@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { assertGuildAccess } from '@/lib/permissions';
 import { getSupabase } from '@/lib/supabase';
 import { dbFailure } from '@/lib/apiError';
+import { fetchGuildMemberProfile } from '@/lib/discord';
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -18,5 +19,12 @@ export async function GET(_req: NextRequest, ctx: Ctx) {
     .limit(100);
 
   if (error) return dbFailure('mod actions list');
-  return NextResponse.json({ actions: data || [] });
+  const rows = data || [];
+  const ids = [...new Set(rows.flatMap((a) => [a.user_id, a.target_id, a.moderator_id].filter(Boolean).map(String)))];
+  const profiles = await Promise.all(ids.slice(0, 40).map((uid) => fetchGuildMemberProfile(id, uid)));
+  const people: Record<string, { name: string; username: string; avatar: string | null }> = {};
+  profiles.forEach((p) => {
+    if (p) people[p.id] = { name: p.name, username: p.username, avatar: p.avatar };
+  });
+  return NextResponse.json({ actions: rows, people });
 }

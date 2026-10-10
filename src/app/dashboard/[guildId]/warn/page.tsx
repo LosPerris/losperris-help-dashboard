@@ -6,6 +6,7 @@ import { useChannels, useGuildSettings } from '@/hooks/useGuildSettings';
 import {
   Card,
   Toggle,
+  ToggleGrid,
   SaveBar,
   Field,
   inputClass,
@@ -35,7 +36,7 @@ export default function WarnPage() {
   const autoBan = Boolean(settings.warn_auto_ban);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
         title="Advertencias"
         description="Canal, aviso público, mensaje privado y ban automático al llegar al límite."
@@ -51,42 +52,44 @@ export default function WarnPage() {
         />
       </Card>
 
-      <Card title="Advertir">
-        <Toggle
-          label="Anunciar en el canal"
-          hint="Publica la advertencia en el canal de arriba."
-          checked={Boolean(settings.warn_public)}
-          onChange={(v) => set('warn_public', v)}
-        />
-        <Toggle
-          label="Avisar por mensaje privado"
-          hint="Le escribe al usuario advertido."
-          checked={Boolean(settings.warn_dm)}
-          onChange={(v) => set('warn_dm', v)}
-        />
-      </Card>
-
-      <Card title="Quitar advertencia">
-        <Toggle
-          label="Anunciar en el canal"
-          hint="Publica cuando se retira una advertencia."
-          checked={Boolean(settings.unwarn_public)}
-          onChange={(v) => set('unwarn_public', v)}
-        />
-        <Toggle
-          label="Avisar por mensaje privado"
-          hint="Le escribe al usuario."
-          checked={Boolean(settings.unwarn_dm)}
-          onChange={(v) => set('unwarn_dm', v)}
-        />
-      </Card>
-
-      <Card title="Ban automático" description="Si llega al número de advertencias, el bot banea.">
-        <Toggle
-          label="Activar ban automático"
-          checked={autoBan}
-          onChange={(v) => set('warn_auto_ban', v)}
-        />
+      <Card title="Avisos">
+        <ToggleGrid>
+          <Toggle
+            compact
+            label="Anunciar advertencia"
+            hint="La publica en el canal de arriba."
+            checked={Boolean(settings.warn_public)}
+            onChange={(v) => set('warn_public', v)}
+          />
+          <Toggle
+            compact
+            label="DM al advertir"
+            hint="Le escribe al usuario advertido."
+            checked={Boolean(settings.warn_dm)}
+            onChange={(v) => set('warn_dm', v)}
+          />
+          <Toggle
+            compact
+            label="Anunciar al quitar"
+            hint="Publica cuando se retira una advertencia."
+            checked={Boolean(settings.unwarn_public)}
+            onChange={(v) => set('unwarn_public', v)}
+          />
+          <Toggle
+            compact
+            label="DM al quitar"
+            hint="Le escribe al usuario."
+            checked={Boolean(settings.unwarn_dm)}
+            onChange={(v) => set('unwarn_dm', v)}
+          />
+          <Toggle
+            compact
+            label="Ban automático"
+            hint="Banea al llegar al límite."
+            checked={autoBan}
+            onChange={(v) => set('warn_auto_ban', v)}
+          />
+        </ToggleGrid>
         {autoBan && (
           <Field label="Número de advertencias" subtitle="Al llegar a este número se banea.">
             <input

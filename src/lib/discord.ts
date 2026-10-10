@@ -183,6 +183,47 @@ export async function fetchGuildRoles(guildId: string): Promise<DiscordRole[]> {
   return roles;
 }
 
+export type DiscordMemberProfile = {
+  id: string;
+  name: string;
+  username: string;
+  avatar: string | null;
+};
+
+const memberCache = new Map<string, CacheEntry<DiscordMemberProfile | null>>();
+
+export async function fetchGuildMemberProfile(
+  guildId: string,
+  userId: string
+): Promise<DiscordMemberProfile | null> {
+  const key = `${guildId}:${userId}`;
+  const cached = memberCache.get(key);
+  if (cached && Date.now() <= cached.expires) return cached.value;
+
+  const token = process.env.DISCORD_BOT_TOKEN;
+  if (!token) return null;
+
+  try {
+    const member = (await discordFetch(`/guilds/${guildId}/members/${userId}`, token, true)) as {
+      nick?: string | null;
+      user?: { id: string; username: string; global_name?: string | null; avatar?: string | null };
+    };
+    const user = member.user;
+    if (!user) return null;
+    const profile: DiscordMemberProfile = {
+      id: user.id,
+      username: user.username,
+      name: member.nick || user.global_name || user.username,
+      avatar: userAvatarUrl({ id: user.id, avatar: user.avatar || null }),
+    };
+    memberCache.set(key, { value: profile, expires: Date.now() + CHANNELS_TTL });
+    return profile;
+  } catch {
+    memberCache.set(key, { value: null, expires: Date.now() + 60_000 });
+    return null;
+  }
+}
+
 export async function fetchBotUser() {
   const token = process.env.DISCORD_BOT_TOKEN;
   if (!token) throw new DiscordApiError(500);

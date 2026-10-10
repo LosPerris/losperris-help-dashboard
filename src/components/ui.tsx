@@ -127,6 +127,8 @@ export function MessageFormatRow({
   onFooterText,
   footerIcon,
   onFooterIcon,
+  image,
+  onImage,
   className = '',
 }: {
   asEmbed: boolean;
@@ -137,6 +139,8 @@ export function MessageFormatRow({
   onFooterText?: (v: boolean) => void;
   footerIcon?: boolean;
   onFooterIcon?: (v: boolean) => void;
+  image?: boolean;
+  onImage?: (v: boolean) => void;
   className?: string;
 }) {
   return (
@@ -178,6 +182,9 @@ export function MessageFormatRow({
           disabled={!asEmbed}
           onChange={onFooterIcon}
         />
+      )}
+      {onImage && (
+        <FormatCheck label="Imagen" checked={image === true} disabled={!asEmbed} onChange={onImage} />
       )}
     </div>
   );

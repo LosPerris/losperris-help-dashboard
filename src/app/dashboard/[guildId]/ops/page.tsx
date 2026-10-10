@@ -7,6 +7,7 @@ import { SectionLoader } from '@/components/PageLoader';
 import { Icons } from '@/components/Icons';
 
 type Row = Record<string, unknown>;
+type Person = { name: string; username: string; avatar: string | null };
 
 const TABS = [
   { id: 'warns', label: 'Advertencias', icon: 'alert' as const },
@@ -15,11 +16,42 @@ const TABS = [
   { id: 'polls', label: 'Polls', icon: 'list' as const },
 ];
 
-function fmtDate(v: unknown) {
-  if (!v) return '—';
+function parseTime(v: unknown): Date | null {
+  if (v == null || v === '') return null;
+  if (typeof v === 'number' || (typeof v === 'string' && /^\d+$/.test(v))) {
+    const n = Number(v);
+    const d = new Date(n < 1e12 ? n * 1000 : n);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
   const d = new Date(String(v));
-  if (Number.isNaN(d.getTime())) return String(v);
-  return d.toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' });
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function fmtDate(v: unknown) {
+  const d = parseTime(v);
+  if (!d) return '—';
+  return d.toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function personLabel(people: Record<string, Person>, id: unknown) {
+  const key = String(id || '');
+  const p = people[key];
+  if (p) return p;
+  return { name: key ? `Usuario ${key}` : 'Desconocido', username: '', avatar: null };
+}
+
+function Avatar({ person }: { person: { name: string; avatar: string | null } }) {
+  if (person.avatar) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={person.avatar} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
+    );
+  }
+  return (
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-medium text-zinc-200">
+      {person.name.slice(0, 1).toUpperCase()}
+    </span>
+  );
 }
 
 function Empty({ label }: { label: string }) {
@@ -40,6 +72,7 @@ export default function OpsPage() {
   const [actions, setActions] = useState<Row[]>([]);
   const [giveaways, setGiveaways] = useState<Row[]>([]);
   const [polls, setPolls] = useState<Row[]>([]);
+  const [people, setPeople] = useState<Record<string, Person>>({});
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState('warns');
@@ -56,6 +89,7 @@ export default function OpsPage() {
         if (w.error || m.error) setError(w.error || m.error);
         setWarnings(w.warnings || []);
         setActions(m.actions || []);
+        setPeople({ ...(w.people || {}), ...(m.people || {}) });
         setGiveaways(g.giveaways || []);
         setPolls(p.polls || []);
       })
@@ -116,17 +150,23 @@ export default function OpsPage() {
         {tab === 'warns' &&
           (warnings.length ? (
             <ul className="divide-y divide-white/[0.05] overflow-hidden rounded-xl border border-white/10">
-              {warnings.slice(0, 40).map((w, i) => (
-                <li key={String(w.id || i)} className="flex flex-col gap-1 bg-[#0a0a0b] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0">
-                    <div className="truncate text-sm text-white">
-                      Usuario <span className="font-mono text-zinc-300">{String(w.user_id)}</span>
+              {warnings.slice(0, 40).map((w, i) => {
+                const user = personLabel(people, w.user_id);
+                const mod = personLabel(people, w.moderator_id);
+                return (
+                  <li key={String(w.id || i)} className="flex items-center gap-3 bg-[#0a0a0b] px-4 py-3">
+                    <Avatar person={user} />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm text-white">{user.name}</div>
+                      <div className="truncate text-xs text-zinc-300">
+                        {String(w.reason || 'Sin especificar')}
+                        {mod.username || mod.name !== 'Desconocido' ? ` · por ${mod.name}` : ''}
+                      </div>
                     </div>
-                    <div className="truncate text-xs text-zinc-300">{String(w.reason || 'Sin motivo')}</div>
-                  </div>
-                  <div className="shrink-0 text-[11px] text-zinc-600">{fmtDate(w.timestamp || w.created_at)}</div>
-                </li>
-              ))}
+                    <time className="shrink-0 text-[11px] text-zinc-400">{fmtDate(w.timestamp || w.created_at)}</time>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <Empty label="advertencias" />
@@ -135,21 +175,25 @@ export default function OpsPage() {
         {tab === 'actions' &&
           (actions.length ? (
             <ul className="divide-y divide-white/[0.05] overflow-hidden rounded-xl border border-white/10">
-              {actions.slice(0, 40).map((a, i) => (
-                <li key={String(a.id || i)} className="flex flex-col gap-1 bg-[#0a0a0b] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0">
-                    <div className="text-sm">
-                      <span className="font-medium text-[var(--lp-accent)]">
-                        {String(a.type || a.action_type || 'acción')}
-                      </span>
-                      <span className="mx-1.5 text-zinc-600">·</span>
-                      <span className="font-mono text-zinc-300">{String(a.user_id || a.target_id)}</span>
+              {actions.slice(0, 40).map((a, i) => {
+                const user = personLabel(people, a.user_id || a.target_id);
+                return (
+                  <li key={String(a.id || i)} className="flex items-center gap-3 bg-[#0a0a0b] px-4 py-3">
+                    <Avatar person={user} />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm">
+                        <span className="font-medium text-[var(--lp-accent)]">
+                          {String(a.type || a.action_type || 'acción')}
+                        </span>
+                        <span className="mx-1.5 text-zinc-500">·</span>
+                        <span className="text-white">{user.name}</span>
+                      </div>
+                      <div className="truncate text-xs text-zinc-300">{String(a.reason || 'Sin especificar')}</div>
                     </div>
-                    <div className="truncate text-xs text-zinc-300">{String(a.reason || '—')}</div>
-                  </div>
-                  <div className="shrink-0 text-[11px] text-zinc-600">{fmtDate(a.timestamp || a.created_at)}</div>
-                </li>
-              ))}
+                    <time className="shrink-0 text-[11px] text-zinc-400">{fmtDate(a.timestamp || a.created_at)}</time>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <Empty label="acciones" />

@@ -176,10 +176,12 @@ export default function EmbedsPage() {
   const thumbnailKey = `${stylePrefix}_thumbnail`;
   const footerTextKey = `${stylePrefix}_footer_text`;
   const footerIconKey = `${stylePrefix}_footer_icon`;
+  const imageKey = `${stylePrefix}_image`;
   const asEmbed = settings[asEmbedKey] !== false;
   const showThumb = settings[thumbnailKey] !== false;
   const showFooterText = settings[footerTextKey] !== false;
   const showFooterIcon = settings[footerIconKey] !== false;
+  const showImage = settings[imageKey] === true;
   const title = field.titleKey ? String(settings[field.titleKey] || '') : '';
   const desc = String(settings[field.descKey] || '');
   const color = normalizeHex(
@@ -200,6 +202,7 @@ export default function EmbedsPage() {
       `${f.stylePrefix}_thumbnail`,
       `${f.stylePrefix}_footer_text`,
       `${f.stylePrefix}_footer_icon`,
+      `${f.stylePrefix}_image`,
     ].filter(Boolean)
   );
 
@@ -271,6 +274,8 @@ export default function EmbedsPage() {
               onFooterText={(v) => set(footerTextKey, v)}
               footerIcon={showFooterIcon}
               onFooterIcon={(v) => set(footerIconKey, v)}
+              image={showImage}
+              onImage={(v) => set(imageKey, v)}
             />
           </div>
           <div className={`mb-2 ${asEmbed ? '' : 'text-zinc-500'}`}>
@@ -296,6 +301,7 @@ export default function EmbedsPage() {
             footer={!asEmbed || isDm || noTitle ? undefined : 'Moderador: Moderador#0001'}
             showFooterText={showFooterText}
             showFooterIcon={showFooterIcon}
+            imageUrl={asEmbed && showImage ? '/back.png' : undefined}
           />
         </div>
       </Card>

@@ -2,7 +2,7 @@
 
 import { useParams } from 'next/navigation';
 import { useChannels, useGuildSettings } from '@/hooks/useGuildSettings';
-import { Card, Toggle, SaveBar, PageHeader } from '@/components/ui';
+import { Card, Toggle, ToggleGrid, SaveBar, PageHeader } from '@/components/ui';
 import { SectionLoader } from '@/components/PageLoader';
 import { ChannelSelect } from '@/components/ChannelSelect';
 
@@ -24,7 +24,7 @@ export default function ModerationPage() {
   if (error) return <p className="text-red-300">{error}</p>;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
         title="Moderación"
         description="Ban, kick, timeout y unban. Cada acción tiene su anuncio en el canal y, si aplica, un mensaje privado."
@@ -40,24 +40,35 @@ export default function ModerationPage() {
         />
       </Card>
 
-      {ACTIONS.map((action) => (
-        <Card key={action.title} title={action.title}>
-          <Toggle
-            label="Anunciar en el canal"
-            hint="Publica la acción en el canal de moderación."
-            checked={Boolean(settings[action.publicKey])}
-            onChange={(v) => set(action.publicKey, v)}
-          />
-          {action.dmKey && (
-            <Toggle
-              label="Avisar por mensaje privado"
-              hint="Le escribe al usuario afectado."
-              checked={Boolean(settings[action.dmKey])}
-              onChange={(v) => set(action.dmKey!, v)}
-            />
-          )}
-        </Card>
-      ))}
+      <Card title="Acciones">
+        <ToggleGrid>
+          {ACTIONS.flatMap((action) => {
+            const items = [
+              <Toggle
+                key={action.publicKey}
+                compact
+                label={`${action.title} en el canal`}
+                hint="Anuncio público."
+                checked={Boolean(settings[action.publicKey])}
+                onChange={(v) => set(action.publicKey, v)}
+              />,
+            ];
+            if (action.dmKey) {
+              items.push(
+                <Toggle
+                  key={action.dmKey}
+                  compact
+                  label={`DM de ${action.title.toLowerCase()}`}
+                  hint="Mensaje privado al usuario."
+                  checked={Boolean(settings[action.dmKey])}
+                  onChange={(v) => set(action.dmKey!, v)}
+                />
+              );
+            }
+            return items;
+          })}
+        </ToggleGrid>
+      </Card>
 
       <SaveBar
         dirty={dirty}

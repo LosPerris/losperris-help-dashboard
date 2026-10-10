@@ -21,6 +21,7 @@ export const MESSAGE_STYLE_BOOLEANS = MESSAGE_STYLE_PREFIXES.flatMap((p) => [
   `${p}_thumbnail`,
   `${p}_footer_text`,
   `${p}_footer_icon`,
+  `${p}_image`,
 ]) as unknown as readonly string[];
 
 export const BOOLEAN_SETTINGS = [
@@ -298,7 +299,8 @@ export const DEFAULTS: Record<string, unknown> = {
   verification_provider: 'cloudflare',
   tts_default_voice: 'es-MX-DaliaNeural',
   ...EMBED_COLOR_DEFAULTS,
-  ...Object.fromEntries(MESSAGE_STYLE_BOOLEANS.map((k) => [k, true])),
+  ...Object.fromEntries(MESSAGE_STYLE_BOOLEANS.filter((k) => !k.endsWith('_image')).map((k) => [k, true])),
+  ...Object.fromEntries(MESSAGE_STYLE_BOOLEANS.filter((k) => k.endsWith('_image')).map((k) => [k, false])),
 };
 
 export function withDefaults(settings: Record<string, unknown>) {
