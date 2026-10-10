@@ -2,6 +2,7 @@
 
 import { ReactNode, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { COLOR_PRESETS, normalizeHex } from '@/lib/guildConfig';
+import { useToastOnMessage } from './Toast';
 
 export function Card({ title, children, description }: { title?: string; description?: string; children: ReactNode }) {
   return (
@@ -569,6 +570,8 @@ export function SaveBar({
   onSave: () => void;
   onReset: () => void;
 }) {
+  useToastOnMessage(message);
+
   if (!dirty && !message) return null;
   return (
     <div className="sticky bottom-4 z-20 flex items-center justify-between gap-3 rounded-2xl border border-[var(--lp-accent)]/30 bg-[rgba(17,17,19,0.95)] px-4 py-3 shadow-xl backdrop-blur">

@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { getSession } from '@/lib/session';
 import { redirect } from 'next/navigation';
 import { TopNav } from '@/components/TopNav';
@@ -46,9 +45,9 @@ export default async function Home({
             </p>
           )}
 
-          <Link href="/api/auth/login" className="lp-btn-primary mt-7 px-6 py-3">
+          <a href="/api/auth/login" className="lp-btn-primary mt-7 px-6 py-3">
             Entrar con Discord
-          </Link>
+          </a>
           <p className="mt-3 max-w-sm text-xs leading-relaxed text-zinc-500">
             Discord pide identificarte y ver tus servidores. No hay invitación pública.
           </p>

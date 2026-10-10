@@ -35,9 +35,9 @@ export function TopNav({ username, avatarUrl, showMarketingLinks = true }: Props
           {username ? (
             <UserMenu username={username} avatarUrl={avatarUrl} />
           ) : (
-            <Link href="/api/auth/login" className="lp-btn-primary">
+            <a href="/api/auth/login" className="lp-btn-primary">
               Entrar con Discord
-            </Link>
+            </a>
           )}
         </div>
       </div>

@@ -15,6 +15,7 @@ import {
 import { ChannelSelect, RoleSelect } from '@/components/ChannelSelect';
 import { SectionLoader } from '@/components/PageLoader';
 import { Icons } from '@/components/Icons';
+import { useToastOnMessage } from '@/components/Toast';
 import { normalizeHex } from '@/lib/guildConfig';
 
 type Panel = {
@@ -72,6 +73,7 @@ export default function TicketsPage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  useToastOnMessage(msg);
 
   const load = useCallback(() => {
     setLoading(true);

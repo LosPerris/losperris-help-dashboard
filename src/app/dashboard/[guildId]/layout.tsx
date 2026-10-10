@@ -4,12 +4,6 @@ import { useEffect, useState } from 'react';
 import { useParams, usePathname } from 'next/navigation';
 import { Sidebar } from '@/components/Sidebar';
 import { Icons } from '@/components/Icons';
-import {
-  PageLoader,
-  SectionLoadingProvider,
-  useRouteLoading,
-  useSectionLoading,
-} from '@/components/PageLoader';
 import { cachedFetchJson } from '@/lib/clientCache';
 import { GuildProvider } from '@/components/GuildContext';
 import { UserMenu } from '@/components/UserMenu';
@@ -42,10 +36,6 @@ function GuildShell({ children }: { children: React.ReactNode }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [me, setMe] = useState<Me['user']>(null);
-
-  const routeLoading = useRouteLoading();
-  const sectionLoading = useSectionLoading();
-  const loading = routeLoading || sectionLoading;
 
   useEffect(() => {
     cachedFetchJson<{ guilds: (Guild & { botPresent?: boolean })[] }>('/api/guilds', 120_000)
@@ -104,7 +94,6 @@ function GuildShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-        <PageLoader active={loading} />
         <header className="flex h-12 shrink-0 items-center justify-between border-b border-white/[0.04] bg-[var(--lp-bg-sidebar)] px-4 md:px-6">
           <div className="flex items-center gap-3">
             <button
@@ -125,11 +114,7 @@ function GuildShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main
-          className={`lp-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 md:p-8 ${
-            loading ? 'invisible' : ''
-          }`}
-        >
+        <main className="lp-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 md:p-8">
           {children}
         </main>
       </div>
@@ -139,9 +124,5 @@ function GuildShell({ children }: { children: React.ReactNode }) {
 }
 
 export default function GuildLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <SectionLoadingProvider>
-      <GuildShell>{children}</GuildShell>
-    </SectionLoadingProvider>
-  );
+  return <GuildShell>{children}</GuildShell>;
 }
