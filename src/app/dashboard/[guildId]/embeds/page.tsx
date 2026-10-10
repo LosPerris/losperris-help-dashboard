@@ -208,16 +208,6 @@ export default function EmbedsPage() {
 
         <VariableChips vars={field.vars} onInsert={insertVar} />
 
-        {asEmbed && (
-          <Field label="Color del embed" subtitle="Barra lateral del mensaje en Discord.">
-            <ColorPicker
-              value={color}
-              fallback={EMBED_COLOR_DEFAULTS[field.colorKey]}
-              onChange={(v) => set(field.colorKey, normalizeHex(v, EMBED_COLOR_DEFAULTS[field.colorKey]))}
-            />
-          </Field>
-        )}
-
         <div>
           <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
             <div>
@@ -230,6 +220,15 @@ export default function EmbedsPage() {
               thumbnail={showThumb}
               onThumbnail={(v) => set(thumbnailKey, v)}
             />
+          </div>
+          <div className={`mb-3 ${asEmbed ? '' : 'pointer-events-none invisible'}`} aria-hidden={!asEmbed}>
+            <Field label="Color del embed" subtitle="Barra lateral del mensaje en Discord.">
+              <ColorPicker
+                value={color}
+                fallback={EMBED_COLOR_DEFAULTS[field.colorKey]}
+                onChange={(v) => set(field.colorKey, normalizeHex(v, EMBED_COLOR_DEFAULTS[field.colorKey]))}
+              />
+            </Field>
           </div>
           <DiscordMessagePreview
             title={previewTitle}

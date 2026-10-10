@@ -604,7 +604,7 @@ export function SaveBar({
 
   if (!dirty && !message && !saving) return null;
 
-  const barColor =
+  const borderColor =
     tone === 'error' ? '#ed4245' : tone === 'success' && !dirty ? '#3ba55d' : 'var(--lp-accent)';
   const textClass =
     tone === 'error'
@@ -612,11 +612,15 @@ export function SaveBar({
       : tone === 'success' && !dirty
         ? 'text-emerald-300'
         : 'text-zinc-200';
+  const saved = tone === 'success' && !dirty && !saving;
 
   return (
-    <div className="sticky bottom-4 z-20 flex items-center justify-between gap-3 overflow-hidden rounded-[var(--lp-radius-lg)] border border-white/[0.06] bg-[var(--lp-bg-card)]">
-      <div className="w-1 shrink-0 self-stretch" style={{ background: barColor }} />
-      <div className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3">
+    <div
+      key={saved ? `saved-${message}` : 'edit'}
+      className={`sticky bottom-4 z-20 flex items-center justify-between gap-3 rounded-[var(--lp-radius-lg)] border-2 bg-[var(--lp-bg-card)] px-4 py-3 ${saved ? 'lp-save-pop' : ''}`}
+      style={{ borderColor }}
+    >
+      <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
         <span className={`text-sm ${textClass}`}>{saveBarLabel(message, saving, dirty)}</span>
         <div className="flex gap-2">
           {dirty ? (

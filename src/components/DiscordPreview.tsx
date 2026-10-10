@@ -248,8 +248,8 @@ export function moderationPreviewFields(kind: string): PreviewField[] {
       return [
         { name: 'Usuario', value: `${SAMPLE.user}\n\`${SAMPLE.userId}\`\n@usuario`, inline: true },
         { name: 'Moderador', value: `${SAMPLE.mod}\n@moderador`, inline: true },
-        { name: 'Advertencias', value: `\`${SAMPLE.count}\``, inline: true },
         { name: 'Motivo', value: SAMPLE.reason, inline: true },
+        { name: 'Advertencias', value: `\`${SAMPLE.count}\``, inline: true },
       ];
     case 'unwarn':
       return [
