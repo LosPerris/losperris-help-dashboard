@@ -86,6 +86,12 @@ export function useGuildSettings(guildId: string) {
         // Re-read from DB so Estado / baseline match what the bot will see.
         invalidateClientCache(`/api/guilds/${guildId}/settings`);
         const fresh = await fetchJson<{ settings: Record<string, unknown> }>(`/api/guilds/${guildId}/settings`);
+        for (const [key, value] of Object.entries(patch)) {
+          if (value == null) continue;
+          if (JSON.stringify(fresh.settings[key]) !== JSON.stringify(value)) {
+            throw new Error('No se guardó en la base de datos');
+          }
+        }
         setClientCache(`/api/guilds/${guildId}/settings`, fresh, SETTINGS_TTL);
         setSettings(fresh.settings);
         setBaseline(fresh.settings);

@@ -40,6 +40,8 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     const settings = withDefaults(await patchGuildSettings(id, built.patch));
     return NextResponse.json({ settings, ok: true });
   } catch (e: unknown) {
-    return apiFailure(e, 'settings patch');
+    const message = e instanceof Error ? e.message : 'Request failed';
+    console.error('settings patch', message);
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
