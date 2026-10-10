@@ -9,7 +9,7 @@ import {
   ToggleGrid,
   SaveBar,
   Field,
-  inputClass,
+  NumberInput,
   PageHeader,
 } from '@/components/ui';
 import { SectionLoader } from '@/components/PageLoader';
@@ -51,13 +51,11 @@ export default function WarnPage() {
           types={[0, 5]}
         />
         <Field label="Número de advertencias" subtitle="Al llegar a este número se banea, si el ban automático está activo.">
-          <input
-            type="number"
+          <NumberInput
             min={1}
             max={50}
-            className={inputClass}
             value={Number(settings.warn_auto_ban_threshold ?? 3)}
-            onChange={(e) => set('warn_auto_ban_threshold', parseInt(e.target.value, 10) || 3)}
+            onChange={(n) => set('warn_auto_ban_threshold', n)}
           />
         </Field>
       </Card>

@@ -343,6 +343,61 @@ export function VariableChips({
 
 export const inputClass = 'lp-input';
 
+export function NumberInput({
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  value: number;
+  min: number;
+  max: number;
+  onChange: (n: number) => void;
+}) {
+  function clamp(n: number) {
+    if (!Number.isFinite(n)) return min;
+    return Math.min(max, Math.max(min, n));
+  }
+
+  return (
+    <div className="relative">
+      <input
+        type="text"
+        inputMode="numeric"
+        className={`${inputClass} pr-11`}
+        value={Number.isFinite(value) ? value : ''}
+        onChange={(e) => {
+          const digits = e.target.value.replace(/\D/g, '');
+          if (!digits) return;
+          onChange(clamp(parseInt(digits, 10)));
+        }}
+      />
+      <div className="absolute top-1 right-1 bottom-1 flex w-8 flex-col overflow-hidden rounded-md border border-[var(--lp-accent)]/35">
+        <button
+          type="button"
+          aria-label="Subir"
+          className="flex flex-1 items-center justify-center text-[var(--lp-accent)] hover:bg-[var(--lp-accent-soft)]"
+          onClick={() => onChange(clamp(value + 1))}
+        >
+          <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden>
+            <path d="M1 5 5 1l4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          aria-label="Bajar"
+          className="flex flex-1 items-center justify-center border-t border-[var(--lp-accent)]/25 text-[var(--lp-accent)] hover:bg-[var(--lp-accent-soft)]"
+          onClick={() => onChange(clamp(value - 1))}
+        >
+          <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden>
+            <path d="M1 1 5 5l4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** Discord: título ≤256, descripción ≤4096. UI: altura acotada. */
 export const LIMITS = {
   title: 256,

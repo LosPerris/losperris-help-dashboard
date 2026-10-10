@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Card, PageHeader } from '@/components/ui';
 import { SectionLoader } from '@/components/PageLoader';
@@ -77,47 +77,30 @@ export default function OpsPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState('warns');
-  const loaded = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    loaded.current = new Set();
-    setWarnings([]);
-    setActions([]);
-    setGiveaways([]);
-    setPolls([]);
-    setPeople({});
-  }, [guildId]);
-
-  useEffect(() => {
-    if (loaded.current.has(tab)) {
-      setLoading(false);
-      return;
-    }
-    const path =
-      tab === 'warns' ? 'warnings' : tab === 'actions' ? 'mod-actions' : tab === 'giveaways' ? 'giveaways' : 'polls';
     let cancel = false;
     setLoading(true);
-    cachedFetchJson<{
-      warnings?: Row[];
-      actions?: Row[];
-      giveaways?: Row[];
-      polls?: Row[];
-      people?: Record<string, Person>;
-    }>(`/api/guilds/${guildId}/${path}`, 60_000)
-      .then((data) => {
+    setError(null);
+    const paths = ['warnings', 'mod-actions', 'giveaways', 'polls'] as const;
+    Promise.all(
+      paths.map((path) =>
+        cachedFetchJson<{
+          warnings?: Row[];
+          actions?: Row[];
+          giveaways?: Row[];
+          polls?: Row[];
+          people?: Record<string, Person>;
+        }>(`/api/guilds/${guildId}/${path}`, 60_000)
+      )
+    )
+      .then(([warns, actionsData, giveawaysData, pollsData]) => {
         if (cancel) return;
-        if (tab === 'warns') {
-          setWarnings(data.warnings || []);
-          setPeople((prev) => ({ ...prev, ...(data.people || {}) }));
-        } else if (tab === 'actions') {
-          setActions(data.actions || []);
-          setPeople((prev) => ({ ...prev, ...(data.people || {}) }));
-        } else if (tab === 'giveaways') {
-          setGiveaways(data.giveaways || []);
-        } else {
-          setPolls(data.polls || []);
-        }
-        loaded.current.add(tab);
+        setWarnings(warns.warnings || []);
+        setActions(actionsData.actions || []);
+        setGiveaways(giveawaysData.giveaways || []);
+        setPolls(pollsData.polls || []);
+        setPeople({ ...(warns.people || {}), ...(actionsData.people || {}) });
       })
       .catch((e) => {
         if (!cancel) setError(e.message);
@@ -128,13 +111,13 @@ export default function OpsPage() {
     return () => {
       cancel = true;
     };
-  }, [guildId, tab]);
+  }, [guildId]);
 
-  const counts: Record<string, number | string> = {
-    warns: loaded.current.has('warns') ? warnings.length : '—',
-    actions: loaded.current.has('actions') ? actions.length : '—',
-    giveaways: loaded.current.has('giveaways') ? giveaways.length : '—',
-    polls: loaded.current.has('polls') ? polls.length : '—',
+  const counts: Record<string, number> = {
+    warns: warnings.length,
+    actions: actions.length,
+    giveaways: giveaways.length,
+    polls: polls.length,
   };
 
   const currentTab = TABS.find((t) => t.id === tab)!;

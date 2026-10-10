@@ -2,7 +2,7 @@
 
 import { useParams } from 'next/navigation';
 import { useGuildSettings } from '@/hooks/useGuildSettings';
-import { Card, Toggle, SaveBar, Field, inputClass } from '@/components/ui';
+import { Card, Toggle, SaveBar, Field, NumberInput } from '@/components/ui';
 import { SectionLoader } from '@/components/PageLoader';
 
 export default function AntispamPage() {
@@ -28,43 +28,35 @@ export default function AntispamPage() {
           onChange={(v) => set('antispam_enabled', v)}
         />
         <Field label="Límite de mensajes (3–20)">
-          <input
-            type="number"
-            className={inputClass}
+          <NumberInput
             min={3}
             max={20}
             value={Number(settings.antispam_msg_limit ?? 5)}
-            onChange={(e) => set('antispam_msg_limit', parseInt(e.target.value, 10))}
+            onChange={(n) => set('antispam_msg_limit', n)}
           />
         </Field>
         <Field label="Ventana (segundos)" hint="Se guarda en ms internamente.">
-          <input
-            type="number"
-            className={inputClass}
+          <NumberInput
             min={1}
             max={15}
             value={windowSec}
-            onChange={(e) => set('antispam_window_ms', parseInt(e.target.value, 10) * 1000)}
+            onChange={(n) => set('antispam_window_ms', n * 1000)}
           />
         </Field>
         <Field label="Avisos antes del mute">
-          <input
-            type="number"
-            className={inputClass}
+          <NumberInput
             min={1}
             max={10}
             value={Number(settings.antispam_warn_threshold ?? 3)}
-            onChange={(e) => set('antispam_warn_threshold', parseInt(e.target.value, 10))}
+            onChange={(n) => set('antispam_warn_threshold', n)}
           />
         </Field>
         <Field label="Duración del mute (minutos)">
-          <input
-            type="number"
-            className={inputClass}
+          <NumberInput
             min={1}
             max={60}
             value={muteMin}
-            onChange={(e) => set('antispam_mute_duration_ms', parseInt(e.target.value, 10) * 60000)}
+            onChange={(n) => set('antispam_mute_duration_ms', n * 60000)}
           />
         </Field>
       </Card>
