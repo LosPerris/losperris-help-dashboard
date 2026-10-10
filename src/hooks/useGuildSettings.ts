@@ -54,6 +54,8 @@ export function useGuildSettings(guildId: string) {
     setMessage(null);
   }, [baseline]);
 
+  const clearMessage = useCallback(() => setMessage(null), []);
+
   const save = useCallback(
     async (keys?: string[]) => {
       setSaving(true);
@@ -88,7 +90,20 @@ export function useGuildSettings(guildId: string) {
     [guildId, settings, baseline]
   );
 
-  return { settings, set, setMany, loading, saving, dirty, error, message, save, reset, reload: load };
+  return {
+    settings,
+    set,
+    setMany,
+    loading,
+    saving,
+    dirty,
+    error,
+    message,
+    clearMessage,
+    save,
+    reset,
+    reload: load,
+  };
 }
 
 export function useChannels(guildId: string) {

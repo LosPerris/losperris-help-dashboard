@@ -59,6 +59,7 @@ export default function TemplatesPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const clearMessage = useCallback(() => setMessage(null), []);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -376,6 +377,7 @@ export default function TemplatesPage() {
         dirty={dirty}
         saving={saving}
         message={message}
+        onClearMessage={clearMessage}
         onSave={() => persist(templates)}
         onReset={reset}
       />

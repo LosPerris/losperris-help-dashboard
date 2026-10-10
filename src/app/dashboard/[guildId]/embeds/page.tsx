@@ -111,7 +111,7 @@ function MessageTypeSelect({
 
 export default function EmbedsPage() {
   const { guildId } = useParams() as { guildId: string };
-  const { settings, set, loading, saving, dirty, message, save, reset, error } = useGuildSettings(guildId);
+  const { settings, set, loading, saving, dirty, message, clearMessage, save, reset, error } = useGuildSettings(guildId);
   const [active, setActive] = useState<EmbedKey>(EMBED_EDITOR_FIELDS[0].key);
 
   const autoBanEnabled = Boolean(settings.warn_auto_ban);
@@ -243,7 +243,7 @@ export default function EmbedsPage() {
         </div>
       </Card>
 
-      <SaveBar dirty={dirty} saving={saving} message={message} onSave={() => save([...keys])} onReset={reset} />
+      <SaveBar dirty={dirty} saving={saving} message={message} onClearMessage={clearMessage} onSave={() => save([...keys])} onReset={reset} />
     </div>
   );
 }

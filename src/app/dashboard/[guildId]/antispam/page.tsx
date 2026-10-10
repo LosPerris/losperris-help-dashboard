@@ -7,7 +7,7 @@ import { SectionLoader } from '@/components/PageLoader';
 
 export default function AntispamPage() {
   const { guildId } = useParams() as { guildId: string };
-  const { settings, set, loading, saving, dirty, message, save, reset, error } = useGuildSettings(guildId);
+  const { settings, set, loading, saving, dirty, message, clearMessage, save, reset, error } = useGuildSettings(guildId);
 
   if (loading) return <SectionLoader />;
   if (error) return <p className="text-red-300">{error}</p>;
@@ -72,6 +72,7 @@ export default function AntispamPage() {
         dirty={dirty}
         saving={saving}
         message={message}
+        onClearMessage={clearMessage}
         onSave={() =>
           save([
             'antispam_enabled',

@@ -18,7 +18,7 @@ const LABELS: Record<string, string> = {
 
 export default function LogsPage() {
   const { guildId } = useParams() as { guildId: string };
-  const { settings, set, loading, saving, dirty, message, save, reset, error } = useGuildSettings(guildId);
+  const { settings, set, loading, saving, dirty, message, clearMessage, save, reset, error } = useGuildSettings(guildId);
   const channels = useChannels(guildId);
 
   if (loading) return <SectionLoader />;
@@ -63,6 +63,7 @@ export default function LogsPage() {
         dirty={dirty}
         saving={saving}
         message={message}
+        onClearMessage={clearMessage}
         onSave={() => save(['logs_channel', 'modlogs_channel', ...LOG_TOGGLES])}
         onReset={reset}
       />

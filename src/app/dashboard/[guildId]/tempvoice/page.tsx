@@ -8,7 +8,7 @@ import { ChannelSelect } from '@/components/ChannelSelect';
 
 export default function TempVoicePage() {
   const { guildId } = useParams() as { guildId: string };
-  const { settings, set, loading, saving, dirty, message, save, reset, error } = useGuildSettings(guildId);
+  const { settings, set, loading, saving, dirty, message, clearMessage, save, reset, error } = useGuildSettings(guildId);
   const channels = useChannels(guildId);
 
   if (loading) return <SectionLoader />;
@@ -40,6 +40,7 @@ export default function TempVoicePage() {
         dirty={dirty}
         saving={saving}
         message={message}
+        onClearMessage={clearMessage}
         onSave={() => save(['temp_voice_trigger', 'temp_voice_category'])}
         onReset={reset}
       />

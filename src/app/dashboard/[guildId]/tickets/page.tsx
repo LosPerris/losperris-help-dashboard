@@ -73,7 +73,7 @@ export default function TicketsPage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  useToastOnMessage(msg);
+  useToastOnMessage(msg, () => setMsg(null));
 
   const load = useCallback(() => {
     setLoading(true);

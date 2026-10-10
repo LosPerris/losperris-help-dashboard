@@ -34,7 +34,7 @@ const KEYS = [
 
 export default function VerificationPage() {
   const { guildId } = useParams() as { guildId: string };
-  const { settings, set, loading, saving, dirty, message, save, reset, error } = useGuildSettings(guildId);
+  const { settings, set, loading, saving, dirty, message, clearMessage, save, reset, error } = useGuildSettings(guildId);
   const channels = useChannels(guildId);
   const roles = useRoles(guildId);
 
@@ -141,7 +141,7 @@ export default function VerificationPage() {
           />
         </div>
       </Card>
-      <SaveBar dirty={dirty} saving={saving} message={message} onSave={() => save(KEYS)} onReset={reset} />
+      <SaveBar dirty={dirty} saving={saving} message={message} onClearMessage={clearMessage} onSave={() => save(KEYS)} onReset={reset} />
     </div>
   );
 }

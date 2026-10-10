@@ -8,7 +8,7 @@ import { ChannelSelect } from '@/components/ChannelSelect';
 
 export default function ConfessionsPage() {
   const { guildId } = useParams() as { guildId: string };
-  const { settings, set, loading, saving, dirty, message, save, reset, error } = useGuildSettings(guildId);
+  const { settings, set, loading, saving, dirty, message, clearMessage, save, reset, error } = useGuildSettings(guildId);
   const channels = useChannels(guildId);
 
   if (loading) return <SectionLoader />;
@@ -29,7 +29,7 @@ export default function ConfessionsPage() {
           types={[0, 5]}
         />
       </Card>
-      <SaveBar dirty={dirty} saving={saving} message={message} onSave={() => save(['confessions_channel'])} onReset={reset} />
+      <SaveBar dirty={dirty} saving={saving} message={message} onClearMessage={clearMessage} onSave={() => save(['confessions_channel'])} onReset={reset} />
     </div>
   );
 }

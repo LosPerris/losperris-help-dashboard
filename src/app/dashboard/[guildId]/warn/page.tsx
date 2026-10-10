@@ -24,7 +24,7 @@ const KEYS = [
 
 export default function WarnPage() {
   const { guildId } = useParams() as { guildId: string };
-  const { settings, set, loading, saving, dirty, message, save, reset, error } = useGuildSettings(guildId);
+  const { settings, set, loading, saving, dirty, message, clearMessage, save, reset, error } = useGuildSettings(guildId);
   const channels = useChannels(guildId);
 
   if (loading) return <SectionLoader />;
@@ -76,7 +76,7 @@ export default function WarnPage() {
         .
       </p>
 
-      <SaveBar dirty={dirty} saving={saving} message={message} onSave={() => save(KEYS)} onReset={reset} />
+      <SaveBar dirty={dirty} saving={saving} message={message} onClearMessage={clearMessage} onSave={() => save(KEYS)} onReset={reset} />
     </div>
   );
 }

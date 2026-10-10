@@ -563,26 +563,31 @@ export function SaveBar({
   message,
   onSave,
   onReset,
+  onClearMessage,
 }: {
   dirty: boolean;
   saving: boolean;
   message?: string | null;
   onSave: () => void;
   onReset: () => void;
+  onClearMessage?: () => void;
 }) {
-  useToastOnMessage(message);
+  useToastOnMessage(message, onClearMessage);
 
-  if (!dirty && !message) return null;
+  if (!dirty) return null;
   return (
-    <div className="sticky bottom-4 z-20 flex items-center justify-between gap-3 rounded-2xl border border-[var(--lp-accent)]/30 bg-[rgba(17,17,19,0.95)] px-4 py-3 shadow-xl backdrop-blur">
-      <span className="text-sm text-zinc-200">{message || 'Hay cambios sin guardar'}</span>
-      <div className="flex gap-2">
-        <button type="button" onClick={onReset} className="lp-btn-ghost" disabled={saving}>
-          Descartar
-        </button>
-        <button type="button" onClick={onSave} disabled={saving || !dirty} className="lp-btn-primary disabled:opacity-50">
-          {saving ? 'Guardando…' : 'Guardar cambios'}
-        </button>
+    <div className="sticky bottom-4 z-20 flex items-center justify-between gap-3 overflow-hidden rounded-[var(--lp-radius-lg)] border border-white/[0.06] bg-[var(--lp-bg-card)]">
+      <div className="w-1 shrink-0 self-stretch bg-[var(--lp-accent)]" />
+      <div className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3">
+        <span className="text-sm text-zinc-200">Hay cambios sin guardar</span>
+        <div className="flex gap-2">
+          <button type="button" onClick={onReset} className="lp-btn-ghost" disabled={saving}>
+            Descartar
+          </button>
+          <button type="button" onClick={onSave} disabled={saving || !dirty} className="lp-btn-primary disabled:opacity-50">
+            {saving ? 'Guardando…' : 'Guardar cambios'}
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -21,7 +21,7 @@ const TOGGLES: { key: string; label: string; hint?: string }[] = [
 
 export default function ModerationPage() {
   const { guildId } = useParams() as { guildId: string };
-  const { settings, set, loading, saving, dirty, message, save, reset, error } = useGuildSettings(guildId);
+  const { settings, set, loading, saving, dirty, message, clearMessage, save, reset, error } = useGuildSettings(guildId);
   const channels = useChannels(guildId);
 
   if (loading) return <SectionLoader />;
@@ -61,6 +61,7 @@ export default function ModerationPage() {
         dirty={dirty}
         saving={saving}
         message={message}
+        onClearMessage={clearMessage}
         onSave={() => save(['mod_public_channel', ...TOGGLES.map((t) => t.key)])}
         onReset={reset}
       />

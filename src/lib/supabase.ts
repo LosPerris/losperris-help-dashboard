@@ -17,6 +17,26 @@ export function getSupabase(): SupabaseClient {
   return client;
 }
 
+/** Always return a plain JSON object (never a string / array / null). */
+export function asSettingsObject(raw: unknown): Record<string, unknown> {
+  if (!raw) return {};
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw) as unknown;
+      return asSettingsObject(parsed);
+    } catch {
+      return {};
+    }
+  }
+  if (typeof raw !== 'object' || Array.isArray(raw)) return {};
+  // Drop undefined / non-JSON values that Postgres rejects
+  try {
+    return JSON.parse(JSON.stringify(raw)) as Record<string, unknown>;
+  } catch {
+    return {};
+  }
+}
+
 export async function getGuildSettings(guildId: string): Promise<Record<string, unknown>> {
   const { data, error } = await getSupabase().from('guilds').select('settings').eq('id', guildId).maybeSingle();
   if (error) {
@@ -24,7 +44,7 @@ export async function getGuildSettings(guildId: string): Promise<Record<string, 
     throw new Error('Request failed');
   }
   if (!data) return {};
-  return (data.settings as Record<string, unknown>) || {};
+  return asSettingsObject(data.settings);
 }
 
 export async function patchGuildSettings(guildId: string, patch: Record<string, unknown>) {
@@ -37,18 +57,21 @@ export async function patchGuildSettings(guildId: string, patch: Record<string, 
       throw new Error('Request failed');
     }
 
-    const current = (data?.settings as Record<string, unknown> | null) || {};
-    const next = mergeSettings(current, patch);
+    const current = asSettingsObject(data?.settings);
+    // Keep patch as-is (null = delete key). Only sanitize the final JSON blob.
+    const next = asSettingsObject(mergeSettings(current, patch));
 
-    const { error: writeError } = await supabase.from('guilds').upsert(
-      { id: guildId, settings: next },
-      { onConflict: 'id' }
-    );
+    // Never filter/compare by the JSON column itself (that caused Postgres 22P02).
+    let writeError;
+    if (!data) {
+      ({ error: writeError } = await supabase.from('guilds').insert({ id: guildId, settings: next }));
+    } else {
+      ({ error: writeError } = await supabase.from('guilds').update({ settings: next }).eq('id', guildId));
+    }
 
     if (!writeError) return next;
 
     console.error('guild settings write failed', writeError.message, writeError.code);
-    // brief pause then retry (concurrent write / transient)
     await new Promise((r) => setTimeout(r, 40 * (attempt + 1)));
   }
 
