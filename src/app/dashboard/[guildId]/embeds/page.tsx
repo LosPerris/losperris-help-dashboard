@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useGuildSettings } from '@/hooks/useGuildSettings';
@@ -152,6 +152,7 @@ export default function EmbedsPage() {
   const { guildId } = useParams() as { guildId: string };
   const { settings, set, loading, saving, dirty, message, clearMessage, save, reset, error } = useGuildSettings(guildId);
   const [active, setActive] = useState<EmbedKey>(EMBED_EDITOR_FIELDS[0].key);
+  const previewRef = useRef<HTMLDivElement>(null);
 
   const autoBanEnabled = Boolean(settings.warn_auto_ban);
 
@@ -165,6 +166,25 @@ export default function EmbedsPage() {
       setActive(availableFields[0]?.key || 'warn');
     }
   }, [availableFields, active]);
+
+  const stylePrefixForScroll = (availableFields.find((f) => f.key === active) || availableFields[0])?.stylePrefix;
+  const formatSig = stylePrefixForScroll
+    ? [
+        settings[`${stylePrefixForScroll}_as_embed`],
+        settings[`${stylePrefixForScroll}_thumbnail`],
+        settings[`${stylePrefixForScroll}_footer_text`],
+        settings[`${stylePrefixForScroll}_footer_icon`],
+        settings[`${stylePrefixForScroll}_image`],
+      ].join('|')
+    : '';
+  const skipScroll = useRef(true);
+  useEffect(() => {
+    if (skipScroll.current) {
+      skipScroll.current = false;
+      return;
+    }
+    previewRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
+  }, [formatSig]);
 
   if (loading) return <SectionLoader />;
   if (error) return <p className="text-red-300">{error}</p>;
@@ -283,6 +303,7 @@ export default function EmbedsPage() {
         </Field>
 
         <Field label="Vista previa" subtitle="Así se verá aproximadamente en Discord.">
+          <div ref={previewRef} className="scroll-mb-24">
           <DiscordMessagePreview
             title={previewTitle}
             description={previewDesc}
@@ -295,6 +316,7 @@ export default function EmbedsPage() {
             showFooterIcon={showFooterIcon}
             imageUrl={asEmbed && showImage ? '/back.png' : undefined}
           />
+          </div>
         </Field>
       </Card>
 

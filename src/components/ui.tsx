@@ -88,7 +88,7 @@ export function ToggleGrid({ children }: { children: ReactNode }) {
   return <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{children}</div>;
 }
 
-function FormatCheck({
+function FormatLine({
   label,
   checked,
   disabled,
@@ -104,15 +104,14 @@ function FormatCheck({
       type="button"
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`rounded-md px-2 py-1 text-xs transition disabled:cursor-not-allowed ${
-        disabled
-          ? 'text-zinc-600'
-          : checked
-            ? 'bg-white/[0.08] text-white'
-            : 'text-zinc-400 hover:text-zinc-200'
+      className={`lp-input flex items-center justify-between gap-3 px-3 text-left text-sm disabled:cursor-not-allowed disabled:opacity-40 ${
+        checked && !disabled ? 'border-[var(--lp-accent)]/55' : ''
       }`}
     >
-      {label}
+      <span className={checked && !disabled ? 'text-white' : 'text-zinc-300'}>{label}</span>
+      <span className={`text-xs font-medium ${checked && !disabled ? 'text-[var(--lp-accent)]' : 'text-zinc-500'}`}>
+        {checked ? 'Activo' : 'Off'}
+      </span>
     </button>
   );
 }
@@ -143,31 +142,14 @@ export function MessageFormatRow({
   className?: string;
 }) {
   return (
-    <div className={`lp-input flex min-h-10 flex-wrap items-center gap-1 px-1.5 py-1 ${className}`}>
-      <div className="inline-flex rounded-md bg-black/30 p-0.5">
-        <button
-          type="button"
-          onClick={() => onAsEmbed(true)}
-          className={`rounded px-2.5 py-1 text-xs transition ${
-            asEmbed ? 'bg-white/[0.1] text-white' : 'text-zinc-400 hover:text-zinc-200'
-          }`}
-        >
-          Embed
-        </button>
-        <button
-          type="button"
-          onClick={() => onAsEmbed(false)}
-          className={`rounded px-2.5 py-1 text-xs transition ${
-            !asEmbed ? 'bg-white/[0.1] text-white' : 'text-zinc-400 hover:text-zinc-200'
-          }`}
-        >
-          Texto
-        </button>
+    <div className={`space-y-2 ${className}`}>
+      <div className="grid grid-cols-2 gap-2">
+        <FormatLine label="Embed" checked={asEmbed} onChange={() => onAsEmbed(true)} />
+        <FormatLine label="Texto" checked={!asEmbed} onChange={() => onAsEmbed(false)} />
       </div>
-      <span className="mx-1 h-4 w-px bg-white/10" />
-      <FormatCheck label="Thumbnail" checked={thumbnail} disabled={!asEmbed} onChange={onThumbnail} />
+      <FormatLine label="Thumbnail" checked={thumbnail} disabled={!asEmbed} onChange={onThumbnail} />
       {onFooterText && (
-        <FormatCheck
+        <FormatLine
           label="Texto del footer"
           checked={footerText !== false}
           disabled={!asEmbed}
@@ -175,7 +157,7 @@ export function MessageFormatRow({
         />
       )}
       {onFooterIcon && (
-        <FormatCheck
+        <FormatLine
           label="Icono del footer"
           checked={footerIcon !== false}
           disabled={!asEmbed}
@@ -183,7 +165,7 @@ export function MessageFormatRow({
         />
       )}
       {onImage && (
-        <FormatCheck label="Imagen" checked={image === true} disabled={!asEmbed} onChange={onImage} />
+        <FormatLine label="Imagen" checked={image === true} disabled={!asEmbed} onChange={onImage} />
       )}
     </div>
   );
