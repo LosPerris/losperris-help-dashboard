@@ -707,7 +707,6 @@ export function SaveBar({
   );
 }
 
-export { DiscordMessagePreview as EmbedPreview } from './DiscordPreview';
 
 export function PageHeader({
   title,

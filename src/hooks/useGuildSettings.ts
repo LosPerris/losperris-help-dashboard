@@ -39,8 +39,7 @@ export function useGuildSettings(guildId: string) {
   );
 
   useEffect(() => {
-    // Always revalidate from server on mount — avoid stale "saved" cache from failed writes.
-    load({ fresh: true });
+    load();
   }, [load]);
 
   const dirty = useMemo(() => JSON.stringify(settings) !== JSON.stringify(baseline), [settings, baseline]);
@@ -78,26 +77,21 @@ export function useGuildSettings(guildId: string) {
           setMessage('Sin cambios');
           return;
         }
-        await fetchJson<{ settings: Record<string, unknown> }>(`/api/guilds/${guildId}/settings`, {
+        const saved = await fetchJson<{ settings: Record<string, unknown> }>(`/api/guilds/${guildId}/settings`, {
           method: 'PATCH',
           cache: 'no-store',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(patch),
         });
-        invalidateClientCache(`/api/guilds/${guildId}/settings`);
-        const fresh = await fetchJson<{ settings: Record<string, unknown> }>(
-          `/api/guilds/${guildId}/settings?t=${Date.now()}`,
-          { cache: 'no-store' }
-        );
         for (const [key, value] of Object.entries(patch)) {
           if (value == null) continue;
-          if (JSON.stringify(fresh.settings[key]) !== JSON.stringify(value)) {
+          if (JSON.stringify(saved.settings[key]) !== JSON.stringify(value)) {
             throw new Error('No se guardó en la base de datos');
           }
         }
-        setClientCache(`/api/guilds/${guildId}/settings`, fresh, SETTINGS_TTL);
-        setSettings(fresh.settings);
-        setBaseline(fresh.settings);
+        setClientCache(`/api/guilds/${guildId}/settings`, saved, SETTINGS_TTL);
+        setSettings(saved.settings);
+        setBaseline(saved.settings);
         setMessage('Guardado');
       } catch (e: unknown) {
         setMessage(e instanceof Error ? e.message : 'Error al guardar');

@@ -31,12 +31,14 @@ export async function GET(_req: NextRequest, ctx: Ctx) {
 
 export async function PATCH(req: NextRequest, ctx: Ctx) {
   const { id } = await ctx.params;
-  const access = await assertGuildAccess(id, { revalidate: true });
+  const access = await assertGuildAccess(id);
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
 
   let body: Record<string, unknown>;
   try {
-    body = await req.json();
+    const raw = await req.text();
+    if (raw.length > 100_000) return NextResponse.json({ error: 'Payload too large' }, { status: 413 });
+    body = JSON.parse(raw) as Record<string, unknown>;
   } catch {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   }
@@ -50,6 +52,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
   } catch (e: unknown) {
     const message = e instanceof Error ? e.message : 'Request failed';
     console.error('settings patch', message);
-    return NextResponse.json({ error: message }, { status: 500 });
+    const safe = message.startsWith('No se guardó') || message.startsWith('No existe') ? message : 'Request failed';
+    return NextResponse.json({ error: safe }, { status: 500 });
   }
 }

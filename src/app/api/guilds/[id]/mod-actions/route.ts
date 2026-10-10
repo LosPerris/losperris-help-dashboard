@@ -21,7 +21,7 @@ export async function GET(_req: NextRequest, ctx: Ctx) {
   if (error) return dbFailure('mod actions list');
   const rows = data || [];
   const ids = [...new Set(rows.flatMap((a) => [a.user_id, a.target_id, a.moderator_id].filter(Boolean).map(String)))];
-  const profiles = await Promise.all(ids.slice(0, 40).map((uid) => fetchGuildMemberProfile(id, uid)));
+  const profiles = await Promise.all(ids.slice(0, 20).map((uid) => fetchGuildMemberProfile(id, uid)));
   const people: Record<string, { name: string; username: string; avatar: string | null }> = {};
   profiles.forEach((p) => {
     if (p) people[p.id] = { name: p.name, username: p.username, avatar: p.avatar };

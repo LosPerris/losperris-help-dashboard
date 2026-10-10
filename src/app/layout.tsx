@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { Outfit, JetBrains_Mono } from 'next/font/google';
-import { Providers } from '@/components/Providers';
 import './globals.css';
 
 const outfit = Outfit({
@@ -28,7 +27,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="es">
       <body className={`${outfit.variable} ${jetbrains.variable} font-sans antialiased`}>
-        <Providers>{children}</Providers>
+        {children}
       </body>
     </html>
   );

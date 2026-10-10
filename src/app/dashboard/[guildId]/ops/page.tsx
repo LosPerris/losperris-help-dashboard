@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Card, PageHeader } from '@/components/ui';
 import { SectionLoader } from '@/components/PageLoader';
@@ -76,26 +76,54 @@ export default function OpsPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState('warns');
+  const loaded = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    setLoading(true);
-    Promise.all([
-      fetch(`/api/guilds/${guildId}/warnings`).then((r) => r.json()),
-      fetch(`/api/guilds/${guildId}/mod-actions`).then((r) => r.json()),
-      fetch(`/api/guilds/${guildId}/giveaways`).then((r) => r.json()),
-      fetch(`/api/guilds/${guildId}/polls`).then((r) => r.json()),
-    ])
-      .then(([w, m, g, p]) => {
-        if (w.error || m.error) setError(w.error || m.error);
-        setWarnings(w.warnings || []);
-        setActions(m.actions || []);
-        setPeople({ ...(w.people || {}), ...(m.people || {}) });
-        setGiveaways(g.giveaways || []);
-        setPolls(p.polls || []);
-      })
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
+    loaded.current = new Set();
+    setWarnings([]);
+    setActions([]);
+    setGiveaways([]);
+    setPolls([]);
+    setPeople({});
   }, [guildId]);
+
+  useEffect(() => {
+    if (loaded.current.has(tab)) {
+      setLoading(false);
+      return;
+    }
+    const path =
+      tab === 'warns' ? 'warnings' : tab === 'actions' ? 'mod-actions' : tab === 'giveaways' ? 'giveaways' : 'polls';
+    let cancel = false;
+    setLoading(true);
+    fetch(`/api/guilds/${guildId}/${path}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (cancel) return;
+        if (data.error) setError(data.error);
+        if (tab === 'warns') {
+          setWarnings(data.warnings || []);
+          setPeople((prev) => ({ ...prev, ...(data.people || {}) }));
+        } else if (tab === 'actions') {
+          setActions(data.actions || []);
+          setPeople((prev) => ({ ...prev, ...(data.people || {}) }));
+        } else if (tab === 'giveaways') {
+          setGiveaways(data.giveaways || []);
+        } else {
+          setPolls(data.polls || []);
+        }
+        loaded.current.add(tab);
+      })
+      .catch((e) => {
+        if (!cancel) setError(e.message);
+      })
+      .finally(() => {
+        if (!cancel) setLoading(false);
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [guildId, tab]);
 
   const counts: Record<string, number> = {
     warns: warnings.length,

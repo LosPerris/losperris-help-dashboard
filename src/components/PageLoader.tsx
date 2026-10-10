@@ -1,6 +1,5 @@
 'use client';
 
-import { type ReactNode } from 'react';
 import { BrandMark } from './Brand';
 
 function LoaderCard() {
@@ -36,20 +35,3 @@ export function SectionLoader() {
   );
 }
 
-/** Kept for compatibility; guild layout no longer uses a full-screen overlay. */
-export function PageLoader({ active }: { active: boolean }) {
-  if (!active) return null;
-  return null;
-}
-
-export function SectionLoadingProvider({ children }: { children: ReactNode }) {
-  return <>{children}</>;
-}
-
-export function useSectionLoading() {
-  return false;
-}
-
-export function useRouteLoading() {
-  return false;
-}

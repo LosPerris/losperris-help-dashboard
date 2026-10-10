@@ -224,12 +224,6 @@ export async function fetchGuildMemberProfile(
   }
 }
 
-export async function fetchBotUser() {
-  const token = process.env.DISCORD_BOT_TOKEN;
-  if (!token) throw new DiscordApiError(500);
-  return discordFetch('/users/@me', token, true);
-}
-
 export function hasManageGuild(permissions: string): boolean {
   try {
     const perms = BigInt(permissions);
