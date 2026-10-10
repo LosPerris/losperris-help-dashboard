@@ -30,7 +30,7 @@ export function StandaloneLoader() {
 /** Inline soft loader for a section — does not blank the sidebar/header. */
 export function SectionLoader() {
   return (
-    <div className="flex min-h-[40vh] w-full items-center justify-center">
+    <div className="flex min-h-[calc(100dvh-6.5rem)] w-full items-center justify-center">
       <LoaderCard />
     </div>
   );
