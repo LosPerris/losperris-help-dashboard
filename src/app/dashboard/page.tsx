@@ -106,6 +106,7 @@ export default function DashboardGuildsPage() {
                 <Link
                   key={g.id}
                   href={`/dashboard/${g.id}`}
+                  prefetch={false}
                   className="group flex items-center gap-3.5 rounded-[var(--lp-radius-lg)] border border-white/[0.06] bg-[var(--lp-bg-card)] p-3.5 transition hover:border-[rgba(255,107,0,0.4)] hover:bg-[#0a0a0b]"
                 >
                   {g.iconUrl ? (

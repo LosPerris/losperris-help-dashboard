@@ -78,6 +78,7 @@ export default function GuildOverviewPage() {
               <Link
                 key={s.path}
                 href={`/dashboard/${guildId}/${s.path}`}
+                prefetch={false}
                 className="rounded-[var(--lp-radius)] border border-white/[0.06] bg-[#050505] px-3 py-1.5 text-[13px] text-zinc-300 transition hover:border-[var(--lp-accent)]/40 hover:text-white"
               >
                 {s.label}
@@ -115,6 +116,7 @@ export default function GuildOverviewPage() {
               <Link
                 key={m.path}
                 href={`/dashboard/${guildId}/${m.path}`}
+                prefetch={false}
                 className="group flex items-center justify-between rounded-2xl border border-[var(--lp-border)] bg-[var(--lp-bg-card)] px-4 py-4 transition hover:border-[var(--lp-accent)]/40"
               >
                 <div className="flex items-center gap-3">

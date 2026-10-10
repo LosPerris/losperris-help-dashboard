@@ -105,18 +105,24 @@ export default function TicketsPage() {
     const d = await res.json();
     setMsg(res.ok ? 'Panel guardado' : d.error || 'Error');
     setSaving(false);
-    if (res.ok) load();
+    if (res.ok) {
+      setPanels((prev) => prev.map((p) => (p.messageId === selected ? { ...p, config: draft } : p)));
+    }
   }
 
   async function remove() {
     if (!selected || !confirm('¿Eliminar config del panel? (no borra el mensaje en Discord)')) return;
-    await fetch(`/api/guilds/${guildId}/tickets`, {
+    const res = await fetch(`/api/guilds/${guildId}/tickets`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ messageId: selected, delete: true }),
     });
-    setSelected(null);
-    load();
+    if (res.ok) {
+      setPanels((prev) => prev.filter((p) => p.messageId !== selected));
+      setSelected(null);
+    } else {
+      setMsg('Error');
+    }
   }
 
   if (loading) return <SectionLoader />;

@@ -17,7 +17,7 @@ export function BrandMark({ size = 32 }: { size?: number }) {
 
 export function BrandLockup({ href = '/dashboard' }: { href?: string }) {
   return (
-    <Link href={href} className="flex items-center gap-2.5">
+    <Link href={href} prefetch={false} className="flex items-center gap-2.5">
       <BrandMark size={32} />
       <span className="text-[15px] font-semibold tracking-tight text-white">
         LosPerris <span className="text-[var(--lp-accent)]">Help</span>

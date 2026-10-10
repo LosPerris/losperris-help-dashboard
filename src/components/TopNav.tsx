@@ -24,7 +24,7 @@ export function TopNav({ username, avatarUrl, showMarketingLinks = true }: Props
               <a href="https://www.losperris.dev/" className="hover:text-white" target="_blank" rel="noreferrer">
                 APIs
               </a>
-              <Link href="/dashboard" className="text-white">
+              <Link href="/dashboard" prefetch={false} className="text-white">
                 Dashboard
               </Link>
             </nav>

@@ -192,6 +192,7 @@ export default function TemplatesPage() {
         Textos de moderación →{' '}
         <Link
           href={`/dashboard/${guildId}/embeds`}
+          prefetch={false}
           className="lp-link"
         >
           Personalización

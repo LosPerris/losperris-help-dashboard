@@ -242,7 +242,7 @@ export default function EmbedsPage() {
 
       <p className="text-sm text-zinc-200">
         Anuncios y reglas en{' '}
-        <Link href={`/dashboard/${guildId}/templates`} className="lp-link">
+        <Link href={`/dashboard/${guildId}/templates`} prefetch={false} className="lp-link">
           Plantillas
         </Link>
         .

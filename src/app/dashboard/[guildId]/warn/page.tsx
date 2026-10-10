@@ -104,7 +104,7 @@ export default function WarnPage() {
 
       <p className="text-sm text-zinc-200">
         Textos del aviso y del ban automático en{' '}
-        <Link href={`/dashboard/${guildId}/embeds`} className="lp-link">
+        <Link href={`/dashboard/${guildId}/embeds`} prefetch={false} className="lp-link">
           Personalización
         </Link>
         .

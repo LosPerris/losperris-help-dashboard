@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchJson } from '@/lib/fetchJson';
 import { cachedFetchJson, invalidateClientCache, setClientCache } from '@/lib/clientCache';
 
-const SETTINGS_TTL = 45_000;
+const SETTINGS_TTL = 3 * 60_000;
 const CHANNELS_TTL = 5 * 60_000;
 const ROLES_TTL = 5 * 60_000;
 
@@ -83,12 +83,6 @@ export function useGuildSettings(guildId: string) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(patch),
         });
-        for (const [key, value] of Object.entries(patch)) {
-          if (value == null) continue;
-          if (JSON.stringify(saved.settings[key]) !== JSON.stringify(value)) {
-            throw new Error('No se guardó en la base de datos');
-          }
-        }
         setClientCache(`/api/guilds/${guildId}/settings`, saved, SETTINGS_TTL);
         setSettings(saved.settings);
         setBaseline(saved.settings);

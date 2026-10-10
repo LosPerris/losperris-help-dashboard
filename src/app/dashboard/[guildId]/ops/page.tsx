@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Card, PageHeader } from '@/components/ui';
 import { SectionLoader } from '@/components/PageLoader';
+import { cachedFetchJson } from '@/lib/clientCache';
 import { Icons } from '@/components/Icons';
 
 type Row = Record<string, unknown>;
@@ -96,11 +97,15 @@ export default function OpsPage() {
       tab === 'warns' ? 'warnings' : tab === 'actions' ? 'mod-actions' : tab === 'giveaways' ? 'giveaways' : 'polls';
     let cancel = false;
     setLoading(true);
-    fetch(`/api/guilds/${guildId}/${path}`)
-      .then((r) => r.json())
+    cachedFetchJson<{
+      warnings?: Row[];
+      actions?: Row[];
+      giveaways?: Row[];
+      polls?: Row[];
+      people?: Record<string, Person>;
+    }>(`/api/guilds/${guildId}/${path}`, 60_000)
       .then((data) => {
         if (cancel) return;
-        if (data.error) setError(data.error);
         if (tab === 'warns') {
           setWarnings(data.warnings || []);
           setPeople((prev) => ({ ...prev, ...(data.people || {}) }));
@@ -125,11 +130,11 @@ export default function OpsPage() {
     };
   }, [guildId, tab]);
 
-  const counts: Record<string, number> = {
-    warns: warnings.length,
-    actions: actions.length,
-    giveaways: giveaways.length,
-    polls: polls.length,
+  const counts: Record<string, number | string> = {
+    warns: loaded.current.has('warns') ? warnings.length : '—',
+    actions: loaded.current.has('actions') ? actions.length : '—',
+    giveaways: loaded.current.has('giveaways') ? giveaways.length : '—',
+    polls: loaded.current.has('polls') ? polls.length : '—',
   };
 
   const currentTab = TABS.find((t) => t.id === tab)!;

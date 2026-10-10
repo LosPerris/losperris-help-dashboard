@@ -200,6 +200,7 @@ export function Sidebar({
                         <Link
                           key={item.href || 'home'}
                           href={href}
+                          prefetch={false}
                           className={`flex items-center gap-2.5 rounded-[var(--lp-radius)] px-2.5 py-2 text-[13px] transition ${
                             active
                               ? 'bg-[var(--lp-nav-active)] font-medium text-white'
