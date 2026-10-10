@@ -354,9 +354,21 @@ export function NumberInput({
   max: number;
   onChange: (n: number) => void;
 }) {
+  const [draft, setDraft] = useState(String(value));
+
+  useEffect(() => {
+    setDraft(String(value));
+  }, [value]);
+
   function clamp(n: number) {
     if (!Number.isFinite(n)) return min;
     return Math.min(max, Math.max(min, n));
+  }
+
+  function commit(raw: string) {
+    const next = clamp(parseInt(raw, 10));
+    setDraft(String(next));
+    if (next !== value) onChange(next);
   }
 
   return (
@@ -365,11 +377,24 @@ export function NumberInput({
         type="text"
         inputMode="numeric"
         className={`${inputClass} pr-11`}
-        value={Number.isFinite(value) ? value : ''}
+        value={draft}
         onChange={(e) => {
-          const digits = e.target.value.replace(/\D/g, '');
-          if (!digits) return;
-          onChange(clamp(parseInt(digits, 10)));
+          const digits = e.target.value.replace(/\D/g, '').slice(0, 6);
+          setDraft(digits);
+          const n = parseInt(digits, 10);
+          if (n >= min && n <= max) onChange(n);
+        }}
+        onBlur={() => commit(draft)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') commit(draft);
+          if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            onChange(clamp(value + 1));
+          }
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            onChange(clamp(value - 1));
+          }
         }}
       />
       <div className="absolute top-1 right-1 bottom-1 flex w-8 flex-col overflow-hidden rounded-md border border-[var(--lp-accent)]/35">

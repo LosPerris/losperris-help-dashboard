@@ -82,28 +82,27 @@ export default function OpsPage() {
     let cancel = false;
     setLoading(true);
     setError(null);
+    type OpsResponse = {
+      warnings?: Row[];
+      actions?: Row[];
+      giveaways?: Row[];
+      polls?: Row[];
+      people?: Record<string, Person>;
+    };
     const paths = ['warnings', 'mod-actions', 'giveaways', 'polls'] as const;
-    Promise.all(
-      paths.map((path) =>
-        cachedFetchJson<{
-          warnings?: Row[];
-          actions?: Row[];
-          giveaways?: Row[];
-          polls?: Row[];
-          people?: Record<string, Person>;
-        }>(`/api/guilds/${guildId}/${path}`, 60_000)
-      )
-    )
-      .then(([warns, actionsData, giveawaysData, pollsData]) => {
+    Promise.allSettled(paths.map((path) => cachedFetchJson<OpsResponse>(`/api/guilds/${guildId}/${path}`, 60_000)))
+      .then((results) => {
         if (cancel) return;
+        const [warns, actionsData, giveawaysData, pollsData] = results.map((r) =>
+          r.status === 'fulfilled' ? r.value : ({} as OpsResponse)
+        );
         setWarnings(warns.warnings || []);
         setActions(actionsData.actions || []);
         setGiveaways(giveawaysData.giveaways || []);
         setPolls(pollsData.polls || []);
         setPeople({ ...(warns.people || {}), ...(actionsData.people || {}) });
-      })
-      .catch((e) => {
-        if (!cancel) setError(e.message);
+        const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+        if (failed) setError(failed.reason instanceof Error ? failed.reason.message : 'No se pudo cargar todo');
       })
       .finally(() => {
         if (!cancel) setLoading(false);

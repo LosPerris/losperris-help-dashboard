@@ -14,6 +14,7 @@ import {
   VariableChips,
   ColorPicker,
   MessageFormatRow,
+  inputClass,
   LIMITS,
 } from '@/components/ui';
 import { SectionLoader } from '@/components/PageLoader';
@@ -62,6 +63,16 @@ function previewKind(key: string) {
   if (key.startsWith('unban')) return 'unban';
   if (key === 'warn') return 'warn';
   return '';
+}
+
+function safeImageUrl(raw: string) {
+  try {
+    const url = new URL(raw.trim());
+    if (url.protocol === 'https:' || url.protocol === 'http:') return url.href;
+  } catch {
+    /* fallback below */
+  }
+  return '/back.png';
 }
 
 function groupOf(key: EmbedKey) {
@@ -152,6 +163,7 @@ export default function EmbedsPage() {
   const { guildId } = useParams() as { guildId: string };
   const { settings, set, loading, saving, dirty, message, clearMessage, save, reset, error } = useGuildSettings(guildId);
   const [active, setActive] = useState<EmbedKey>(EMBED_EDITOR_FIELDS[0].key);
+  const [previewImageUrl, setPreviewImageUrl] = useState('');
   const previewRef = useRef<HTMLDivElement>(null);
 
   const autoBanEnabled = Boolean(settings.warn_auto_ban);
@@ -296,11 +308,23 @@ export default function EmbedsPage() {
               onImage={(v) => set(imageKey, v)}
             />
             {asEmbed && (
-              <ColorPicker
-                value={color}
-                fallback={EMBED_COLOR_DEFAULTS[field.colorKey]}
-                onChange={(v) => set(field.colorKey, normalizeHex(v, EMBED_COLOR_DEFAULTS[field.colorKey]))}
-              />
+              <div className={`grid gap-2 ${showImage ? 'sm:grid-cols-2' : ''}`}>
+                <ColorPicker
+                  value={color}
+                  fallback={EMBED_COLOR_DEFAULTS[field.colorKey]}
+                  onChange={(v) => set(field.colorKey, normalizeHex(v, EMBED_COLOR_DEFAULTS[field.colorKey]))}
+                />
+                {showImage && (
+                  <input
+                    type="url"
+                    className={inputClass}
+                    value={previewImageUrl}
+                    onChange={(e) => setPreviewImageUrl(e.target.value)}
+                    placeholder="Link de imagen (vacío = ejemplo)"
+                    spellCheck={false}
+                  />
+                )}
+              </div>
             )}
           </div>
         </Field>
@@ -317,7 +341,7 @@ export default function EmbedsPage() {
             footer={!asEmbed || isDm || noTitle ? undefined : 'Moderador: Moderador#0001'}
             showFooterText={showFooterText}
             showFooterIcon={showFooterIcon}
-            imageUrl={asEmbed && showImage ? '/back.png' : undefined}
+            imageUrl={asEmbed && showImage ? safeImageUrl(previewImageUrl) : undefined}
           />
           </div>
         </Field>
