@@ -68,6 +68,47 @@ function groupOf(key: EmbedKey) {
   return GROUPS.find((g) => g.keys.includes(key))?.label || 'Otros';
 }
 
+function TypeIcon({ kind }: { kind: string }) {
+  const common = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, 'aria-hidden': true as const };
+  if (kind === 'ban' || kind === 'auto_ban') {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="12" r="8" />
+        <path d="M7.5 7.5l9 9" />
+      </svg>
+    );
+  }
+  if (kind === 'kick') {
+    return (
+      <svg {...common}>
+        <path d="M10 7V5a2 2 0 0 1 2-2h7v18h-7a2 2 0 0 1-2-2v-2" />
+        <path d="M15 12H3m0 0l3-3m-3 3l3 3" />
+      </svg>
+    );
+  }
+  if (kind === 'timeout') {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="12" r="8" />
+        <path d="M12 8v4l2.5 2" />
+      </svg>
+    );
+  }
+  if (kind === 'unwarn' || kind === 'unban') {
+    return (
+      <svg {...common}>
+        <path d="M20 6L9 17l-5-5" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <path d="M12 3l1.6 4.6L18.5 9 13.6 10.4 12 15l-1.6-4.6L5.5 9l4.9-1.4L12 3z" />
+      <path d="M18 14l.6 1.6L20.5 16l-1.9.6L18 18.5l-.6-1.9L15.5 16l1.9-.4L18 14z" />
+    </svg>
+  );
+}
+
 function MessageTypeSelect({
   value,
   onChange,
@@ -85,10 +126,9 @@ function MessageTypeSelect({
       value={value}
       display={current.label}
       leading={
-        <span
-          className="h-2.5 w-2.5 rounded-full"
-          style={{ background: EMBED_COLOR_DEFAULTS[current.colorKey] || '#ff6b00' }}
-        />
+        <span style={{ color: EMBED_COLOR_DEFAULTS[current.colorKey] || '#ff6b00' }}>
+          <TypeIcon kind={current.key} />
+        </span>
       }
       placeholder="Elige tipo"
       searchPlaceholder="Buscar tipo…"
@@ -99,10 +139,9 @@ function MessageTypeSelect({
         secondary: SUBTITLES[f.key],
         group: groupOf(f.key),
         icon: (
-          <span
-            className="h-2 w-2 rounded-full"
-            style={{ background: EMBED_COLOR_DEFAULTS[f.colorKey] || '#ff6b00' }}
-          />
+          <span style={{ color: EMBED_COLOR_DEFAULTS[f.colorKey] || '#ff6b00' }}>
+            <TypeIcon kind={f.key} />
+          </span>
         ),
       }))}
     />
@@ -135,8 +174,12 @@ export default function EmbedsPage() {
   const stylePrefix = field.stylePrefix;
   const asEmbedKey = `${stylePrefix}_as_embed`;
   const thumbnailKey = `${stylePrefix}_thumbnail`;
+  const footerTextKey = `${stylePrefix}_footer_text`;
+  const footerIconKey = `${stylePrefix}_footer_icon`;
   const asEmbed = settings[asEmbedKey] !== false;
   const showThumb = settings[thumbnailKey] !== false;
+  const showFooterText = settings[footerTextKey] !== false;
+  const showFooterIcon = settings[footerIconKey] !== false;
   const title = field.titleKey ? String(settings[field.titleKey] || '') : '';
   const desc = String(settings[field.descKey] || '');
   const color = normalizeHex(
@@ -149,7 +192,15 @@ export default function EmbedsPage() {
   const kind = previewKind(field.key);
   const fields = isDm || field.key === 'auto_ban_public' ? undefined : moderationPreviewFields(kind);
   const keys = availableFields.flatMap((f) =>
-    [f.titleKey, f.descKey, f.colorKey, `${f.stylePrefix}_as_embed`, `${f.stylePrefix}_thumbnail`].filter(Boolean)
+    [
+      f.titleKey,
+      f.descKey,
+      f.colorKey,
+      `${f.stylePrefix}_as_embed`,
+      `${f.stylePrefix}_thumbnail`,
+      `${f.stylePrefix}_footer_text`,
+      `${f.stylePrefix}_footer_icon`,
+    ].filter(Boolean)
   );
 
   function insertVar(token: string) {
@@ -216,12 +267,16 @@ export default function EmbedsPage() {
               onAsEmbed={(v) => set(asEmbedKey, v)}
               thumbnail={showThumb}
               onThumbnail={(v) => set(thumbnailKey, v)}
+              footerText={showFooterText}
+              onFooterText={(v) => set(footerTextKey, v)}
+              footerIcon={showFooterIcon}
+              onFooterIcon={(v) => set(footerIconKey, v)}
             />
           </div>
-          <div className={`mb-3 ${asEmbed ? '' : 'text-zinc-500'}`}>
+          <div className={`mb-2 ${asEmbed ? '' : 'text-zinc-500'}`}>
             <Field
               label="Color del embed"
-              subtitle={asEmbed ? 'Barra lateral del mensaje en Discord.' : 'Solo aplica cuando el formato es embed.'}
+              subtitle={asEmbed ? 'Barra lateral del mensaje en Discord.' : undefined}
             >
               <ColorPicker
                 disabled={!asEmbed}
@@ -238,7 +293,9 @@ export default function EmbedsPage() {
             fields={fields}
             asEmbed={asEmbed}
             showThumbnail={asEmbed && showThumb}
-            footer={isDm || noTitle || !asEmbed ? undefined : 'Moderador: Moderador#0001'}
+            footer={!asEmbed || isDm || noTitle ? undefined : 'Moderador: Moderador#0001'}
+            showFooterText={showFooterText}
+            showFooterIcon={showFooterIcon}
           />
         </div>
       </Card>

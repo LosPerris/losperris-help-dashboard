@@ -89,17 +89,54 @@ export function ToggleGrid({ children }: { children: ReactNode }) {
 }
 
 /** Fila discreta para embed / thumbnail (sin tarjetas). */
+function FormatCheck({
+  label,
+  checked,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <label
+      className={`inline-flex items-center gap-1.5 transition ${
+        disabled ? 'pointer-events-none text-zinc-500 opacity-40' : 'cursor-pointer text-zinc-200 hover:text-white'
+      }`}
+    >
+      <input
+        type="checkbox"
+        className="h-3.5 w-3.5 rounded border-white/20 bg-transparent accent-[var(--lp-accent)]"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      {label}
+    </label>
+  );
+}
+
 export function MessageFormatRow({
   asEmbed,
   onAsEmbed,
   thumbnail,
   onThumbnail,
+  footerText,
+  onFooterText,
+  footerIcon,
+  onFooterIcon,
   className = '',
 }: {
   asEmbed: boolean;
   onAsEmbed: (v: boolean) => void;
   thumbnail: boolean;
   onThumbnail: (v: boolean) => void;
+  footerText?: boolean;
+  onFooterText?: (v: boolean) => void;
+  footerIcon?: boolean;
+  onFooterIcon?: (v: boolean) => void;
   className?: string;
 }) {
   return (
@@ -125,20 +162,23 @@ export function MessageFormatRow({
           Texto
         </button>
       </div>
-      <label
-        className={`inline-flex cursor-pointer items-center gap-1.5 transition ${
-          asEmbed ? 'text-zinc-400 hover:text-zinc-200' : 'pointer-events-none opacity-40'
-        }`}
-      >
-        <input
-          type="checkbox"
-          className="h-3 w-3 rounded border-white/20 bg-transparent accent-zinc-400"
-          checked={thumbnail}
+      <FormatCheck label="Thumbnail" checked={thumbnail} disabled={!asEmbed} onChange={onThumbnail} />
+      {onFooterText && (
+        <FormatCheck
+          label="Texto del footer"
+          checked={footerText !== false}
           disabled={!asEmbed}
-          onChange={(e) => onThumbnail(e.target.checked)}
+          onChange={onFooterText}
         />
-        Thumbnail
-      </label>
+      )}
+      {onFooterIcon && (
+        <FormatCheck
+          label="Icono del footer"
+          checked={footerIcon !== false}
+          disabled={!asEmbed}
+          onChange={onFooterIcon}
+        />
+      )}
     </div>
   );
 }
@@ -341,7 +381,7 @@ export function LimitedTextarea({
   return (
     <div>
       <textarea
-        className={`${className} max-h-40 resize-y overflow-y-auto`}
+        className={`${className} min-h-24 max-h-40 resize-y overflow-y-auto`}
         value={value}
         maxLength={max}
         rows={rows}

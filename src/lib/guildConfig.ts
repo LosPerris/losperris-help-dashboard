@@ -19,6 +19,8 @@ export const MESSAGE_STYLE_PREFIXES = [
 export const MESSAGE_STYLE_BOOLEANS = MESSAGE_STYLE_PREFIXES.flatMap((p) => [
   `${p}_as_embed`,
   `${p}_thumbnail`,
+  `${p}_footer_text`,
+  `${p}_footer_icon`,
 ]) as unknown as readonly string[];
 
 export const BOOLEAN_SETTINGS = [

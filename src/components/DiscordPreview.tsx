@@ -96,6 +96,8 @@ export function DiscordMessagePreview({
   color = '#ff6b00',
   fields,
   footer,
+  showFooterText = true,
+  showFooterIcon = true,
   showThumbnail = true,
   thumbnailUrl,
   imageUrl,
@@ -108,6 +110,8 @@ export function DiscordMessagePreview({
   color?: string;
   fields?: PreviewField[];
   footer?: string;
+  showFooterText?: boolean;
+  showFooterIcon?: boolean;
   showThumbnail?: boolean;
   thumbnailUrl?: string | null;
   imageUrl?: string | null;
@@ -197,11 +201,13 @@ export function DiscordMessagePreview({
                         </div>
                       )}
 
-                      {footer && (
+                      {footer && (showFooterText || showFooterIcon) && (
                         <div className="flex items-center gap-1.5 pt-1 text-[11px] text-[#949ba4]">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src="/icon.png" alt="" className="h-4 w-4 rounded-full object-cover" />
-                          <span>{footer}</span>
+                          {showFooterIcon && (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img src="/icon.png" alt="" className="h-4 w-4 rounded-full object-cover" />
+                          )}
+                          {showFooterText && <span>{footer}</span>}
                           <span className="opacity-60">•</span>
                           <span>Hoy a las 12:00</span>
                         </div>
