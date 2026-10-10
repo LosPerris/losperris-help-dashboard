@@ -2,22 +2,18 @@
 
 import { useParams } from 'next/navigation';
 import { useChannels, useGuildSettings } from '@/hooks/useGuildSettings';
-import { Card, Toggle, ToggleGrid, SaveBar, PageHeader } from '@/components/ui';
+import { Card, Toggle, SaveBar, PageHeader } from '@/components/ui';
 import { SectionLoader } from '@/components/PageLoader';
 import { ChannelSelect } from '@/components/ChannelSelect';
 
-const TOGGLES: { key: string; label: string; hint?: string }[] = [
-  { key: 'mod_public_default', label: 'Público por defecto', hint: 'Canal de mod si no hay otro' },
-  { key: 'ban_public', label: 'Ban público', hint: 'Anunciar bans' },
-  { key: 'ban_dm', label: 'DM al banear', hint: 'Aviso privado' },
-  { key: 'kick_public', label: 'Kick público', hint: 'Anunciar kicks' },
-  { key: 'kick_dm', label: 'DM al kickear', hint: 'Aviso privado' },
-  { key: 'timeout_public', label: 'Timeout público', hint: 'Anunciar timeouts' },
-  { key: 'timeout_dm', label: 'DM al timeout', hint: 'Aviso privado' },
-  { key: 'unwarn_public', label: 'Unwarn público', hint: 'Anunciar unwarns' },
-  { key: 'unwarn_dm', label: 'DM al unwarn', hint: 'Aviso privado' },
-  { key: 'unban_public', label: 'Unban público', hint: 'Anunciar unbans' },
+const ACTIONS: { title: string; publicKey: string; dmKey?: string }[] = [
+  { title: 'Ban', publicKey: 'ban_public', dmKey: 'ban_dm' },
+  { title: 'Kick', publicKey: 'kick_public', dmKey: 'kick_dm' },
+  { title: 'Timeout', publicKey: 'timeout_public', dmKey: 'timeout_dm' },
+  { title: 'Unban', publicKey: 'unban_public' },
 ];
+
+const KEYS = ['mod_public_channel', ...ACTIONS.flatMap((a) => (a.dmKey ? [a.publicKey, a.dmKey] : [a.publicKey]))];
 
 export default function ModerationPage() {
   const { guildId } = useParams() as { guildId: string };
@@ -28,41 +24,47 @@ export default function ModerationPage() {
   if (error) return <p className="text-red-300">{error}</p>;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader title="Moderación" description="Visibilidad pública y DMs de acciones de moderación." />
+    <div className="mx-auto max-w-2xl space-y-6">
+      <PageHeader
+        title="Moderación"
+        description="Ban, kick, timeout y unban. Cada acción tiene su anuncio en el canal y, si aplica, un mensaje privado."
+      />
 
-      <Card title="Canal público" description="Donde se publican ban/kick/timeout/unban/unwarn.">
+      <Card title="Canal" description="Aquí se publican ban, kick, timeout y unban.">
         <ChannelSelect
-          label="Canal"
+          label="Canal de moderación"
           value={String(settings.mod_public_channel || '')}
           onChange={(v) => set('mod_public_channel', v || null)}
           channels={channels}
           types={[0, 5]}
-          hint="Los warns usan su propio canal en la sección Advertencias."
         />
       </Card>
 
-      <Card title="Acciones" description="Activa o desactiva cada anuncio / DM.">
-        <ToggleGrid>
-          {TOGGLES.map((t) => (
+      {ACTIONS.map((action) => (
+        <Card key={action.title} title={action.title}>
+          <Toggle
+            label="Anunciar en el canal"
+            hint="Publica la acción en el canal de moderación."
+            checked={Boolean(settings[action.publicKey])}
+            onChange={(v) => set(action.publicKey, v)}
+          />
+          {action.dmKey && (
             <Toggle
-              key={t.key}
-              compact
-              label={t.label}
-              hint={t.hint}
-              checked={Boolean(settings[t.key])}
-              onChange={(v) => set(t.key, v)}
+              label="Avisar por mensaje privado"
+              hint="Le escribe al usuario afectado."
+              checked={Boolean(settings[action.dmKey])}
+              onChange={(v) => set(action.dmKey!, v)}
             />
-          ))}
-        </ToggleGrid>
-      </Card>
+          )}
+        </Card>
+      ))}
 
       <SaveBar
         dirty={dirty}
         saving={saving}
         message={message}
         onClearMessage={clearMessage}
-        onSave={() => save(['mod_public_channel', ...TOGGLES.map((t) => t.key)])}
+        onSave={() => save(KEYS)}
         onReset={reset}
       />
     </div>

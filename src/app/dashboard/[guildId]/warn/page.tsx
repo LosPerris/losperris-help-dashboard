@@ -17,6 +17,8 @@ import { ChannelSelect } from '@/components/ChannelSelect';
 const KEYS = [
   'warn_public',
   'warn_dm',
+  'unwarn_public',
+  'unwarn_dm',
   'warn_auto_ban',
   'warn_auto_ban_threshold',
   'warn_channel',
@@ -36,19 +38,57 @@ export default function WarnPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader
         title="Advertencias"
-        description="Comportamiento de /warn: canal, DMs y auto-ban. Los textos se editan en Personalización."
+        description="Canal, aviso público, mensaje privado y ban automático al llegar al límite."
       />
-      <Card title="Comportamiento" description="Cómo reacciona el bot al usar /warn.">
-        <Toggle label="Warns públicos" checked={Boolean(settings.warn_public)} onChange={(v) => set('warn_public', v)} />
-        <Toggle label="DM al advertir" checked={Boolean(settings.warn_dm)} onChange={(v) => set('warn_dm', v)} />
+
+      <Card title="Canal" description="Aquí se publican las advertencias y cuando se quita una.">
+        <ChannelSelect
+          label="Canal de advertencias"
+          value={String(settings.warn_channel || '')}
+          onChange={(v) => set('warn_channel', v || null)}
+          channels={channels}
+          types={[0, 5]}
+        />
+      </Card>
+
+      <Card title="Advertir">
         <Toggle
-          label="Auto-ban"
-          hint="Ban automático al llegar al umbral de warns."
+          label="Anunciar en el canal"
+          hint="Publica la advertencia en el canal de arriba."
+          checked={Boolean(settings.warn_public)}
+          onChange={(v) => set('warn_public', v)}
+        />
+        <Toggle
+          label="Avisar por mensaje privado"
+          hint="Le escribe al usuario advertido."
+          checked={Boolean(settings.warn_dm)}
+          onChange={(v) => set('warn_dm', v)}
+        />
+      </Card>
+
+      <Card title="Quitar advertencia">
+        <Toggle
+          label="Anunciar en el canal"
+          hint="Publica cuando se retira una advertencia."
+          checked={Boolean(settings.unwarn_public)}
+          onChange={(v) => set('unwarn_public', v)}
+        />
+        <Toggle
+          label="Avisar por mensaje privado"
+          hint="Le escribe al usuario."
+          checked={Boolean(settings.unwarn_dm)}
+          onChange={(v) => set('unwarn_dm', v)}
+        />
+      </Card>
+
+      <Card title="Ban automático" description="Si llega al número de advertencias, el bot banea.">
+        <Toggle
+          label="Activar ban automático"
           checked={autoBan}
           onChange={(v) => set('warn_auto_ban', v)}
         />
         {autoBan && (
-          <Field label="Umbral de auto-ban" subtitle="Número de warns antes del ban automático.">
+          <Field label="Número de advertencias" subtitle="Al llegar a este número se banea.">
             <input
               type="number"
               min={1}
@@ -59,13 +99,6 @@ export default function WarnPage() {
             />
           </Field>
         )}
-        <ChannelSelect
-          label="Canal de warns"
-          value={String(settings.warn_channel || '')}
-          onChange={(v) => set('warn_channel', v || null)}
-          channels={channels}
-          types={[0, 5]}
-        />
       </Card>
 
       <p className="text-sm text-zinc-500">

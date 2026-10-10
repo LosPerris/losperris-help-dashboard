@@ -43,10 +43,10 @@ export function Toggle({
       >
         <div>
           <div className={`text-sm font-medium ${checked ? 'text-white' : 'text-zinc-200'}`}>{label}</div>
-          {hint && <div className="mt-1 text-[11px] text-zinc-500">{hint}</div>}
+          {hint && <div className="mt-1 text-[12px] leading-snug text-zinc-300">{hint}</div>}
         </div>
         <div className="mt-3 flex items-center justify-between">
-          <span className={`text-[11px] font-medium ${checked ? 'text-zinc-300' : 'text-zinc-500'}`}>
+          <span className={`text-[12px] font-medium ${checked ? 'text-zinc-100' : 'text-zinc-400'}`}>
             {checked ? 'Activo' : 'Off'}
           </span>
           <span
@@ -221,7 +221,7 @@ export function Field({
     <div className="block space-y-2">
       <div>
         <div className="text-sm font-semibold text-white">{label}</div>
-        {subtitle && <p className="mt-0.5 text-xs leading-relaxed text-zinc-500">{subtitle}</p>}
+        {subtitle && <p className="mt-0.5 text-xs leading-relaxed text-zinc-300">{subtitle}</p>}
       </div>
       {children}
       {hint && <p className="text-xs text-[var(--lp-muted)]">{hint}</p>}
