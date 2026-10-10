@@ -13,8 +13,8 @@ import {
   PageHeader,
   VariableChips,
   ColorPicker,
+  ImageUrlInput,
   MessageFormatRow,
-  inputClass,
   LIMITS,
 } from '@/components/ui';
 import { SectionLoader } from '@/components/PageLoader';
@@ -315,14 +315,7 @@ export default function EmbedsPage() {
                   onChange={(v) => set(field.colorKey, normalizeHex(v, EMBED_COLOR_DEFAULTS[field.colorKey]))}
                 />
                 {showImage && (
-                  <input
-                    type="url"
-                    className={inputClass}
-                    value={previewImageUrl}
-                    onChange={(e) => setPreviewImageUrl(e.target.value)}
-                    placeholder="Link de imagen (vacío = ejemplo)"
-                    spellCheck={false}
-                  />
+                  <ImageUrlInput value={previewImageUrl} onChange={setPreviewImageUrl} />
                 )}
               </div>
             )}

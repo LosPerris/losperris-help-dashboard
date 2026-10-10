@@ -397,25 +397,25 @@ export function NumberInput({
           }
         }}
       />
-      <div className="absolute top-1 right-1 bottom-1 flex w-8 flex-col overflow-hidden rounded-md border border-[var(--lp-accent)]/35">
+      <div className="absolute top-1 right-1 bottom-1 flex w-8 flex-col overflow-hidden rounded-md bg-[var(--lp-accent)]">
         <button
           type="button"
           aria-label="Subir"
-          className="flex flex-1 items-center justify-center text-[var(--lp-accent)] hover:bg-[var(--lp-accent-soft)]"
+          className="flex flex-1 items-center justify-center text-black hover:bg-[var(--lp-accent-hover)]"
           onClick={() => onChange(clamp(value + 1))}
         >
           <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden>
-            <path d="M1 5 5 1l4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            <path d="M1 5 5 1l4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
           </svg>
         </button>
         <button
           type="button"
           aria-label="Bajar"
-          className="flex flex-1 items-center justify-center border-t border-[var(--lp-accent)]/25 text-[var(--lp-accent)] hover:bg-[var(--lp-accent-soft)]"
+          className="flex flex-1 items-center justify-center border-t border-black/20 text-black hover:bg-[var(--lp-accent-hover)]"
           onClick={() => onChange(clamp(value - 1))}
         >
           <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden>
-            <path d="M1 1 5 5l4-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            <path d="M1 1 5 5l4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
           </svg>
         </button>
       </div>
@@ -696,6 +696,80 @@ export function ColorPicker({
       )}
 
       <p className="text-[11px] text-zinc-500">Pulsa el cuadro o escribe un hex.</p>
+    </div>
+  );
+}
+
+function resolvePreviewSrc(raw: string, fallback: string) {
+  try {
+    const url = new URL(raw.trim());
+    if (url.protocol === 'https:' || url.protocol === 'http:') return url.href;
+  } catch {
+    /* fallback below */
+  }
+  return fallback;
+}
+
+/** Misma fila que ColorPicker: cuadrado + input + hint. */
+export function ImageUrlInput({
+  value,
+  onChange,
+  fallbackSrc = '/back.png',
+  placeholder = 'Link de imagen (vacío = ejemplo)',
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  fallbackSrc?: string;
+  placeholder?: string;
+}) {
+  const previewSrc = resolvePreviewSrc(value, fallbackSrc);
+  const [broken, setBroken] = useState(false);
+
+  useEffect(() => {
+    setBroken(false);
+  }, [previewSrc]);
+
+  return (
+    <div className="relative space-y-1.5">
+      <div className="flex items-stretch gap-2">
+        <span
+          className="relative flex w-12 shrink-0 items-center justify-center overflow-hidden rounded-[var(--lp-radius)] border border-white/15 bg-[#0a0a0b] shadow-inner"
+          title="Vista de la imagen"
+          aria-hidden
+        >
+          {!broken ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={previewSrc}
+              alt=""
+              className="h-full w-full object-cover"
+              onError={() => setBroken(true)}
+            />
+          ) : (
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="text-[var(--lp-accent)]">
+              <rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" strokeWidth="1.7" />
+              <circle cx="9" cy="10" r="1.6" fill="currentColor" />
+              <path
+                d="M4.5 16.5 9 12l3 3 3.5-4.5 4 5.5"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          )}
+        </span>
+        <input
+          type="url"
+          className={`${inputClass} min-w-0 flex-1`}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          spellCheck={false}
+          aria-label="Link de imagen"
+        />
+      </div>
+      <p className="text-[11px] text-zinc-500">Pega un link o deja vacío para el ejemplo.</p>
     </div>
   );
 }
