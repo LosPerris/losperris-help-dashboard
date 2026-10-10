@@ -98,77 +98,51 @@ export async function getGuildSettings(guildId: string): Promise<Record<string, 
   return asObject(row && typeof row === 'object' ? (row as { settings?: unknown }).settings : null) ?? {};
 }
 
+function settingsOf(row: unknown): Record<string, unknown> {
+  if (!row || typeof row !== 'object') return {};
+  return asObject((row as { settings?: unknown }).settings) ?? {};
+}
+
 /**
- * Port of DatabaseManager.setGuildConfig / writeGuildSettings:
- * ensure row, read settings, assign keys, update by id.
- * The bot then filters by the previous settings blob; if that compare
- * fails (dashboard saw Postgres 22P02), it falls through to the same
- * upsert({ id, settings }) the bot uses as fallback.
- * Success only when PostgREST returns the row (a 204 with 0 rows is not a save).
+ * Same write as the bot's update: change `settings` on the existing row.
+ * The snowflake stays in the query string only — putting it in a JSON body
+ * created a different row and the real one never changed.
+ * The value returned is whatever Postgres sends back, not the in-memory object.
  */
 export async function patchGuildSettings(guildId: string, patch: Record<string, unknown>) {
   const id = String(guildId);
+  const filter = `guilds?id=eq.${encodeURIComponent(id)}&select=settings`;
 
-  // bot ensureGuild — id stays a JSON string (snowflake)
-  await rest('guilds?on_conflict=id', {
-    method: 'POST',
-    headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
-    body: JSON.stringify({ id }),
-  }).catch((e: Error & { code?: string }) => {
-    if (e.code === '23505') return;
-    throw e;
-  });
+  const read = await rest(filter, { method: 'GET' });
+  const existing = Array.isArray(read.body) ? read.body[0] : null;
+  if (!existing) throw new Error('No existe la fila de este servidor');
 
-  let last: Record<string, unknown> = {};
-
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const { body } = await rest(`guilds?id=eq.${encodeURIComponent(id)}&select=settings`, { method: 'GET' });
-    const row = Array.isArray(body) ? body[0] : null;
-    const raw = row && typeof row === 'object' ? (row as { settings?: unknown }).settings : null;
-    const current = raw === undefined ? null : asObject(raw);
-    const hadNullSettings = raw == null;
-
-    const next: Record<string, unknown> = current ? { ...current } : {};
-    for (const [key, value] of Object.entries(patch)) {
-      if (value === undefined) continue;
-      // bot setGuildConfig: current[key] = value (null included)
-      next[key] = value;
-    }
-    last = next;
-
-    const filter = hadNullSettings ? `id=eq.${encodeURIComponent(id)}&settings=is.null` : `id=eq.${encodeURIComponent(id)}`;
-    try {
-      const updated = await rest(`guilds?${filter}&select=id`, {
-        method: 'PATCH',
-        headers: { Prefer: 'return=representation' },
-        body: JSON.stringify({ settings: next }),
-      });
-      const rows = Array.isArray(updated.body) ? updated.body : [];
-      if (rows.length) return next;
-    } catch (e) {
-      const err = e as Error & { code?: string };
-      // invalid json filter — same class of error the dashboard hit before. Use fallback.
-      if (err.code !== '22P02') throw e;
-      break;
-    }
-  }
-
-  const fallback = await rest('guilds?on_conflict=id&select=id', {
-    method: 'POST',
-    headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
-    body: JSON.stringify({ id, settings: last }),
-  });
-  const rows = Array.isArray(fallback.body) ? fallback.body : [];
-  if (!rows.length) throw new Error('No se escribió la fila del servidor');
-
-  const check = await rest(`guilds?id=eq.${encodeURIComponent(id)}&select=settings`, { method: 'GET' });
-  const savedRow = Array.isArray(check.body) ? check.body[0] : null;
-  const saved = asObject(savedRow && typeof savedRow === 'object' ? (savedRow as { settings?: unknown }).settings : null) ?? {};
+  const next: Record<string, unknown> = { ...settingsOf(existing) };
   for (const [key, value] of Object.entries(patch)) {
     if (value === undefined) continue;
+    if (value === null) delete next[key];
+    else next[key] = value;
+  }
+
+  const updated = await rest(filter, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({ settings: next }),
+  });
+  const written = Array.isArray(updated.body) ? updated.body[0] : null;
+  const saved = settingsOf(written);
+
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) continue;
+    if (value === null) {
+      if (key in saved) throw new Error(`No se borró ${key}`);
+      continue;
+    }
     if (JSON.stringify(saved[key]) !== JSON.stringify(value)) {
-      throw new Error('Los cambios no quedaron en la base de datos');
+      const keys = Object.keys(saved).slice(0, 8).join(', ') || '(vacío)';
+      throw new Error(`No se guardó ${key}. La fila sigue con: ${keys}`);
     }
   }
+
   return saved;
 }

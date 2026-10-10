@@ -4,9 +4,17 @@ import { getGuildSettings, patchGuildSettings } from '@/lib/supabase';
 import { withDefaults } from '@/lib/guildConfig';
 import { buildSettingsPatch } from '@/lib/settingsPatch';
 import { apiFailure } from '@/lib/apiError';
-import { jsonPrivate } from '@/lib/httpCache';
 
 type Ctx = { params: Promise<{ id: string }> };
+
+export const dynamic = 'force-dynamic';
+
+function jsonNoStore(data: unknown, status = 200) {
+  return NextResponse.json(data, {
+    status,
+    headers: { 'Cache-Control': 'no-store' },
+  });
+}
 
 export async function GET(_req: NextRequest, ctx: Ctx) {
   const { id } = await ctx.params;
@@ -15,7 +23,7 @@ export async function GET(_req: NextRequest, ctx: Ctx) {
 
   try {
     const settings = withDefaults(await getGuildSettings(id));
-    return jsonPrivate({ settings }, 20);
+    return jsonNoStore({ settings });
   } catch (e: unknown) {
     return apiFailure(e, 'settings get');
   }
@@ -38,7 +46,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
 
   try {
     const settings = withDefaults(await patchGuildSettings(id, built.patch));
-    return NextResponse.json({ settings, ok: true });
+    return jsonNoStore({ settings, ok: true });
   } catch (e: unknown) {
     const message = e instanceof Error ? e.message : 'Request failed';
     console.error('settings patch', message);

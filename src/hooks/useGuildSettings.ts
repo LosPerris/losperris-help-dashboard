@@ -80,12 +80,15 @@ export function useGuildSettings(guildId: string) {
         }
         await fetchJson<{ settings: Record<string, unknown> }>(`/api/guilds/${guildId}/settings`, {
           method: 'PATCH',
+          cache: 'no-store',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(patch),
         });
-        // Re-read from DB so Estado / baseline match what the bot will see.
         invalidateClientCache(`/api/guilds/${guildId}/settings`);
-        const fresh = await fetchJson<{ settings: Record<string, unknown> }>(`/api/guilds/${guildId}/settings`);
+        const fresh = await fetchJson<{ settings: Record<string, unknown> }>(
+          `/api/guilds/${guildId}/settings?t=${Date.now()}`,
+          { cache: 'no-store' }
+        );
         for (const [key, value] of Object.entries(patch)) {
           if (value == null) continue;
           if (JSON.stringify(fresh.settings[key]) !== JSON.stringify(value)) {
