@@ -218,9 +218,13 @@ export default function EmbedsPage() {
               onThumbnail={(v) => set(thumbnailKey, v)}
             />
           </div>
-          <div className={`mb-3 ${asEmbed ? '' : 'pointer-events-none invisible'}`} aria-hidden={!asEmbed}>
-            <Field label="Color del embed" subtitle="Barra lateral del mensaje en Discord.">
+          <div className={`mb-3 ${asEmbed ? '' : 'text-zinc-500'}`}>
+            <Field
+              label="Color del embed"
+              subtitle={asEmbed ? 'Barra lateral del mensaje en Discord.' : 'Solo aplica cuando el formato es embed.'}
+            >
               <ColorPicker
+                disabled={!asEmbed}
                 value={color}
                 fallback={EMBED_COLOR_DEFAULTS[field.colorKey]}
                 onChange={(v) => set(field.colorKey, normalizeHex(v, EMBED_COLOR_DEFAULTS[field.colorKey]))}

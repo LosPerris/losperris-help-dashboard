@@ -400,10 +400,12 @@ export function ColorPicker({
   value,
   onChange,
   fallback = '#ff6b00',
+  disabled = false,
 }: {
   value: string;
   onChange: (v: string) => void;
   fallback?: string;
+  disabled?: boolean;
 }) {
   const hex = normalizeHex(value, fallback);
   const [open, setOpen] = useState(false);
@@ -417,6 +419,10 @@ export function ColorPicker({
     setDraftHex(next);
     setHsv(hexToHsv(next));
   }, [value, fallback]);
+
+  useEffect(() => {
+    if (disabled) setOpen(false);
+  }, [disabled]);
 
   useEffect(() => {
     if (!open) return;
@@ -451,10 +457,11 @@ export function ColorPicker({
   const hueColor = hsvToHex(hsv.h, 1, 1);
 
   return (
-    <div className="relative space-y-1.5" ref={root}>
+    <div className={`relative space-y-1.5 ${disabled ? 'opacity-40' : ''}`} ref={root}>
       <div className="flex items-stretch gap-2">
         <button
           type="button"
+          disabled={disabled}
           onClick={() => setOpen((v) => !v)}
           className="relative w-12 shrink-0 overflow-hidden rounded-[var(--lp-radius)] border border-white/15 shadow-inner"
           style={{ background: hex }}
@@ -462,7 +469,8 @@ export function ColorPicker({
           aria-expanded={open}
         />
         <input
-          className={`${inputClass} min-w-0 flex-1 font-mono uppercase`}
+          className={`${inputClass} min-w-0 flex-1 font-mono uppercase disabled:cursor-not-allowed`}
+          disabled={disabled}
           value={draftHex}
           maxLength={7}
           onChange={(e) => {
