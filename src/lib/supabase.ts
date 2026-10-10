@@ -1,6 +1,5 @@
 import 'server-only';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { mergeSettings } from './settingsPatch';
 
 let client: SupabaseClient | null = null;
 
@@ -29,11 +28,21 @@ export function asSettingsObject(raw: unknown): Record<string, unknown> {
     }
   }
   if (typeof raw !== 'object' || Array.isArray(raw)) return {};
-  // Drop undefined / non-JSON values that Postgres rejects
   try {
     return JSON.parse(JSON.stringify(raw)) as Record<string, unknown>;
   } catch {
     return {};
+  }
+}
+
+async function ensureGuild(guildId: string) {
+  // Same as bot DatabaseManager.ensureGuild
+  const { error } = await getSupabase()
+    .from('guilds')
+    .upsert({ id: guildId }, { onConflict: 'id', ignoreDuplicates: true });
+  if (error) {
+    console.error('ensureGuild failed', error.message, error.code);
+    throw new Error('Request failed');
   }
 }
 
@@ -47,10 +56,16 @@ export async function getGuildSettings(guildId: string): Promise<Record<string, 
   return asSettingsObject(data.settings);
 }
 
+/**
+ * Same write path as the bot's setGuildConfig / writeGuildSettings:
+ * ensure row → read → mutate keys → upsert({ id, settings }) onConflict id.
+ * Never filter by the JSON column (that caused Postgres 22P02).
+ */
 export async function patchGuildSettings(guildId: string, patch: Record<string, unknown>) {
   const supabase = getSupabase();
+  await ensureGuild(guildId);
 
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 5; attempt++) {
     const { data, error } = await supabase.from('guilds').select('settings').eq('id', guildId).maybeSingle();
     if (error) {
       console.error('guild settings read failed', error.message);
@@ -58,20 +73,24 @@ export async function patchGuildSettings(guildId: string, patch: Record<string, 
     }
 
     const current = asSettingsObject(data?.settings);
-    // Keep patch as-is (null = delete key). Only sanitize the final JSON blob.
-    const next = asSettingsObject(mergeSettings(current, patch));
+    // Mirror bot: assign keys (including null), do not drop them before write.
+    for (const [key, value] of Object.entries(patch)) {
+      if (value === undefined) continue;
+      current[key] = value;
+    }
+    const next = asSettingsObject(current);
 
-    // Never filter/compare by the JSON column itself (that caused Postgres 22P02).
-    let writeError;
-    if (!data) {
-      ({ error: writeError } = await supabase.from('guilds').insert({ id: guildId, settings: next }));
-    } else {
-      ({ error: writeError } = await supabase.from('guilds').update({ settings: next }).eq('id', guildId));
+    const { data: written, error: writeError } = await supabase
+      .from('guilds')
+      .upsert({ id: guildId, settings: next }, { onConflict: 'id' })
+      .select('settings')
+      .single();
+
+    if (!writeError && written) {
+      return asSettingsObject(written.settings);
     }
 
-    if (!writeError) return next;
-
-    console.error('guild settings write failed', writeError.message, writeError.code);
+    console.error('guild settings write failed', writeError?.message, writeError?.code);
     await new Promise((r) => setTimeout(r, 40 * (attempt + 1)));
   }
 

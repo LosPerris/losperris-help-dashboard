@@ -64,8 +64,9 @@ export function buildSettingsPatch(
       const def = INTEGER_SETTINGS[key];
       let num = typeof value === 'number' ? value : parseInt(String(value), 10);
       if (Number.isNaN(num)) return { error: `Invalid number for ${key}` };
-      if (def.scale === 'seconds') num = num * 1000;
-      if (def.scale === 'minutes') num = num * 60000;
+      // Accept UI units (seconds/minutes) or already-ms values from the client.
+      if (def.scale === 'seconds' && num > 0 && num < 1000) num = num * 1000;
+      if (def.scale === 'minutes' && num > 0 && num < 1000) num = num * 60000;
       if (num < def.min || num > def.max) return { error: `${key} out of range` };
       patch[key] = num;
       continue;

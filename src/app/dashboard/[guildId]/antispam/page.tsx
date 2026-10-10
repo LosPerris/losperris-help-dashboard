@@ -44,7 +44,7 @@ export default function AntispamPage() {
             min={1}
             max={15}
             value={windowSec}
-            onChange={(e) => set('antispam_window_ms', parseInt(e.target.value, 10))}
+            onChange={(e) => set('antispam_window_ms', parseInt(e.target.value, 10) * 1000)}
           />
         </Field>
         <Field label="Avisos antes del mute">
@@ -64,7 +64,7 @@ export default function AntispamPage() {
             min={1}
             max={60}
             value={muteMin}
-            onChange={(e) => set('antispam_mute_duration_ms', parseInt(e.target.value, 10))}
+            onChange={(e) => set('antispam_mute_duration_ms', parseInt(e.target.value, 10) * 60000)}
           />
         </Field>
       </Card>
