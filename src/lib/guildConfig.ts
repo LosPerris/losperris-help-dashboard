@@ -1,0 +1,311 @@
+/** Shared map of guild setting keys used by dashboard + documented for the bot. */
+
+export const MESSAGE_STYLE_PREFIXES = [
+  'warn',
+  'ban',
+  'ban_dm',
+  'kick',
+  'kick_dm',
+  'timeout',
+  'timeout_dm',
+  'unwarn',
+  'unwarn_dm',
+  'unban',
+  'auto_ban_dm',
+  'auto_ban_public',
+  'verification',
+] as const;
+
+export const MESSAGE_STYLE_BOOLEANS = MESSAGE_STYLE_PREFIXES.flatMap((p) => [
+  `${p}_as_embed`,
+  `${p}_thumbnail`,
+]) as unknown as readonly string[];
+
+export const BOOLEAN_SETTINGS = [
+  'warn_public',
+  'warn_dm',
+  'warn_auto_ban',
+  'ban_public',
+  'ban_dm',
+  'kick_public',
+  'kick_dm',
+  'timeout_public',
+  'timeout_dm',
+  'unwarn_public',
+  'unwarn_dm',
+  'unban_public',
+  'mod_public_default',
+  'antispam_enabled',
+  ...MESSAGE_STYLE_BOOLEANS,
+] as const;
+
+export const INTEGER_SETTINGS: Record<string, { min: number; max: number; default: number; scale?: 'seconds' | 'minutes' }> = {
+  warn_auto_ban_threshold: { min: 1, max: 50, default: 3 },
+  antispam_msg_limit: { min: 3, max: 20, default: 5 },
+  antispam_window_ms: { min: 1000, max: 15000, default: 3000, scale: 'seconds' },
+  antispam_warn_threshold: { min: 1, max: 10, default: 3 },
+  antispam_mute_duration_ms: { min: 60000, max: 3600000, default: 300000, scale: 'minutes' },
+};
+
+export const CHANNEL_SETTINGS = [
+  'warn_channel',
+  'mod_public_channel',
+  'logs_channel',
+  'modlogs_channel',
+  'confessions_channel',
+  'tts_text_channel',
+  'tts_voice_channel',
+  'temp_voice_trigger',
+  'temp_voice_category',
+  'verification_channel',
+] as const;
+
+export const COLOR_SETTINGS = [
+  'warn_color',
+  'ban_color',
+  'ban_dm_color',
+  'kick_color',
+  'kick_dm_color',
+  'timeout_color',
+  'timeout_dm_color',
+  'unwarn_color',
+  'unwarn_dm_color',
+  'unban_color',
+  'auto_ban_dm_color',
+  'auto_ban_public_color',
+  'verification_color',
+] as const;
+
+export const STRING_SETTINGS = [
+  'guild_language',
+  'warn_title',
+  'warn_desc',
+  'ban_title',
+  'ban_desc',
+  'ban_dm_title',
+  'ban_dm_desc',
+  'kick_title',
+  'kick_desc',
+  'kick_dm_title',
+  'kick_dm_desc',
+  'timeout_title',
+  'timeout_desc',
+  'timeout_dm_title',
+  'timeout_dm_desc',
+  'unwarn_title',
+  'unwarn_desc',
+  'unwarn_dm_title',
+  'unwarn_dm_desc',
+  'unban_title',
+  'unban_desc',
+  'auto_ban_dm_title',
+  'auto_ban_dm_desc',
+  'auto_ban_public',
+  'verification_title',
+  'verification_desc',
+  'verification_provider',
+  'verification_role',
+  'verification_remove_role',
+  'verification_message_id',
+  'tts_default_voice',
+  ...COLOR_SETTINGS,
+] as const;
+
+export const TTS_VOICES = [
+  { id: 'es-MX-DaliaNeural', label: 'Dalia', hint: 'México · mujer' },
+  { id: 'es-MX-JorgeNeural', label: 'Jorge', hint: 'México · hombre' },
+  { id: 'es-ES-ElviraNeural', label: 'Elvira', hint: 'España · mujer' },
+  { id: 'es-ES-AlvaroNeural', label: 'Alvaro', hint: 'España · hombre' },
+  { id: 'es-US-PalomaNeural', label: 'Paloma', hint: 'USA hispano · mujer' },
+  { id: 'es-US-AlonsoNeural', label: 'Alonso', hint: 'USA hispano · hombre' },
+] as const;
+
+export const LOG_TOGGLES = [
+  'logs_role_add',
+  'logs_role_remove',
+  'logs_message_delete',
+  'logs_message_edit',
+  'logs_voice_join',
+  'logs_voice_leave',
+] as const;
+
+export const EMBED_COLOR_DEFAULTS: Record<string, string> = {
+  warn_color: '#ffa500',
+  ban_color: '#ff0000',
+  ban_dm_color: '#ff0000',
+  kick_color: '#ffa500',
+  kick_dm_color: '#ff0000',
+  timeout_color: '#ffa500',
+  timeout_dm_color: '#ffa500',
+  unwarn_color: '#00ff00',
+  unwarn_dm_color: '#00ff00',
+  unban_color: '#00ff00',
+  auto_ban_dm_color: '#ff0000',
+  auto_ban_public_color: '#ff0000',
+  verification_color: '#57f287',
+};
+
+export const EMBED_EDITOR_FIELDS = [
+  {
+    key: 'warn',
+    stylePrefix: 'warn',
+    titleKey: 'warn_title',
+    descKey: 'warn_desc',
+    colorKey: 'warn_color',
+    label: 'Advertencia',
+    vars: '{{user}}',
+  },
+  {
+    key: 'ban',
+    stylePrefix: 'ban',
+    titleKey: 'ban_title',
+    descKey: 'ban_desc',
+    colorKey: 'ban_color',
+    label: 'Ban (público)',
+    vars: '{{user}} {{reason}}',
+  },
+  {
+    key: 'ban_dm',
+    stylePrefix: 'ban_dm',
+    titleKey: 'ban_dm_title',
+    descKey: 'ban_dm_desc',
+    colorKey: 'ban_dm_color',
+    label: 'Ban (DM)',
+    vars: '{{guild}} {{reason}}',
+  },
+  {
+    key: 'kick',
+    stylePrefix: 'kick',
+    titleKey: 'kick_title',
+    descKey: 'kick_desc',
+    colorKey: 'kick_color',
+    label: 'Kick (público)',
+    vars: '{{user}} {{reason}}',
+  },
+  {
+    key: 'kick_dm',
+    stylePrefix: 'kick_dm',
+    titleKey: 'kick_dm_title',
+    descKey: 'kick_dm_desc',
+    colorKey: 'kick_dm_color',
+    label: 'Kick (DM)',
+    vars: '{{guild}} {{reason}}',
+  },
+  {
+    key: 'timeout',
+    stylePrefix: 'timeout',
+    titleKey: 'timeout_title',
+    descKey: 'timeout_desc',
+    colorKey: 'timeout_color',
+    label: 'Timeout (público)',
+    vars: '{{user}} {{reason}} {{duration}}',
+  },
+  {
+    key: 'timeout_dm',
+    stylePrefix: 'timeout_dm',
+    titleKey: 'timeout_dm_title',
+    descKey: 'timeout_dm_desc',
+    colorKey: 'timeout_dm_color',
+    label: 'Timeout (DM)',
+    vars: '{{guild}} {{reason}} {{duration}}',
+  },
+  {
+    key: 'unwarn',
+    stylePrefix: 'unwarn',
+    titleKey: 'unwarn_title',
+    descKey: 'unwarn_desc',
+    colorKey: 'unwarn_color',
+    label: 'Unwarn (público)',
+    vars: '{{user}} {{count}}',
+  },
+  {
+    key: 'unwarn_dm',
+    stylePrefix: 'unwarn_dm',
+    titleKey: 'unwarn_dm_title',
+    descKey: 'unwarn_dm_desc',
+    colorKey: 'unwarn_dm_color',
+    label: 'Unwarn (DM)',
+    vars: '{{guild}} {{count}}',
+  },
+  {
+    key: 'unban',
+    stylePrefix: 'unban',
+    titleKey: 'unban_title',
+    descKey: 'unban_desc',
+    colorKey: 'unban_color',
+    label: 'Unban',
+    vars: '{{userId}} {{reason}}',
+  },
+  {
+    key: 'auto_ban',
+    stylePrefix: 'auto_ban_dm',
+    titleKey: 'auto_ban_dm_title',
+    descKey: 'auto_ban_dm_desc',
+    colorKey: 'auto_ban_dm_color',
+    label: 'Auto-ban (DM)',
+    vars: '{{guild}} {{threshold}}',
+  },
+  {
+    key: 'auto_ban_public',
+    stylePrefix: 'auto_ban_public',
+    titleKey: '',
+    descKey: 'auto_ban_public',
+    colorKey: 'auto_ban_public_color',
+    label: 'Auto-ban (público)',
+    vars: '{{user}} {{threshold}}',
+    noTitle: true,
+  },
+] as const;
+
+export const COLOR_PRESETS = [
+  '#ff6b00',
+  '#ffa500',
+  '#ff0000',
+  '#ed4245',
+  '#f0b232',
+  '#57f287',
+  '#00ff00',
+  '#5865f2',
+  '#eb459e',
+  '#1abc9c',
+  '#9b59b6',
+  '#ffffff',
+];
+
+export const DEFAULTS: Record<string, unknown> = {
+  warn_public: false,
+  warn_dm: true,
+  warn_auto_ban: true,
+  warn_auto_ban_threshold: 3,
+  ban_public: true,
+  ban_dm: false,
+  kick_public: true,
+  kick_dm: true,
+  timeout_public: true,
+  timeout_dm: true,
+  unwarn_public: false,
+  unwarn_dm: true,
+  unban_public: false,
+  mod_public_default: true,
+  antispam_enabled: true,
+  antispam_msg_limit: 5,
+  antispam_window_ms: 3000,
+  antispam_warn_threshold: 3,
+  antispam_mute_duration_ms: 300000,
+  guild_language: 'es',
+  verification_provider: 'cloudflare',
+  tts_default_voice: 'es-MX-DaliaNeural',
+  ...EMBED_COLOR_DEFAULTS,
+  ...Object.fromEntries(MESSAGE_STYLE_BOOLEANS.map((k) => [k, true])),
+};
+
+export function withDefaults(settings: Record<string, unknown>) {
+  return { ...DEFAULTS, ...settings };
+}
+
+export function normalizeHex(value: string | null | undefined, fallback = '#ff6b00') {
+  if (!value) return fallback;
+  const hex = String(value).trim().replace(/^#/, '');
+  if (!/^[0-9a-fA-F]{6}$/.test(hex)) return fallback;
+  return `#${hex.toLowerCase()}`;
+}

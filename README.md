@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LosPerris Help — Dashboard
 
-## Getting Started
+Panel web (Next.js) para configurar el bot Discord LosPerris Help.
 
-First, run the development server:
+## Setup
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+1. Copia `.env.example` → `.env.local` y completa:
+
+```env
+DISCORD_CLIENT_ID=
+DISCORD_CLIENT_SECRET=
+DISCORD_BOT_TOKEN=
+DISCORD_REDIRECT_URI=http://localhost:3000/api/auth/callback
+SESSION_SECRET=una-cadena-larga-de-al-menos-32-caracteres
+SUPABASE_URL=
+SUPABASE_SERVICE_ROLE_KEY=
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. En [Discord Developer Portal](https://discord.com/developers/applications) → OAuth2 → Redirects, añade la misma `DISCORD_REDIRECT_URI`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+3. Usa la **misma** Supabase del bot (`SUPABASE_URL` + service role o la key que use el bot).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm install
+npm run dev
+```
 
-## Learn More
+Abre http://localhost:3000 → Entrar con Discord.
 
-To learn more about Next.js, take a look at the following resources:
+## Producción (Vercel + helpbot.losperris.dev)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. DNS: CNAME `helpbot` → `cname.vercel-dns.com` (o el que indique Vercel).
+2. En Vercel → Project → Settings → Environment Variables, pega las de `.env.vercel.local` (o créalas una a una).
+3. Domains → añade `helpbot.losperris.dev`.
+4. En Discord Developer Portal → OAuth2 → Redirects, añade:
+   `https://helpbot.losperris.dev/api/auth/callback`
+5. En el bot: `DASHBOARD_URL=https://helpbot.losperris.dev` y reinicia.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Qué incluye
 
-## Deploy on Vercel
+- OAuth Discord + selector de servidores (Manage Guild + bot presente)
+- Moderación, warns, antispam, logs, idioma
+- Editor de textos/embeds (warn, ban, kick, timeout, unwarn, unban, auto-ban)
+- Tickets (editar paneles), verificación, confessions, TTS, temp voice
+- Operaciones (warns / mod actions / giveaways / polls)
+- Plantillas de embed guardadas en `guilds.settings`
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Los cambios se escriben en `guilds.settings`; el bot las lee en runtime.

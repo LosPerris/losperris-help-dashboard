@@ -1,0 +1,249 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { useGuildSettings } from '@/hooks/useGuildSettings';
+import {
+  Card,
+  Field,
+  SaveBar,
+  LimitedInput,
+  LimitedTextarea,
+  PageHeader,
+  VariableChips,
+  ColorPicker,
+  MessageFormatRow,
+  LIMITS,
+} from '@/components/ui';
+import { SectionLoader } from '@/components/PageLoader';
+import { DiscordMessagePreview, moderationPreviewFields } from '@/components/DiscordPreview';
+import { SearchableDropdown } from '@/components/Dropdown';
+import { EMBED_COLOR_DEFAULTS, EMBED_EDITOR_FIELDS, normalizeHex } from '@/lib/guildConfig';
+
+type EmbedKey = (typeof EMBED_EDITOR_FIELDS)[number]['key'];
+type EmbedField = (typeof EMBED_EDITOR_FIELDS)[number];
+
+const AUTO_BAN_KEYS = new Set<EmbedKey>(['auto_ban', 'auto_ban_public']);
+
+const SUBTITLES: Record<string, string> = {
+  warn: 'Embed público cuando alguien recibe una advertencia.',
+  ban: 'Mensaje público al banear a un miembro.',
+  ban_dm: 'Mensaje privado que recibe el usuario al ser baneado.',
+  kick: 'Mensaje público al expulsar a un miembro.',
+  kick_dm: 'Mensaje privado que recibe el usuario al ser expulsado.',
+  timeout: 'Mensaje público al aplicar un timeout.',
+  timeout_dm: 'Mensaje privado con el detalle del timeout.',
+  unwarn: 'Embed público al quitar una advertencia.',
+  unwarn_dm: 'Mensaje privado al retirar una advertencia.',
+  unban: 'Mensaje público al desbanear.',
+  auto_ban: 'DM automático al alcanzar el umbral de warns.',
+  auto_ban_public: 'Mensaje en el canal al alcanzar el umbral de warns.',
+};
+
+const GROUPS: { id: string; label: string; keys: EmbedKey[] }[] = [
+  {
+    id: 'public',
+    label: 'Público (canal)',
+    keys: ['warn', 'ban', 'kick', 'timeout', 'unwarn', 'unban', 'auto_ban_public'],
+  },
+  {
+    id: 'dm',
+    label: 'Privado (DM)',
+    keys: ['ban_dm', 'kick_dm', 'timeout_dm', 'unwarn_dm', 'auto_ban'],
+  },
+];
+
+function previewKind(key: string) {
+  if (key === 'auto_ban_public' || key.startsWith('ban')) return 'ban';
+  if (key.startsWith('kick')) return 'kick';
+  if (key.startsWith('timeout')) return 'timeout';
+  if (key.startsWith('unwarn')) return 'unwarn';
+  if (key.startsWith('unban')) return 'unban';
+  if (key === 'warn') return 'warn';
+  return '';
+}
+
+function groupOf(key: EmbedKey) {
+  return GROUPS.find((g) => g.keys.includes(key))?.label || 'Otros';
+}
+
+function MessageTypeSelect({
+  value,
+  onChange,
+  fields,
+}: {
+  value: EmbedKey;
+  onChange: (v: EmbedKey) => void;
+  fields: readonly EmbedField[];
+}) {
+  const current = fields.find((f) => f.key === value) || fields[0];
+  return (
+    <SearchableDropdown
+      label="Tipo de mensaje"
+      subtitle="Público = canal del servidor · DM = mensaje privado."
+      value={value}
+      display={current.label}
+      leading={
+        <span
+          className="h-2.5 w-2.5 rounded-full"
+          style={{ background: EMBED_COLOR_DEFAULTS[current.colorKey] || '#ff6b00' }}
+        />
+      }
+      placeholder="Elige tipo"
+      searchPlaceholder="Buscar tipo…"
+      onChange={(v) => onChange(v as EmbedKey)}
+      options={fields.map((f) => ({
+        id: f.key,
+        primary: f.label,
+        secondary: SUBTITLES[f.key],
+        group: groupOf(f.key),
+        icon: (
+          <span
+            className="h-2 w-2 rounded-full"
+            style={{ background: EMBED_COLOR_DEFAULTS[f.colorKey] || '#ff6b00' }}
+          />
+        ),
+      }))}
+    />
+  );
+}
+
+export default function EmbedsPage() {
+  const { guildId } = useParams() as { guildId: string };
+  const { settings, set, loading, saving, dirty, message, save, reset, error } = useGuildSettings(guildId);
+  const [active, setActive] = useState<EmbedKey>(EMBED_EDITOR_FIELDS[0].key);
+
+  const autoBanEnabled = Boolean(settings.warn_auto_ban);
+
+  const availableFields = useMemo(() => {
+    if (autoBanEnabled) return EMBED_EDITOR_FIELDS;
+    return EMBED_EDITOR_FIELDS.filter((f) => !AUTO_BAN_KEYS.has(f.key));
+  }, [autoBanEnabled]);
+
+  useEffect(() => {
+    if (!availableFields.some((f) => f.key === active)) {
+      setActive(availableFields[0]?.key || 'warn');
+    }
+  }, [availableFields, active]);
+
+  if (loading) return <SectionLoader />;
+  if (error) return <p className="text-red-300">{error}</p>;
+
+  const field = availableFields.find((f) => f.key === active) || availableFields[0];
+  const noTitle = 'noTitle' in field && Boolean(field.noTitle);
+  const stylePrefix = field.stylePrefix;
+  const asEmbedKey = `${stylePrefix}_as_embed`;
+  const thumbnailKey = `${stylePrefix}_thumbnail`;
+  const asEmbed = settings[asEmbedKey] !== false;
+  const showThumb = settings[thumbnailKey] !== false;
+  const title = field.titleKey ? String(settings[field.titleKey] || '') : '';
+  const desc = String(settings[field.descKey] || '');
+  const color = normalizeHex(
+    String(settings[field.colorKey] || ''),
+    EMBED_COLOR_DEFAULTS[field.colorKey] || '#ff6b00'
+  );
+  const previewTitle = noTitle ? '' : title || `(default) ${field.label}`;
+  const previewDesc = desc || 'Texto por defecto del bot / i18n';
+  const isDm = field.key.includes('_dm') || field.key === 'auto_ban';
+  const kind = previewKind(field.key);
+  const fields = isDm || field.key === 'auto_ban_public' ? undefined : moderationPreviewFields(kind);
+  const keys = availableFields.flatMap((f) =>
+    [f.titleKey, f.descKey, f.colorKey, `${f.stylePrefix}_as_embed`, `${f.stylePrefix}_thumbnail`].filter(Boolean)
+  );
+
+  function insertVar(token: string) {
+    const next = `${desc}${desc && !desc.endsWith(' ') ? ' ' : ''}${token}`.slice(0, LIMITS.description);
+    set(field.descKey, next);
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader
+        title="Embeds y textos"
+        description="Título, descripción, color y formato. El comportamiento (público/DM/auto-ban) se configura en Moderación y Advertencias."
+      />
+
+      <p className="text-sm text-zinc-500">
+        Embeds genéricos (anuncios, reglas) →{' '}
+        <Link
+          href={`/dashboard/${guildId}/templates`}
+          className="text-zinc-300 underline-offset-2 hover:text-white hover:underline"
+        >
+          Plantillas
+        </Link>
+        .
+      </p>
+
+      <Card title={field.label} description={SUBTITLES[field.key] || 'Personaliza este mensaje.'}>
+        <MessageTypeSelect value={field.key} onChange={setActive} fields={availableFields} />
+
+        {!noTitle && (
+          <Field
+            label="Título"
+            subtitle="Aparece arriba del mensaje. Vacío = título por defecto del bot."
+          >
+            <LimitedInput
+              value={title}
+              onChange={(v) => set(field.titleKey, v)}
+              placeholder="Dejar vacío para default"
+            />
+          </Field>
+        )}
+
+        <Field
+          label={noTitle ? 'Mensaje' : 'Descripción'}
+          subtitle={
+            noTitle
+              ? 'Solo descripción (sin título). Admite markdown y variables.'
+              : 'Cuerpo del mensaje. Puedes usar markdown básico (**negrita**, `código`) y variables.'
+          }
+        >
+          <LimitedTextarea
+            value={desc}
+            onChange={(v) => set(field.descKey, v)}
+            placeholder="Dejar vacío para default"
+          />
+        </Field>
+
+        <VariableChips vars={field.vars} onInsert={insertVar} />
+
+        {asEmbed && (
+          <Field label="Color del embed" subtitle="Barra lateral del mensaje en Discord.">
+            <ColorPicker
+              value={color}
+              fallback={EMBED_COLOR_DEFAULTS[field.colorKey]}
+              onChange={(v) => set(field.colorKey, normalizeHex(v, EMBED_COLOR_DEFAULTS[field.colorKey]))}
+            />
+          </Field>
+        )}
+
+        <div>
+          <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <div className="text-sm font-semibold text-white">Vista previa</div>
+              <p className="mt-0.5 text-xs text-zinc-500">Así se verá aproximadamente en Discord.</p>
+            </div>
+            <MessageFormatRow
+              asEmbed={asEmbed}
+              onAsEmbed={(v) => set(asEmbedKey, v)}
+              thumbnail={showThumb}
+              onThumbnail={(v) => set(thumbnailKey, v)}
+            />
+          </div>
+          <DiscordMessagePreview
+            title={previewTitle}
+            description={previewDesc}
+            color={color}
+            fields={fields}
+            asEmbed={asEmbed}
+            showThumbnail={asEmbed && showThumb}
+            footer={isDm || noTitle || !asEmbed ? undefined : 'Moderador: Moderador#0001'}
+          />
+        </div>
+      </Card>
+
+      <SaveBar dirty={dirty} saving={saving} message={message} onSave={() => save([...keys])} onReset={reset} />
+    </div>
+  );
+}

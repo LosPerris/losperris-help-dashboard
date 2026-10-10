@@ -1,0 +1,134 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { fetchJson } from '@/lib/fetchJson';
+import { cachedFetchJson, setClientCache } from '@/lib/clientCache';
+
+const SETTINGS_TTL = 45_000;
+const CHANNELS_TTL = 5 * 60_000;
+const ROLES_TTL = 5 * 60_000;
+
+export function useGuildSettings(guildId: string) {
+  const [settings, setSettings] = useState<Record<string, unknown>>({});
+  const [baseline, setBaseline] = useState<Record<string, unknown>>({});
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await cachedFetchJson<{ settings: Record<string, unknown> }>(
+        `/api/guilds/${guildId}/settings`,
+        SETTINGS_TTL
+      );
+      setSettings(data.settings);
+      setBaseline(data.settings);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Error');
+    } finally {
+      setLoading(false);
+    }
+  }, [guildId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const dirty = useMemo(() => JSON.stringify(settings) !== JSON.stringify(baseline), [settings, baseline]);
+
+  const set = useCallback((key: string, value: unknown) => {
+    setSettings((prev) => ({ ...prev, [key]: value }));
+    setMessage(null);
+  }, []);
+
+  const setMany = useCallback((patch: Record<string, unknown>) => {
+    setSettings((prev) => ({ ...prev, ...patch }));
+    setMessage(null);
+  }, []);
+
+  const reset = useCallback(() => {
+    setSettings(baseline);
+    setMessage(null);
+  }, [baseline]);
+
+  const save = useCallback(
+    async (keys?: string[]) => {
+      setSaving(true);
+      setMessage(null);
+      try {
+        const patch: Record<string, unknown> = {};
+        const source = keys ? keys : Object.keys(settings);
+        for (const key of source) {
+          if (JSON.stringify(settings[key]) !== JSON.stringify(baseline[key])) {
+            patch[key] = settings[key] ?? null;
+          }
+        }
+        if (!Object.keys(patch).length) {
+          setMessage('Sin cambios');
+          return;
+        }
+        const data = await fetchJson<{ settings: Record<string, unknown> }>(`/api/guilds/${guildId}/settings`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(patch),
+        });
+        setClientCache(`/api/guilds/${guildId}/settings`, data, SETTINGS_TTL);
+        setSettings(data.settings);
+        setBaseline(data.settings);
+        setMessage('Guardado');
+      } catch (e: unknown) {
+        setMessage(e instanceof Error ? e.message : 'Error al guardar');
+      } finally {
+        setSaving(false);
+      }
+    },
+    [guildId, settings, baseline]
+  );
+
+  return { settings, set, setMany, loading, saving, dirty, error, message, save, reset, reload: load };
+}
+
+export function useChannels(guildId: string) {
+  const [channels, setChannels] = useState<{ id: string; name: string; type: number }[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    cachedFetchJson<{ channels: { id: string; name: string; type: number }[] }>(
+      `/api/guilds/${guildId}/channels`,
+      CHANNELS_TTL
+    )
+      .then((d) => {
+        if (!cancelled) setChannels(d.channels || []);
+      })
+      .catch(() => {
+        if (!cancelled) setChannels([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [guildId]);
+  return channels;
+}
+
+export function useRoles(guildId: string) {
+  const [roles, setRoles] = useState<{ id: string; name: string; color: number }[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    cachedFetchJson<{ roles: { id: string; name: string; color: number }[] }>(
+      `/api/guilds/${guildId}/roles`,
+      ROLES_TTL
+    )
+      .then((d) => {
+        if (!cancelled) setRoles(d.roles || []);
+      })
+      .catch(() => {
+        if (!cancelled) setRoles([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [guildId]);
+  return roles;
+}
