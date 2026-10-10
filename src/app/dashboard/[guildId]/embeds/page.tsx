@@ -126,7 +126,7 @@ function MessageTypeSelect({
       value={value}
       display={current.label}
       leading={
-        <span style={{ color: EMBED_COLOR_DEFAULTS[current.colorKey] || '#ff6b00' }}>
+        <span className="text-white">
           <TypeIcon kind={current.key} />
         </span>
       }
@@ -139,7 +139,7 @@ function MessageTypeSelect({
         secondary: SUBTITLES[f.key],
         group: groupOf(f.key),
         icon: (
-          <span style={{ color: EMBED_COLOR_DEFAULTS[f.colorKey] || '#ff6b00' }}>
+          <span className="text-white">
             <TypeIcon kind={f.key} />
           </span>
         ),
@@ -212,7 +212,7 @@ export default function EmbedsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="lp-embed-page mx-auto max-w-3xl space-y-6">
       <PageHeader
         title="Embeds y textos"
         description="Título, descripción, color y formato. El comportamiento (público/DM/auto-ban) se configura en Moderación y Advertencias."
@@ -259,8 +259,8 @@ export default function EmbedsPage() {
 
         <VariableChips vars={field.vars} onInsert={insertVar} />
 
-        <div>
-          <Field label="Formato" subtitle="Embed o texto, y qué partes del embed se muestran.">
+        <Field label="Formato" subtitle="Embed o texto, color y qué partes se muestran.">
+          <div className="space-y-2">
             <MessageFormatRow
               asEmbed={asEmbed}
               onAsEmbed={(v) => set(asEmbedKey, v)}
@@ -273,24 +273,16 @@ export default function EmbedsPage() {
               image={showImage}
               onImage={(v) => set(imageKey, v)}
             />
-          </Field>
-          <div className="mb-2">
-            <div className="text-sm font-semibold text-white">Vista previa</div>
-            <p className="mt-0.5 text-xs text-zinc-300">Así se verá aproximadamente en Discord.</p>
+            <ColorPicker
+              disabled={!asEmbed}
+              value={color}
+              fallback={EMBED_COLOR_DEFAULTS[field.colorKey]}
+              onChange={(v) => set(field.colorKey, normalizeHex(v, EMBED_COLOR_DEFAULTS[field.colorKey]))}
+            />
           </div>
-          <div className={`mb-2 ${asEmbed ? '' : 'text-zinc-500'}`}>
-            <Field
-              label="Color del embed"
-              subtitle={asEmbed ? 'Barra lateral del mensaje en Discord.' : undefined}
-            >
-              <ColorPicker
-                disabled={!asEmbed}
-                value={color}
-                fallback={EMBED_COLOR_DEFAULTS[field.colorKey]}
-                onChange={(v) => set(field.colorKey, normalizeHex(v, EMBED_COLOR_DEFAULTS[field.colorKey]))}
-              />
-            </Field>
-          </div>
+        </Field>
+
+        <Field label="Vista previa" subtitle="Así se verá aproximadamente en Discord.">
           <DiscordMessagePreview
             title={previewTitle}
             description={previewDesc}
@@ -303,7 +295,7 @@ export default function EmbedsPage() {
             showFooterIcon={showFooterIcon}
             imageUrl={asEmbed && showImage ? '/back.png' : undefined}
           />
-        </div>
+        </Field>
       </Card>
 
       <SaveBar dirty={dirty} saving={saving} message={message} onClearMessage={clearMessage} onSave={() => save([...keys])} onReset={reset} />

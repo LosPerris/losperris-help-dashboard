@@ -266,7 +266,7 @@ export function Field({
   return (
     <div className="block space-y-2">
       <div>
-        <div className="text-sm font-semibold text-white">{label}</div>
+        <div className="lp-field-label text-sm font-semibold text-white">{label}</div>
         {subtitle && <p className="mt-0.5 text-xs leading-relaxed text-zinc-300">{subtitle}</p>}
       </div>
       {children}

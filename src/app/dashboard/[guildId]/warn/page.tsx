@@ -50,6 +50,16 @@ export default function WarnPage() {
           channels={channels}
           types={[0, 5]}
         />
+        <Field label="Número de advertencias" subtitle="Al llegar a este número se banea, si el ban automático está activo.">
+          <input
+            type="number"
+            min={1}
+            max={50}
+            className={inputClass}
+            value={Number(settings.warn_auto_ban_threshold ?? 3)}
+            onChange={(e) => set('warn_auto_ban_threshold', parseInt(e.target.value, 10) || 3)}
+          />
+        </Field>
       </Card>
 
       <Card title="Avisos">
@@ -90,18 +100,6 @@ export default function WarnPage() {
             onChange={(v) => set('warn_auto_ban', v)}
           />
         </ToggleGrid>
-        {autoBan && (
-          <Field label="Número de advertencias" subtitle="Al llegar a este número se banea.">
-            <input
-              type="number"
-              min={1}
-              max={50}
-              className={inputClass}
-              value={Number(settings.warn_auto_ban_threshold ?? 3)}
-              onChange={(e) => set('warn_auto_ban_threshold', parseInt(e.target.value, 10) || 3)}
-            />
-          </Field>
-        )}
       </Card>
 
       <p className="text-sm text-zinc-200">

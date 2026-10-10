@@ -46,6 +46,12 @@
   color: var(--lp-accent-hover);
 }
 
+.lp-embed-page h1,
+.lp-embed-page h2,
+.lp-embed-page .lp-field-label {
+  color: var(--lp-accent);
+}
+
 body {
   color: var(--lp-text);
   min-height: 100vh;
@@ -156,6 +162,12 @@ html {
 .lp-input:focus {
   border-color: rgba(255, 107, 0, 0.55);
   box-shadow: 0 0 0 3px rgba(255, 107, 0, 0.15);
+}
+
+.lp-input[type='number']::-webkit-inner-spin-button,
+.lp-input[type='number']::-webkit-outer-spin-button {
+  opacity: 1;
+  filter: sepia(1) saturate(8) hue-rotate(345deg) brightness(1.05);
 }
 
 .lp-btn-primary {

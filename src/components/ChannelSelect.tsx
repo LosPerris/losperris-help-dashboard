@@ -4,7 +4,21 @@ import { SearchableDropdown } from './Dropdown';
 import { Icons } from './Icons';
 
 type Ch = { id: string; name: string; type: number };
-type Role = { id: string; name: string };
+type Role = { id: string; name: string; color?: number };
+
+function roleHex(color?: number) {
+  if (!color) return '#99aab5';
+  return `#${color.toString(16).padStart(6, '0')}`;
+}
+
+function RoleSwatch({ color }: { color?: number }) {
+  return (
+    <span
+      className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
+      style={{ background: roleHex(color) }}
+    />
+  );
+}
 
 function ChannelIcon({ type }: { type: number }) {
   if (type === 2) return <Icons.volume size={14} />;
@@ -89,7 +103,7 @@ export function RoleSelect({
       hint={hint}
       value={value}
       display={selected ? `@${selected.name}` : ''}
-      leading={<Icons.users size={14} />}
+      leading={<RoleSwatch color={selected?.color} />}
       placeholder="Elige un rol"
       searchPlaceholder="Buscar roles…"
       allowEmpty={allowEmpty}
@@ -98,7 +112,7 @@ export function RoleSelect({
         id: r.id,
         primary: `@${r.name}`,
         secondary: 'Rol',
-        icon: <Icons.users size={14} />,
+        icon: <RoleSwatch color={r.color} />,
       }))}
     />
   );
