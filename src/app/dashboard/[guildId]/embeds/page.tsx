@@ -260,11 +260,7 @@ export default function EmbedsPage() {
         <VariableChips vars={field.vars} onInsert={insertVar} />
 
         <div>
-          <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <div className="text-sm font-semibold text-white">Vista previa</div>
-              <p className="mt-0.5 text-xs text-zinc-300">Así se verá aproximadamente en Discord.</p>
-            </div>
+          <Field label="Formato" subtitle="Embed o texto, y qué partes del embed se muestran.">
             <MessageFormatRow
               asEmbed={asEmbed}
               onAsEmbed={(v) => set(asEmbedKey, v)}
@@ -277,6 +273,10 @@ export default function EmbedsPage() {
               image={showImage}
               onImage={(v) => set(imageKey, v)}
             />
+          </Field>
+          <div className="mb-2">
+            <div className="text-sm font-semibold text-white">Vista previa</div>
+            <p className="mt-0.5 text-xs text-zinc-300">Así se verá aproximadamente en Discord.</p>
           </div>
           <div className={`mb-2 ${asEmbed ? '' : 'text-zinc-500'}`}>
             <Field

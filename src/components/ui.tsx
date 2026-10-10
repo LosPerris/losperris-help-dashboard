@@ -88,7 +88,6 @@ export function ToggleGrid({ children }: { children: ReactNode }) {
   return <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{children}</div>;
 }
 
-/** Fila discreta para embed / thumbnail (sin tarjetas). */
 function FormatCheck({
   label,
   checked,
@@ -101,20 +100,20 @@ function FormatCheck({
   onChange: (v: boolean) => void;
 }) {
   return (
-    <label
-      className={`inline-flex items-center gap-1.5 transition ${
-        disabled ? 'pointer-events-none text-zinc-500 opacity-40' : 'cursor-pointer text-zinc-200 hover:text-white'
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={`rounded-md px-2 py-1 text-xs transition disabled:cursor-not-allowed ${
+        disabled
+          ? 'text-zinc-600'
+          : checked
+            ? 'bg-white/[0.08] text-white'
+            : 'text-zinc-400 hover:text-zinc-200'
       }`}
     >
-      <input
-        type="checkbox"
-        className="h-3.5 w-3.5 rounded border-white/20 bg-transparent accent-[var(--lp-accent)]"
-        checked={checked}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.checked)}
-      />
       {label}
-    </label>
+    </button>
   );
 }
 
@@ -144,14 +143,13 @@ export function MessageFormatRow({
   className?: string;
 }) {
   return (
-    <div className={`flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-zinc-500 ${className}`}>
-      <span className="text-[11px] tracking-wide text-zinc-600 uppercase">Formato</span>
-      <div className="inline-flex rounded-md border border-white/[0.08] bg-black/20 p-0.5">
+    <div className={`lp-input flex min-h-10 flex-wrap items-center gap-1 px-1.5 py-1 ${className}`}>
+      <div className="inline-flex rounded-md bg-black/30 p-0.5">
         <button
           type="button"
           onClick={() => onAsEmbed(true)}
-          className={`rounded px-2.5 py-1 transition ${
-            asEmbed ? 'bg-white/[0.08] text-zinc-200' : 'text-zinc-500 hover:text-zinc-300'
+          className={`rounded px-2.5 py-1 text-xs transition ${
+            asEmbed ? 'bg-white/[0.1] text-white' : 'text-zinc-400 hover:text-zinc-200'
           }`}
         >
           Embed
@@ -159,13 +157,14 @@ export function MessageFormatRow({
         <button
           type="button"
           onClick={() => onAsEmbed(false)}
-          className={`rounded px-2.5 py-1 transition ${
-            !asEmbed ? 'bg-white/[0.08] text-zinc-200' : 'text-zinc-500 hover:text-zinc-300'
+          className={`rounded px-2.5 py-1 text-xs transition ${
+            !asEmbed ? 'bg-white/[0.1] text-white' : 'text-zinc-400 hover:text-zinc-200'
           }`}
         >
           Texto
         </button>
       </div>
+      <span className="mx-1 h-4 w-px bg-white/10" />
       <FormatCheck label="Thumbnail" checked={thumbnail} disabled={!asEmbed} onChange={onThumbnail} />
       {onFooterText && (
         <FormatCheck

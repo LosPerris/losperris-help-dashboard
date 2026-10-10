@@ -201,17 +201,6 @@ export function DiscordMessagePreview({
                         </div>
                       )}
 
-                      {footer && (showFooterText || showFooterIcon) && (
-                        <div className="flex items-center gap-1.5 pt-1 text-[11px] text-[#949ba4]">
-                          {showFooterIcon && (
-                            /* eslint-disable-next-line @next/next/no-img-element */
-                            <img src="/icon.png" alt="" className="h-4 w-4 rounded-full object-cover" />
-                          )}
-                          {showFooterText && <span>{footer}</span>}
-                          <span className="opacity-60">•</span>
-                          <span>Hoy a las 12:00</span>
-                        </div>
-                      )}
                     </div>
 
                     {showThumbnail && (
@@ -227,6 +216,17 @@ export function DiscordMessagePreview({
                   {imageUrl && (
                     <div className="mt-3 overflow-hidden rounded-md">
                       <FadeImg src={imageUrl} alt="" className="max-h-56 w-full object-cover" />
+                    </div>
+                  )}
+                  {footer && (showFooterText || showFooterIcon) && (
+                    <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[#949ba4]">
+                      {showFooterIcon && (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img src="/icon.png" alt="" className="h-4 w-4 rounded-full object-cover" />
+                      )}
+                      {showFooterText && <span>{footer}</span>}
+                      <span className="opacity-60">•</span>
+                      <span>Hoy a las 12:00</span>
                     </div>
                   )}
                 </div>
