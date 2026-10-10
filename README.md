@@ -1,4 +1,4 @@
-# LosPerris Help — Dashboard
+# LosPerris Help — Dashboard 
 
 Panel web (Next.js) para configurar el bot Discord LosPerris Help.
 
