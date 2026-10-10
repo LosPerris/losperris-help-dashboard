@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchJson } from '@/lib/fetchJson';
-import { cachedFetchJson, setClientCache } from '@/lib/clientCache';
+import { cachedFetchJson, invalidateClientCache, setClientCache } from '@/lib/clientCache';
 
 const SETTINGS_TTL = 45_000;
 const CHANNELS_TTL = 5 * 60_000;
@@ -16,25 +16,31 @@ export function useGuildSettings(guildId: string) {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await cachedFetchJson<{ settings: Record<string, unknown> }>(
-        `/api/guilds/${guildId}/settings`,
-        SETTINGS_TTL
-      );
-      setSettings(data.settings);
-      setBaseline(data.settings);
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Error');
-    } finally {
-      setLoading(false);
-    }
-  }, [guildId]);
+  const load = useCallback(
+    async (opts?: { fresh?: boolean }) => {
+      setLoading(true);
+      setError(null);
+      const url = `/api/guilds/${guildId}/settings`;
+      try {
+        if (opts?.fresh) invalidateClientCache(url);
+        const data = opts?.fresh
+          ? await fetchJson<{ settings: Record<string, unknown> }>(url)
+          : await cachedFetchJson<{ settings: Record<string, unknown> }>(url, SETTINGS_TTL);
+        if (opts?.fresh) setClientCache(url, data, SETTINGS_TTL);
+        setSettings(data.settings);
+        setBaseline(data.settings);
+      } catch (e: unknown) {
+        setError(e instanceof Error ? e.message : 'Error');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [guildId]
+  );
 
   useEffect(() => {
-    load();
+    // Always revalidate from server on mount — avoid stale "saved" cache from failed writes.
+    load({ fresh: true });
   }, [load]);
 
   const dirty = useMemo(() => JSON.stringify(settings) !== JSON.stringify(baseline), [settings, baseline]);
@@ -72,14 +78,17 @@ export function useGuildSettings(guildId: string) {
           setMessage('Sin cambios');
           return;
         }
-        const data = await fetchJson<{ settings: Record<string, unknown> }>(`/api/guilds/${guildId}/settings`, {
+        await fetchJson<{ settings: Record<string, unknown> }>(`/api/guilds/${guildId}/settings`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(patch),
         });
-        setClientCache(`/api/guilds/${guildId}/settings`, data, SETTINGS_TTL);
-        setSettings(data.settings);
-        setBaseline(data.settings);
+        // Re-read from DB so Estado / baseline match what the bot will see.
+        invalidateClientCache(`/api/guilds/${guildId}/settings`);
+        const fresh = await fetchJson<{ settings: Record<string, unknown> }>(`/api/guilds/${guildId}/settings`);
+        setClientCache(`/api/guilds/${guildId}/settings`, fresh, SETTINGS_TTL);
+        setSettings(fresh.settings);
+        setBaseline(fresh.settings);
         setMessage('Guardado');
       } catch (e: unknown) {
         setMessage(e instanceof Error ? e.message : 'Error al guardar');
@@ -92,6 +101,7 @@ export function useGuildSettings(guildId: string) {
 
   return {
     settings,
+    baseline,
     set,
     setMany,
     loading,
@@ -102,7 +112,7 @@ export function useGuildSettings(guildId: string) {
     clearMessage,
     save,
     reset,
-    reload: load,
+    reload: () => load({ fresh: true }),
   };
 }
 
