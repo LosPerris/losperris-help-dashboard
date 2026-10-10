@@ -1,5 +1,6 @@
 import 'server-only';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { isSnowflake } from './snowflake';
 
 let client: SupabaseClient | null = null;
 
@@ -16,13 +17,21 @@ export function getSupabase(): SupabaseClient {
   return client;
 }
 
+/** Keep Discord snowflakes as strings — Number() loses precision above 2^53. */
+function asGuildId(guildId: string): string {
+  const id = String(guildId).trim();
+  if (!isSnowflake(id)) {
+    throw new Error('Invalid guild id');
+  }
+  return id;
+}
+
 /** Always return a plain JSON object (never a string / array / null). */
 export function asSettingsObject(raw: unknown): Record<string, unknown> {
   if (!raw) return {};
   if (typeof raw === 'string') {
     try {
-      const parsed = JSON.parse(raw) as unknown;
-      return asSettingsObject(parsed);
+      return asSettingsObject(JSON.parse(raw) as unknown);
     } catch {
       return {};
     }
@@ -35,19 +44,9 @@ export function asSettingsObject(raw: unknown): Record<string, unknown> {
   }
 }
 
-async function ensureGuild(guildId: string) {
-  // Same as bot DatabaseManager.ensureGuild
-  const { error } = await getSupabase()
-    .from('guilds')
-    .upsert({ id: guildId }, { onConflict: 'id', ignoreDuplicates: true });
-  if (error) {
-    console.error('ensureGuild failed', error.message, error.code);
-    throw new Error('Request failed');
-  }
-}
-
 export async function getGuildSettings(guildId: string): Promise<Record<string, unknown>> {
-  const { data, error } = await getSupabase().from('guilds').select('settings').eq('id', guildId).maybeSingle();
+  const id = asGuildId(guildId);
+  const { data, error } = await getSupabase().from('guilds').select('settings').eq('id', id).maybeSingle();
   if (error) {
     console.error('guild settings read failed', error.message);
     throw new Error('Request failed');
@@ -57,40 +56,74 @@ export async function getGuildSettings(guildId: string): Promise<Record<string, 
 }
 
 /**
- * Same write path as the bot's setGuildConfig / writeGuildSettings:
- * ensure row → read → mutate keys → upsert({ id, settings }) onConflict id.
- * Never filter by the JSON column (that caused Postgres 22P02).
+ * Write like a working bot PATCH: update by id in the query string only
+ * (never put snowflake id in a JSON body where it can become a Number).
+ * Insert only when the row is missing.
  */
 export async function patchGuildSettings(guildId: string, patch: Record<string, unknown>) {
+  const id = asGuildId(guildId);
   const supabase = getSupabase();
-  await ensureGuild(guildId);
 
   for (let attempt = 0; attempt < 5; attempt++) {
-    const { data, error } = await supabase.from('guilds').select('settings').eq('id', guildId).maybeSingle();
+    const { data, error } = await supabase.from('guilds').select('settings').eq('id', id).maybeSingle();
     if (error) {
       console.error('guild settings read failed', error.message);
       throw new Error('Request failed');
     }
 
     const current = asSettingsObject(data?.settings);
-    // Mirror bot: assign keys (including null), do not drop them before write.
     for (const [key, value] of Object.entries(patch)) {
       if (value === undefined) continue;
       current[key] = value;
     }
     const next = asSettingsObject(current);
 
-    const { data: written, error: writeError } = await supabase
-      .from('guilds')
-      .upsert({ id: guildId, settings: next }, { onConflict: 'id' })
-      .select('settings')
-      .single();
+    let writeError: { message: string; code?: string } | null = null;
+    let written: { settings: unknown } | null = null;
 
-    if (!writeError && written) {
-      return asSettingsObject(written.settings);
+    if (data) {
+      // Id only in URL filter — matches the PATCH 204 that worked in Supabase logs.
+      const res = await supabase.from('guilds').update({ settings: next }).eq('id', id).select('settings').maybeSingle();
+      writeError = res.error;
+      written = res.data;
+    } else {
+      // Insert: id MUST stay a string in the body (JSON string, not number).
+      const res = await supabase
+        .from('guilds')
+        .insert({ id: id as unknown as string, settings: next })
+        .select('settings')
+        .maybeSingle();
+      writeError = res.error;
+      written = res.data;
     }
 
-    console.error('guild settings write failed', writeError?.message, writeError?.code);
+    if (!writeError && written) {
+      // Confirm the row we read by snowflake actually has the patch.
+      const verify = await supabase.from('guilds').select('settings').eq('id', id).maybeSingle();
+      if (verify.error) {
+        console.error('guild settings verify failed', verify.error.message);
+        throw new Error('Request failed');
+      }
+      const verified = asSettingsObject(verify.data?.settings);
+      for (const [key, value] of Object.entries(patch)) {
+        if (value === undefined) continue;
+        if (JSON.stringify(verified[key]) !== JSON.stringify(value)) {
+          console.error('guild settings verify mismatch', {
+            id,
+            key,
+            expected: value,
+            got: verified[key],
+          });
+          throw new Error('Request failed');
+        }
+      }
+      return verified;
+    }
+
+    console.error('guild settings write failed', writeError?.message, writeError?.code, {
+      id,
+      hadRow: Boolean(data),
+    });
     await new Promise((r) => setTimeout(r, 40 * (attempt + 1)));
   }
 
