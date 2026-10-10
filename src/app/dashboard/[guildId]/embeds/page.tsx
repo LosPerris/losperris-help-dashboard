@@ -295,12 +295,13 @@ export default function EmbedsPage() {
               image={showImage}
               onImage={(v) => set(imageKey, v)}
             />
-            <ColorPicker
-              disabled={!asEmbed}
-              value={color}
-              fallback={EMBED_COLOR_DEFAULTS[field.colorKey]}
-              onChange={(v) => set(field.colorKey, normalizeHex(v, EMBED_COLOR_DEFAULTS[field.colorKey]))}
-            />
+            {asEmbed && (
+              <ColorPicker
+                value={color}
+                fallback={EMBED_COLOR_DEFAULTS[field.colorKey]}
+                onChange={(v) => set(field.colorKey, normalizeHex(v, EMBED_COLOR_DEFAULTS[field.colorKey]))}
+              />
+            )}
           </div>
         </Field>
 

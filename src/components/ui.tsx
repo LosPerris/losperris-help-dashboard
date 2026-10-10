@@ -152,33 +152,48 @@ export function MessageFormatRow({
   className?: string;
 }) {
   return (
-    <div className={`grid grid-cols-2 gap-2 sm:grid-cols-3 ${className}`}>
-      <FormatChip label="Embed" checked={asEmbed} onClick={() => onAsEmbed(true)} />
-      <FormatChip label="Texto" checked={!asEmbed} onClick={() => onAsEmbed(false)} />
-      <FormatChip label="Thumbnail" checked={thumbnail} disabled={!asEmbed} onClick={() => onThumbnail(!thumbnail)} />
-      {onFooterText && (
-        <FormatChip
-          label="Texto del footer"
-          checked={footerText !== false}
-          disabled={!asEmbed}
-          onClick={() => onFooterText(footerText === false)}
-        />
-      )}
-      {onFooterIcon && (
-        <FormatChip
-          label="Icono del footer"
-          checked={footerIcon !== false}
-          disabled={!asEmbed}
-          onClick={() => onFooterIcon(footerIcon === false)}
-        />
-      )}
-      {onImage && (
-        <FormatChip
-          label="Imagen"
-          checked={image === true}
-          disabled={!asEmbed}
-          onClick={() => onImage(image !== true)}
-        />
+    <div className={`space-y-2 ${className}`}>
+      <div className="inline-flex rounded-lg border border-white/10 bg-[#0a0a0b] p-0.5">
+        <button
+          type="button"
+          onClick={() => onAsEmbed(true)}
+          className={`rounded-md px-3 py-1.5 text-sm transition ${
+            asEmbed ? 'bg-[var(--lp-accent)] text-black' : 'text-zinc-300 hover:text-white'
+          }`}
+        >
+          Embed
+        </button>
+        <button
+          type="button"
+          onClick={() => onAsEmbed(false)}
+          className={`rounded-md px-3 py-1.5 text-sm transition ${
+            !asEmbed ? 'bg-[var(--lp-accent)] text-black' : 'text-zinc-300 hover:text-white'
+          }`}
+        >
+          Texto
+        </button>
+      </div>
+      {asEmbed && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <FormatChip label="Thumbnail" checked={thumbnail} onClick={() => onThumbnail(!thumbnail)} />
+          {onFooterText && (
+            <FormatChip
+              label="Texto del footer"
+              checked={footerText !== false}
+              onClick={() => onFooterText(footerText === false)}
+            />
+          )}
+          {onFooterIcon && (
+            <FormatChip
+              label="Icono del footer"
+              checked={footerIcon !== false}
+              onClick={() => onFooterIcon(footerIcon === false)}
+            />
+          )}
+          {onImage && (
+            <FormatChip label="Imagen" checked={image === true} onClick={() => onImage(image !== true)} />
+          )}
+        </div>
       )}
     </div>
   );

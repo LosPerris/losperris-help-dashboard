@@ -153,16 +153,16 @@ export function Sidebar({
         <GuildPicker guildId={guildId} guildName={guildName} guildIcon={guildIcon} guilds={guilds} />
 
         <div className="relative">
-          <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-zinc-500">
+          <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-zinc-400">
             <Icons.search size={14} />
           </span>
           <input
-            className="w-full rounded-[var(--lp-radius)] border border-white/[0.05] bg-black/40 py-2 pr-14 pl-8 text-[13px] text-zinc-100 outline-none placeholder:text-zinc-600 focus:border-[var(--lp-accent)]/35"
+            className="w-full rounded-[var(--lp-radius)] border border-white/[0.05] bg-black/40 py-2 pr-14 pl-8 text-[13px] text-zinc-100 outline-none placeholder:text-zinc-500 focus:border-[var(--lp-accent)]/35"
             placeholder="Buscar módulos..."
             value={query || ''}
             onChange={(e) => onQuery?.(e.target.value)}
           />
-          <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded-md border border-white/[0.06] bg-black/30 px-1.5 py-0.5 text-[10px] text-zinc-600">
+          <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded-md border border-white/[0.06] bg-black/30 px-1.5 py-0.5 text-[10px] text-zinc-400">
             ⌘K
           </kbd>
         </div>
@@ -180,11 +180,11 @@ export function Sidebar({
                 onClick={() => toggleSection(section.id)}
                 className="mb-1 flex w-full items-center justify-between px-2.5 py-1 text-left"
               >
-                <span className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.12em] text-zinc-600 uppercase">
+                <span className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.12em] text-zinc-400 uppercase">
                   <span className="h-px w-2.5 bg-[var(--lp-accent)]/50" />
                   {section.title}
                 </span>
-                <span className={`text-zinc-600 transition-transform duration-200 ${isOpen ? 'rotate-0' : '-rotate-90'}`}>
+                <span className={`text-zinc-400 transition-transform duration-200 ${isOpen ? 'rotate-0' : '-rotate-90'}`}>
                   <Icons.chevronDown size={13} />
                 </span>
               </button>
@@ -203,12 +203,12 @@ export function Sidebar({
                           className={`flex items-center gap-2.5 rounded-[var(--lp-radius)] px-2.5 py-2 text-[13px] transition ${
                             active
                               ? 'bg-[var(--lp-nav-active)] font-medium text-white'
-                              : 'text-zinc-500 hover:bg-white/[0.03] hover:text-zinc-200'
+                              : 'text-zinc-300 hover:bg-white/[0.03] hover:text-white'
                           }`}
                         >
                           <span
                             className={`flex h-4 w-4 items-center justify-center ${
-                              active ? 'text-[var(--lp-accent)]' : 'text-zinc-600'
+                              active ? 'text-[var(--lp-accent)]' : 'text-zinc-400'
                             }`}
                           >
                             <IconCmp size={16} />
@@ -229,10 +229,10 @@ export function Sidebar({
         <div className="flex items-center gap-2.5">
           <BrandMark size={18} />
           <div className="min-w-0 leading-tight">
-            <div className="truncate text-[11px] font-medium text-zinc-400">
+            <div className="truncate text-[11px] font-medium text-zinc-300">
               LosPerris <span className="text-[var(--lp-accent)]/80">Help</span>
             </div>
-            <div className="mt-0.5 text-[10px] text-zinc-600">Panel · {new Date().getFullYear()}</div>
+            <div className="mt-0.5 text-[10px] text-zinc-400">Panel · {new Date().getFullYear()}</div>
           </div>
         </div>
       </div>
