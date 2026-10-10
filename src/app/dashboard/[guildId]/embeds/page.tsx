@@ -183,7 +183,9 @@ export default function EmbedsPage() {
       skipScroll.current = false;
       return;
     }
-    previewRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' });
+    const scroller = previewRef.current?.closest('main');
+    if (!scroller) return;
+    scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' });
   }, [formatSig]);
 
   if (loading) return <SectionLoader />;

@@ -2,7 +2,7 @@
 
 import { useParams } from 'next/navigation';
 import { useGuildSettings } from '@/hooks/useGuildSettings';
-import { Card, Field, PageHeader, SaveBar, OptionCard, OptionGrid } from '@/components/ui';
+import { Card, Field, PageHeader, SaveBar, OptionCard, OptionGrid, inputClass } from '@/components/ui';
 import { SectionLoader } from '@/components/PageLoader';
 
 export default function GeneralPage() {
@@ -18,8 +18,19 @@ export default function GeneralPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader
         title="Ajustes"
-        description="Idioma y opciones globales del servidor."
+        description="Idioma, prefijo de comandos y opciones globales del servidor."
       />
+      <Card title="Comandos" description="Prefijo de los comandos de texto. Los slash no lo usan.">
+        <Field label="Prefijo" subtitle="De 1 a 5 caracteres, sin espacios. Vacío vuelve al predeterminado.">
+          <input
+            className={inputClass}
+            maxLength={5}
+            value={String(settings.command_prefix ?? '')}
+            placeholder="%"
+            onChange={(e) => set('command_prefix', e.target.value.trim())}
+          />
+        </Field>
+      </Card>
       <Card title="Idioma" description="Afecta los textos por defecto de embeds y comandos.">
         <Field label="Idioma del bot" subtitle="Español o English para los mensajes i18n.">
           <OptionGrid cols={2}>
@@ -38,7 +49,7 @@ export default function GeneralPage() {
           </OptionGrid>
         </Field>
       </Card>
-      <SaveBar dirty={dirty} saving={saving} message={message} onClearMessage={clearMessage} onSave={() => save(['guild_language'])} onReset={reset} />
+      <SaveBar dirty={dirty} saving={saving} message={message} onClearMessage={clearMessage} onSave={() => save(['guild_language', 'command_prefix'])} onReset={reset} />
     </div>
   );
 }

@@ -78,6 +78,13 @@ export function buildSettingsPatch(
       continue;
     }
 
+    if (key === 'command_prefix') {
+      const prefix = String(value).trim();
+      if (!prefix || prefix.length > 5 || /\s/.test(prefix)) return { error: 'Invalid prefix' };
+      patch[key] = prefix;
+      continue;
+    }
+
     if (key === 'verification_provider') {
       if (value !== 'cloudflare' && value !== 'google') return { error: 'Invalid verification provider' };
       patch[key] = value;

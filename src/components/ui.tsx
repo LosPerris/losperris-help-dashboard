@@ -88,29 +88,39 @@ export function ToggleGrid({ children }: { children: ReactNode }) {
   return <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{children}</div>;
 }
 
-function FormatLine({
+function FormatChip({
   label,
   checked,
   disabled,
-  onChange,
+  onClick,
 }: {
   label: string;
   checked: boolean;
   disabled?: boolean;
-  onChange: (v: boolean) => void;
+  onClick: () => void;
 }) {
   return (
     <button
       type="button"
       disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={`lp-input flex items-center justify-between gap-3 px-3 text-left text-sm disabled:cursor-not-allowed disabled:opacity-40 ${
-        checked && !disabled ? 'border-[var(--lp-accent)]/55' : ''
+      onClick={onClick}
+      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition disabled:cursor-not-allowed disabled:opacity-40 ${
+        checked && !disabled
+          ? 'border-white/15 bg-[#121214]'
+          : 'border-white/10 bg-[#0a0a0b] hover:border-white/20'
       }`}
     >
-      <span className={checked && !disabled ? 'text-white' : 'text-zinc-300'}>{label}</span>
-      <span className={`text-xs font-medium ${checked && !disabled ? 'text-[var(--lp-accent)]' : 'text-zinc-500'}`}>
-        {checked ? 'Activo' : 'Off'}
+      <span className={`text-sm font-medium ${checked && !disabled ? 'text-white' : 'text-zinc-200'}`}>{label}</span>
+      <span
+        className={`relative h-5 w-8 shrink-0 rounded-full transition ${
+          checked && !disabled ? 'bg-[var(--lp-accent)]' : 'bg-zinc-600'
+        }`}
+      >
+        <span
+          className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white transition ${
+            checked && !disabled ? 'translate-x-3' : ''
+          }`}
+        />
       </span>
     </button>
   );
@@ -142,30 +152,33 @@ export function MessageFormatRow({
   className?: string;
 }) {
   return (
-    <div className={`space-y-2 ${className}`}>
-      <div className="grid grid-cols-2 gap-2">
-        <FormatLine label="Embed" checked={asEmbed} onChange={() => onAsEmbed(true)} />
-        <FormatLine label="Texto" checked={!asEmbed} onChange={() => onAsEmbed(false)} />
-      </div>
-      <FormatLine label="Thumbnail" checked={thumbnail} disabled={!asEmbed} onChange={onThumbnail} />
+    <div className={`grid grid-cols-2 gap-2 sm:grid-cols-3 ${className}`}>
+      <FormatChip label="Embed" checked={asEmbed} onClick={() => onAsEmbed(true)} />
+      <FormatChip label="Texto" checked={!asEmbed} onClick={() => onAsEmbed(false)} />
+      <FormatChip label="Thumbnail" checked={thumbnail} disabled={!asEmbed} onClick={() => onThumbnail(!thumbnail)} />
       {onFooterText && (
-        <FormatLine
+        <FormatChip
           label="Texto del footer"
           checked={footerText !== false}
           disabled={!asEmbed}
-          onChange={onFooterText}
+          onClick={() => onFooterText(footerText === false)}
         />
       )}
       {onFooterIcon && (
-        <FormatLine
+        <FormatChip
           label="Icono del footer"
           checked={footerIcon !== false}
           disabled={!asEmbed}
-          onChange={onFooterIcon}
+          onClick={() => onFooterIcon(footerIcon === false)}
         />
       )}
       {onImage && (
-        <FormatLine label="Imagen" checked={image === true} disabled={!asEmbed} onChange={onImage} />
+        <FormatChip
+          label="Imagen"
+          checked={image === true}
+          disabled={!asEmbed}
+          onClick={() => onImage(image !== true)}
+        />
       )}
     </div>
   );

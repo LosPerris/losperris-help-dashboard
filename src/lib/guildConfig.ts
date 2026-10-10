@@ -81,6 +81,7 @@ export const COLOR_SETTINGS = [
 
 export const STRING_SETTINGS = [
   'guild_language',
+  'command_prefix',
   'warn_title',
   'warn_desc',
   'ban_title',
