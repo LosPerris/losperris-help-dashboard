@@ -23,8 +23,11 @@ export default function TtsPage() {
   if (error) return <p className="text-red-300">{error}</p>;
 
   const defaultVoice = String(settings.tts_default_voice || 'es-MX-DaliaNeural');
-  const textOk = Boolean(settings.tts_text_channel);
-  const voiceOk = Boolean(settings.tts_voice_channel);
+  const textId = String(settings.tts_text_channel || '');
+  const voiceId = String(settings.tts_voice_channel || '');
+  // Solo "Configurado" si el canal existe de verdad en el servidor (no IDs huérfanos).
+  const textOk = Boolean(textId && channels.some((c) => c.id === textId && (c.type === 0 || c.type === 5)));
+  const voiceOk = Boolean(voiceId && channels.some((c) => c.id === voiceId && c.type === 2));
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">

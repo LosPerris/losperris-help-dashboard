@@ -2,7 +2,6 @@
 
 import { ReactNode, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { COLOR_PRESETS, normalizeHex } from '@/lib/guildConfig';
-import { useToastOnMessage } from './Toast';
 
 export function Card({ title, children, description }: { title?: string; description?: string; children: ReactNode }) {
   return (
@@ -557,6 +556,29 @@ export function ColorPicker({
   );
 }
 
+function saveBarTone(message: string | null | undefined) {
+  if (!message) return 'neutral' as const;
+  const lower = message.toLowerCase();
+  if (lower.includes('error') || lower.includes('inválid') || lower.includes('fall') || lower.includes('red')) {
+    return 'error' as const;
+  }
+  if (lower === 'sin cambios') return 'info' as const;
+  if (lower === 'guardado' || lower.includes('guardado')) return 'success' as const;
+  return 'success' as const;
+}
+
+function saveBarLabel(message: string | null | undefined, saving: boolean, dirty: boolean) {
+  if (saving) return 'Guardando…';
+  if (message) {
+    const lower = message.toLowerCase();
+    if (lower === 'guardado') return 'Cambios guardados';
+    if (lower === 'sin cambios') return 'Sin cambios que guardar';
+    return message;
+  }
+  if (dirty) return 'Hay cambios sin guardar';
+  return '';
+}
+
 export function SaveBar({
   dirty,
   saving,
@@ -572,21 +594,45 @@ export function SaveBar({
   onReset: () => void;
   onClearMessage?: () => void;
 }) {
-  useToastOnMessage(message, onClearMessage);
+  const tone = saveBarTone(message);
 
-  if (!dirty) return null;
+  useEffect(() => {
+    if (!message || dirty || saving || tone === 'error') return;
+    const t = window.setTimeout(() => onClearMessage?.(), 3200);
+    return () => window.clearTimeout(t);
+  }, [message, dirty, saving, tone, onClearMessage]);
+
+  if (!dirty && !message && !saving) return null;
+
+  const barColor =
+    tone === 'error' ? '#ed4245' : tone === 'success' && !dirty ? '#3ba55d' : 'var(--lp-accent)';
+  const textClass =
+    tone === 'error'
+      ? 'text-red-300'
+      : tone === 'success' && !dirty
+        ? 'text-emerald-300'
+        : 'text-zinc-200';
+
   return (
     <div className="sticky bottom-4 z-20 flex items-center justify-between gap-3 overflow-hidden rounded-[var(--lp-radius-lg)] border border-white/[0.06] bg-[var(--lp-bg-card)]">
-      <div className="w-1 shrink-0 self-stretch bg-[var(--lp-accent)]" />
+      <div className="w-1 shrink-0 self-stretch" style={{ background: barColor }} />
       <div className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3">
-        <span className="text-sm text-zinc-200">Hay cambios sin guardar</span>
+        <span className={`text-sm ${textClass}`}>{saveBarLabel(message, saving, dirty)}</span>
         <div className="flex gap-2">
-          <button type="button" onClick={onReset} className="lp-btn-ghost" disabled={saving}>
-            Descartar
-          </button>
-          <button type="button" onClick={onSave} disabled={saving || !dirty} className="lp-btn-primary disabled:opacity-50">
-            {saving ? 'Guardando…' : 'Guardar cambios'}
-          </button>
+          {dirty ? (
+            <>
+              <button type="button" onClick={onReset} className="lp-btn-ghost" disabled={saving}>
+                Descartar
+              </button>
+              <button type="button" onClick={onSave} disabled={saving || !dirty} className="lp-btn-primary disabled:opacity-50">
+                {saving ? 'Guardando…' : 'Guardar cambios'}
+              </button>
+            </>
+          ) : tone === 'error' ? (
+            <button type="button" onClick={() => onClearMessage?.()} className="lp-btn-ghost">
+              Cerrar
+            </button>
+          ) : null}
         </div>
       </div>
     </div>
