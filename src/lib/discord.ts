@@ -54,7 +54,7 @@ async function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-async function discordFetch(path: string, token: string, isBot = false, retries = 2): Promise<any> {
+async function discordFetch(path: string, token: string, isBot = false, retries = 2): Promise<unknown> {
   for (let attempt = 0; attempt <= retries; attempt++) {
     const res = await fetch(`${API}${path}`, {
       headers: {
@@ -64,7 +64,7 @@ async function discordFetch(path: string, token: string, isBot = false, retries 
     });
 
     if (res.status === 429 && attempt < retries) {
-      const body = await res.json().catch(() => ({ retry_after: 1 }));
+      const body = (await res.json().catch(() => ({ retry_after: 1 }))) as { retry_after?: number };
       const waitMs = Math.ceil(Number(body.retry_after || 1) * 1000) + 100;
       await sleep(waitMs);
       continue;

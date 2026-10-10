@@ -75,8 +75,8 @@ export default function TemplatesPage() {
         if (prev && list.some((t) => t.id === prev)) return prev;
         return list[0]?.id || null;
       });
-    } catch (e: any) {
-      setError(e.message || 'Error');
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Error');
     } finally {
       setLoading(false);
     }
