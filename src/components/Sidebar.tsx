@@ -19,8 +19,8 @@ const SECTIONS: { id: string; title: string; items: NavItem[] }[] = [
       { href: '', label: 'Inicio', icon: 'home' },
       { href: '/general', label: 'Ajustes', icon: 'settings' },
       { href: '/ops', label: 'Auditoría', icon: 'list' },
-      { href: '/embeds', label: 'Personalización', icon: 'spark' },
-      { href: '/invites', label: 'Invitaciones', icon: 'link', ownerOnly: true },
+      { href: '/custom', label: 'Personalización', icon: 'spark' },
+      { href: '/invites', label: 'Invitar bot', icon: 'link', ownerOnly: true },
     ],
   },
   {
@@ -39,6 +39,7 @@ const SECTIONS: { id: string; title: string; items: NavItem[] }[] = [
     items: [
       { href: '/tickets', label: 'Tickets', icon: 'ticket' },
       { href: '/verification', label: 'Verificación', icon: 'lock' },
+      { href: '/autorole', label: 'Autorol', icon: 'badge' },
       { href: '/confessions', label: 'Confesiones', icon: 'chat' },
       { href: '/tts', label: 'TTS', icon: 'volume' },
       { href: '/tempvoice', label: 'Temp voice', icon: 'mic' },

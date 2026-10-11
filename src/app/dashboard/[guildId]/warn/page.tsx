@@ -34,7 +34,7 @@ export default function WarnPage() {
   if (error) return <p className="text-red-300">{error}</p>;
 
   const autoBan = Boolean(settings.warn_auto_ban);
-  const embedsHref = `/dashboard/${guildId}/embeds`;
+  const embedsHref = `/dashboard/${guildId}/custom`;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">

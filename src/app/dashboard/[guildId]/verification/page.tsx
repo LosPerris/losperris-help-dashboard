@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useChannels, useGuildSettings, useRoles } from '@/hooks/useGuildSettings';
 import {
@@ -32,13 +31,11 @@ export default function VerificationPage() {
   if (loading) return <SectionLoader />;
   if (error) return <p className="text-red-300">{error}</p>;
 
-  const embedsHref = `/dashboard/${guildId}/embeds`;
-
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
         title="Verificación"
-        description="Cómo funciona el panel: canal, roles y captcha. El aspecto del mensaje se edita en Personalización."
+        description="Canal, roles y captcha del panel de verificación."
       />
 
       <Card
@@ -90,26 +87,19 @@ export default function VerificationPage() {
       </Card>
 
       <Card
-        title="Mensaje del panel"
-        description="Título, descripción, color y si va como embed o texto."
+        title="Mensaje existente"
+        description="Opcional. Vacío publica un panel nuevo. Con un ID, /verification setup edita ese mensaje."
       >
-        <p className="text-sm leading-relaxed text-zinc-300">
-          Edítalo en{' '}
-          <Link href={embedsHref} prefetch={false} className="lp-link">
-            Personalización
-          </Link>
-          , eligiendo el tipo <span className="text-zinc-100">Verificación (panel)</span>. Después vuelve a
-          publicar con <code className="text-zinc-200">/verification setup</code> para actualizar el mensaje en Discord.
-        </p>
         <Field
           label="ID del mensaje"
-          subtitle="Lo rellena el bot al hacer setup. Solo cámbialo si sabes lo que haces."
+          subtitle="Clic derecho en el mensaje del panel → Copiar ID. Déjalo vacío para crear uno nuevo."
         >
           <input
             className={inputClass}
             value={String(settings.verification_message_id || '')}
-            onChange={(e) => set('verification_message_id', e.target.value || null)}
-            placeholder="Automático tras /verification setup"
+            onChange={(e) => set('verification_message_id', e.target.value.replace(/\D/g, '').slice(0, 20) || null)}
+            placeholder="Vacío = mensaje nuevo"
+            inputMode="numeric"
           />
         </Field>
       </Card>

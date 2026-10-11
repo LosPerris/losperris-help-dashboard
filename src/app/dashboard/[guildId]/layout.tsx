@@ -17,15 +17,16 @@ const TITLES: Record<string, string> = {
   warn: 'Advertencias',
   antispam: 'Anti-spam',
   logs: 'Logs',
-  embeds: 'Personalización',
+  custom: 'Personalización',
   tickets: 'Tickets',
   verification: 'Verificación',
+  autorole: 'Autorol',
   confessions: 'Confesiones',
   tts: 'TTS',
   tempvoice: 'Temp voice',
   ops: 'Auditoría',
   templates: 'Plantillas',
-  invites: 'Invitaciones',
+  invites: 'Invitar bot',
 };
 
 function GuildShell({ children }: { children: React.ReactNode }) {

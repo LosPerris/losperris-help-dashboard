@@ -27,7 +27,7 @@ const SHORTCUTS: { label: string; path: string; icon: keyof typeof Icons }[] = [
   { label: 'Ajustes', path: 'general', icon: 'settings' },
   { label: 'Advertencias', path: 'warn', icon: 'badge' },
   { label: 'Moderación', path: 'moderation', icon: 'ban' },
-  { label: 'Personalización', path: 'embeds', icon: 'spark' },
+  { label: 'Personalización', path: 'custom', icon: 'spark' },
 ];
 
 export default function GuildOverviewPage() {

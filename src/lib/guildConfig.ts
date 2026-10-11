@@ -49,6 +49,8 @@ export const BOOLEAN_SETTINGS = [
   'unban_public',
   'mod_public_default',
   'antispam_enabled',
+  'autorole_enabled',
+  'autorole_skip_bots',
   ...MESSAGE_STYLE_BOOLEANS,
 ] as const;
 
@@ -58,6 +60,8 @@ export const INTEGER_SETTINGS: Record<string, { min: number; max: number; defaul
   antispam_window_ms: { min: 1000, max: 15000, default: 3000, scale: 'seconds' },
   antispam_warn_threshold: { min: 1, max: 10, default: 3 },
   antispam_mute_duration_ms: { min: 60000, max: 3600000, default: 300000, scale: 'minutes' },
+  autorole_min_account_days: { min: 0, max: 365, default: 0 },
+  autorole_delay_seconds: { min: 0, max: 600, default: 0 },
 };
 
 export const CHANNEL_SETTINGS = [
@@ -121,6 +125,7 @@ export const STRING_SETTINGS = [
   'verification_role',
   'verification_remove_role',
   'verification_message_id',
+  'autorole_role',
   'tts_default_voice',
   ...COLOR_SETTINGS,
   ...MESSAGE_STYLE_IMAGE_URLS,

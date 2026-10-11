@@ -314,45 +314,6 @@ export async function fetchGuildMemberProfile(
   }
 }
 
-export type DiscordInvite = {
-  code: string;
-  url: string;
-  max_uses: number;
-  max_age: number;
-  uses: number;
-  channel_id?: string;
-};
-
-/** Create a channel invite with the bot token (needs Create Instant Invite). */
-export async function createChannelInvite(
-  channelId: string,
-  opts?: { maxUses?: number; maxAge?: number }
-): Promise<DiscordInvite> {
-  const token = botToken();
-  const maxUses = opts?.maxUses ?? 1;
-  const maxAge = opts?.maxAge ?? 86_400;
-  const data = (await discordFetch(`/channels/${channelId}/invites`, token, true, 2, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      max_uses: maxUses,
-      max_age: maxAge,
-      unique: true,
-      temporary: false,
-    }),
-  })) as { code: string; max_uses?: number; max_age?: number; uses?: number; channel?: { id?: string } };
-
-  if (!data?.code) throw new DiscordApiError(502);
-  return {
-    code: data.code,
-    url: `https://discord.gg/${data.code}`,
-    max_uses: data.max_uses ?? maxUses,
-    max_age: data.max_age ?? maxAge,
-    uses: data.uses ?? 0,
-    channel_id: data.channel?.id || channelId,
-  };
-}
-
 export function hasManageGuild(permissions: string): boolean {
   try {
     const perms = BigInt(permissions);

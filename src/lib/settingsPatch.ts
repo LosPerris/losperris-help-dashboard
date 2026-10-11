@@ -19,7 +19,12 @@ const ALLOWED = new Set<string>([
 
 const COLOR_SET = new Set<string>(COLOR_SETTINGS);
 const CHANNEL_SET = new Set<string>(CHANNEL_SETTINGS);
-const SNOWFLAKE_STRINGS = new Set(['verification_role', 'verification_remove_role', 'verification_message_id']);
+const SNOWFLAKE_STRINGS = new Set([
+  'verification_role',
+  'verification_remove_role',
+  'verification_message_id',
+  'autorole_role',
+]);
 const VOICES = new Set<string>(TTS_VOICES.map((v) => v.id));
 
 const MAX_KEYS = 80;

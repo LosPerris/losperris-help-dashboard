@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useChannels, useRoles } from '@/hooks/useGuildSettings';
-import { Card, Field, PageHeader, SectionRule, inputClass } from '@/components/ui';
+import { Card, Field, PageHeader, inputClass } from '@/components/ui';
 import { ChannelSelect } from '@/components/ChannelSelect';
 import { SectionLoader } from '@/components/PageLoader';
 import { Icons } from '@/components/Icons';
@@ -61,6 +61,7 @@ export default function TicketsPage() {
   const [confirmRemove, setConfirmRemove] = useState(false);
 
   const [modalMode, setModalMode] = useState<ModalMode | null>(null);
+  const [configOpen, setConfigOpen] = useState(false);
   const [formChannelId, setFormChannelId] = useState('');
   const [formMessageId, setFormMessageId] = useState('');
   const [formDraft, setFormDraft] = useState<PanelConfig>({ ...EMPTY_PANEL_DRAFT });
@@ -107,6 +108,12 @@ export default function TicketsPage() {
     setDraft({ ...EMPTY_PANEL_DRAFT, ...p?.config });
   }, [selected, panels]);
 
+  function openConfig(panel: Panel) {
+    setSelected(panel.messageId);
+    setDraft({ ...EMPTY_PANEL_DRAFT, ...panel.config });
+    setConfigOpen(true);
+  }
+
   function openModal(mode: ModalMode) {
     setFormError(null);
     setFormMessageId('');
@@ -125,6 +132,7 @@ export default function TicketsPage() {
         channelId: draft.canal_panel_id || undefined,
       });
       showToast('ok', 'Panel guardado');
+      setConfigOpen(false);
       invalidateClientCache(ticketsUrl);
       setPanels((prev) =>
         prev.map((p) => (p.messageId === selected ? { ...p, config: d.panel?.config || draft } : p))
@@ -145,6 +153,7 @@ export default function TicketsPage() {
       const next = panels.filter((p) => p.messageId !== selected);
       setPanels(next);
       setSelected(next[0]?.messageId || null);
+      setConfigOpen(false);
       showToast('ok', 'Config eliminada');
     } catch (e: unknown) {
       showToast('err', e instanceof Error ? e.message : 'Error');
@@ -187,7 +196,6 @@ export default function TicketsPage() {
 
   if (loading) return <SectionLoader />;
 
-  const selectedPanel = panels.find((p) => p.messageId === selected);
   const canAddMore = panels.length < maxPanels;
   const channelName = (id?: string | null) =>
     channels.find((c) => c.id === id)?.name || id?.slice(-4) || '—';
@@ -203,7 +211,7 @@ export default function TicketsPage() {
         title="Paneles"
         description={
           panels.length
-            ? `${panels.length} de ${maxPanels} activos. Elige uno para editar.`
+            ? `${panels.length} de ${maxPanels} activos.`
             : 'Publica o vincula un panel para que los miembros abran tickets.'
         }
         actions={
@@ -228,57 +236,23 @@ export default function TicketsPage() {
             <p className="mt-1 max-w-sm text-sm text-zinc-400">Usa Crear o Vincular arriba a la derecha.</p>
           </div>
         ) : (
-          <div className="space-y-6">
-            <div className="flex flex-wrap gap-2">
-              {panels.map((p) => {
-                const active = selected === p.messageId;
-                return (
-                  <button
-                    key={p.messageId}
-                    type="button"
-                    onClick={() => setSelected(p.messageId)}
-                    className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-left text-sm transition ${
-                      active
-                        ? 'border-[var(--lp-accent)]/40 bg-[var(--lp-accent)]/10 text-white'
-                        : 'border-white/10 bg-lp-surface text-zinc-300 hover:border-white/20 hover:text-white'
-                    }`}
-                  >
-                    <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{ background: normalizeHex(p.config.color_embed, DEFAULT_PANEL_COLOR) }}
-                    />
-                    <span className="font-medium">#{panelLabel(p)}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {selectedPanel && (
-              <div className="space-y-5">
-                <SectionRule />
-                <div>
-                  <h3 className="text-[15px] font-semibold text-white">#{panelLabel(selectedPanel)}</h3>
-                  <p className="mt-0.5 font-mono text-[11px] text-zinc-400">{selected}</p>
+          <ul className="divide-y divide-white/[0.06]">
+            {panels.map((p) => (
+              <li key={p.messageId} className="flex items-center gap-3 py-2.5">
+                <span
+                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  style={{ background: normalizeHex(p.config.color_embed, DEFAULT_PANEL_COLOR) }}
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-medium text-white">#{panelLabel(p)}</div>
+                  <div className="truncate font-mono text-[11px] text-zinc-500">{p.messageId}</div>
                 </div>
-
-                <PanelConfigFields value={draft} onChange={setDraft} roles={roles} channels={channels} />
-
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={save} disabled={saving} className="lp-btn-primary">
-                    {saving ? 'Guardando…' : 'Guardar'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmRemove(true)}
-                    disabled={saving}
-                    className="lp-btn-ghost lp-btn-danger"
-                  >
-                    Quitar config
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
+                <button type="button" onClick={() => openConfig(p)} className="lp-btn-text shrink-0">
+                  Configuración
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
       </Card>
 
@@ -312,6 +286,35 @@ export default function TicketsPage() {
           </ul>
         )}
       </Card>
+
+      <Modal
+        open={configOpen}
+        onClose={() => {
+          if (!saving) setConfigOpen(false);
+        }}
+        title={`#${draft.canal_panel_nombre || channelName(draft.canal_panel_id)}`}
+        description="Staff, logs, color y valoración de este panel."
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setConfirmRemove(true)}
+              disabled={saving}
+              className="lp-btn-ghost lp-btn-danger mr-auto"
+            >
+              Quitar config
+            </button>
+            <button type="button" onClick={() => setConfigOpen(false)} className="lp-btn-ghost" disabled={saving}>
+              Cancelar
+            </button>
+            <button type="button" onClick={save} disabled={saving} className="lp-btn-primary">
+              {saving ? 'Guardando…' : 'Guardar'}
+            </button>
+          </>
+        }
+      >
+        <PanelConfigFields value={draft} onChange={setDraft} roles={roles} channels={channels} />
+      </Modal>
 
       <Modal
         open={modalMode != null}

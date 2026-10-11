@@ -2,16 +2,10 @@
 
 import { useParams } from 'next/navigation';
 import { useChannels, useGuildSettings } from '@/hooks/useGuildSettings';
-import {
-  Card,
-  Field,
-  PageHeader,
-  SaveBar,
-  OptionCard,
-  OptionGrid,
-} from '@/components/ui';
+import { Card, PageHeader, SaveBar } from '@/components/ui';
 import { SectionLoader } from '@/components/PageLoader';
 import { ChannelSelect } from '@/components/ChannelSelect';
+import { SearchableDropdown } from '@/components/Dropdown';
 import { TTS_VOICES } from '@/lib/guildConfig';
 
 export default function TtsPage() {
@@ -24,6 +18,7 @@ export default function TtsPage() {
   if (error) return <p className="text-red-300">{error}</p>;
 
   const defaultVoice = String(settings.tts_default_voice || 'es-MX-DaliaNeural');
+  const voice = TTS_VOICES.find((v) => v.id === defaultVoice) || TTS_VOICES[0];
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -65,19 +60,17 @@ export default function TtsPage() {
         title="Voz por defecto"
         description="Se usa cuando el usuario no ha elegido voz con /tts voice."
       >
-        <Field label="Voz del servidor" subtitle="Azure Neural · español.">
-          <OptionGrid cols={2}>
-            {TTS_VOICES.map((v) => (
-              <OptionCard
-                key={v.id}
-                selected={defaultVoice === v.id}
-                onSelect={() => set('tts_default_voice', v.id)}
-                label={v.label}
-                hint={v.hint}
-              />
-            ))}
-          </OptionGrid>
-        </Field>
+        <SearchableDropdown
+          label="Voz del servidor"
+          subtitle="Azure Neural · español."
+          value={voice.id}
+          display={voice.label}
+          displaySecondary={voice.hint}
+          placeholder="Elige una voz"
+          searchable={false}
+          options={TTS_VOICES.map((v) => ({ id: v.id, primary: v.label, secondary: v.hint }))}
+          onChange={(id) => set('tts_default_voice', id)}
+        />
       </Card>
 
       <SaveBar

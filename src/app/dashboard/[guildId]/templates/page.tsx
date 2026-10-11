@@ -198,7 +198,7 @@ export default function TemplatesPage() {
       <p className="text-sm text-zinc-200">
         Textos de moderación →{' '}
         <Link
-          href={`/dashboard/${guildId}/embeds`}
+          href={`/dashboard/${guildId}/custom`}
           prefetch={false}
           className="lp-link"
         >
