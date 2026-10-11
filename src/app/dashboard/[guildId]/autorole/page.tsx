@@ -26,7 +26,7 @@ export default function AutorolePage() {
   const skipBots = settings.autorole_skip_bots !== false;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
         title="Autorol"
         description="Da un rol al entrar, solo si se cumplen las condiciones."
@@ -34,14 +34,14 @@ export default function AutorolePage() {
 
       <Card title="Estado" description="Apagado no asigna nada.">
         <Toggle
-          label="Activado"
-          hint="El rol del bot tiene que estar por encima de este rol."
+          label="Activar autorol"
+          hint="¿Quieres que los nuevos miembros reciban el rol? El rol del bot debe estar por encima."
           checked={enabled}
           onChange={(v) => set('autorole_enabled', v)}
         />
         <RoleSelect
           label="Rol"
-          subtitle="Se añade al miembro si pasa las condiciones."
+          subtitle="¿Qué rol quieres dar a los nuevos miembros?"
           value={String(settings.autorole_role || '')}
           onChange={(v) => set('autorole_role', v || null)}
           roles={roles}
@@ -49,8 +49,12 @@ export default function AutorolePage() {
       </Card>
 
       <Card title="Condiciones" description="0 en cualquiera de las dos significa sin límite o al instante.">
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Antigüedad mínima" subtitle="Días desde que se creó la cuenta de Discord. 0 = cualquiera.">
+        <div className="grid items-stretch gap-5 sm:grid-cols-2">
+          <Field
+            inGrid
+            label="Antigüedad mínima"
+            subtitle="¿Cuántos días debe tener la cuenta? 0 = cualquiera."
+          >
             <NumberInput
               min={0}
               max={365}
@@ -58,7 +62,11 @@ export default function AutorolePage() {
               onChange={(n) => set('autorole_min_account_days', n)}
             />
           </Field>
-          <Field label="Espera" subtitle="Segundos después de entrar antes de dar el rol. Máximo 10 minutos.">
+          <Field
+            inGrid
+            label="Espera"
+            subtitle="¿Cuántos segundos esperar tras entrar? Máximo 10 minutos."
+          >
             <NumberInput
               min={0}
               max={600}
@@ -69,7 +77,7 @@ export default function AutorolePage() {
         </div>
         <Toggle
           label="Ignorar bots"
-          hint="Los bots que entren no reciben el rol."
+          hint="¿Quieres que las cuentas de bot no reciban el rol?"
           checked={skipBots}
           onChange={(v) => set('autorole_skip_bots', v)}
         />

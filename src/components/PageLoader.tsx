@@ -9,10 +9,10 @@ function LoaderCard() {
         <div className="absolute inset-0 animate-ping rounded-full bg-[var(--lp-accent)]/20" />
         <BrandMark size={56} />
       </div>
-      <div className="h-1 w-28 overflow-hidden rounded-full bg-white/10">
+      <div className="h-1 w-28 overflow-hidden rounded-full bg-white/[0.12]">
         <div className="lp-loader-bar h-full w-1/2 rounded-full bg-[var(--lp-accent)]" />
       </div>
-      <p className="text-xs text-zinc-400">Cargando…</p>
+      <p className="text-xs text-[var(--lp-muted)]">Cargando…</p>
     </div>
   );
 }
@@ -29,7 +29,7 @@ export function StandaloneLoader() {
 /** Inline soft loader for a section — does not blank the sidebar/header. */
 export function SectionLoader() {
   return (
-    <div className="flex min-h-[calc(100dvh-6.5rem)] w-full items-center justify-center">
+    <div className="lp-enter-fade flex min-h-[calc(100dvh-6.5rem)] w-full items-center justify-center">
       <LoaderCard />
     </div>
   );

@@ -15,13 +15,13 @@ export default function GeneralPage() {
   const lang = String(settings.guild_language || 'es');
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="lp-stagger mx-auto max-w-2xl space-y-6">
       <PageHeader
         title="Ajustes"
         description="Idioma, prefijo de comandos y opciones globales del servidor."
       />
       <Card title="Comandos" description="Prefijo de los comandos de texto. Los slash no lo usan.">
-        <Field label="Prefijo" subtitle="De 1 a 5 caracteres, sin espacios. Vacío vuelve al predeterminado.">
+        <Field label="Prefijo" subtitle="¿Qué prefijo quieres? De 1 a 5 caracteres, sin espacios.">
           <input
             className={inputClass}
             maxLength={5}
@@ -32,7 +32,7 @@ export default function GeneralPage() {
         </Field>
       </Card>
       <Card title="Idioma" description="Afecta los textos por defecto de embeds y comandos.">
-        <Field label="Idioma del bot" subtitle="Español o English para los mensajes i18n.">
+        <Field label="Idioma del bot" subtitle="¿En qué idioma quieres los mensajes del bot?">
           <OptionGrid cols={2}>
             <OptionCard
               selected={lang === 'es'}

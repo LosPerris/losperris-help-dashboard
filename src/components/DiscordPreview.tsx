@@ -126,10 +126,10 @@ export function DiscordMessagePreview({
   const descLines = substitute(description || 'Descripción del embed', guildName).split('\n');
 
   return (
-    <div className="overflow-hidden rounded-xl border border-white/10 bg-[#313338]">
+    <div className="overflow-hidden rounded-xl border border-[var(--lp-border)] bg-[#313338]">
       <div className="flex items-center gap-2 border-b border-white/5 px-3 py-2">
         <GuildIcon src={guildIcon} name={guildName} size={18} rounded="md" />
-        <span className="truncate text-[11px] font-medium text-zinc-400">
+        <span className="truncate text-[11px] font-medium text-[var(--lp-muted)]">
           Vista previa · <span className="text-zinc-200">{guildName}</span>
         </span>
       </div>

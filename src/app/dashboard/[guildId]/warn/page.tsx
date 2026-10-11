@@ -37,7 +37,7 @@ export default function WarnPage() {
   const embedsHref = `/dashboard/${guildId}/custom`;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
         title="Advertencias"
         description="Canal, avisos públicos/privados y ban automático al llegar al límite."
@@ -49,6 +49,7 @@ export default function WarnPage() {
       >
         <ChannelSelect
           label="Canal de advertencias"
+          subtitle="¿Dónde quieres publicar las advertencias?"
           value={String(settings.warn_channel || '')}
           onChange={(v) => set('warn_channel', v || null)}
           channels={channels}
@@ -60,37 +61,39 @@ export default function WarnPage() {
         title="Avisos"
         description="Qué se anuncia en el canal y qué se manda por DM al advertir o quitar."
       >
-        <ToggleGrid>
-          <Toggle
-            compact
-            label="Anunciar advertencia"
-            hint="La publica en el canal de arriba."
-            checked={Boolean(settings.warn_public)}
-            onChange={(v) => set('warn_public', v)}
-          />
-          <Toggle
-            compact
-            label="DM al advertir"
-            hint="Le escribe al usuario advertido."
-            checked={Boolean(settings.warn_dm)}
-            onChange={(v) => set('warn_dm', v)}
-          />
-          <Toggle
-            compact
-            label="Anunciar al quitar"
-            hint="Publica cuando se retira una advertencia."
-            checked={Boolean(settings.unwarn_public)}
-            onChange={(v) => set('unwarn_public', v)}
-          />
-          <Toggle
-            compact
-            label="DM al quitar"
-            hint="Le escribe al usuario."
-            checked={Boolean(settings.unwarn_dm)}
-            onChange={(v) => set('unwarn_dm', v)}
-          />
-        </ToggleGrid>
-        <p className="rounded-xl border border-white/[0.06] bg-black/25 px-3.5 py-3 text-sm text-zinc-300">
+        <Field label="Avisos activos" subtitle="¿Qué avisos quieres activar?">
+          <ToggleGrid>
+            <Toggle
+              compact
+              label="Anunciar advertencia"
+              hint="La publica en el canal de arriba."
+              checked={Boolean(settings.warn_public)}
+              onChange={(v) => set('warn_public', v)}
+            />
+            <Toggle
+              compact
+              label="DM al advertir"
+              hint="Le escribe al usuario advertido."
+              checked={Boolean(settings.warn_dm)}
+              onChange={(v) => set('warn_dm', v)}
+            />
+            <Toggle
+              compact
+              label="Anunciar al quitar"
+              hint="Publica cuando se retira una advertencia."
+              checked={Boolean(settings.unwarn_public)}
+              onChange={(v) => set('unwarn_public', v)}
+            />
+            <Toggle
+              compact
+              label="DM al quitar"
+              hint="Le escribe al usuario."
+              checked={Boolean(settings.unwarn_dm)}
+              onChange={(v) => set('unwarn_dm', v)}
+            />
+          </ToggleGrid>
+        </Field>
+        <p className="rounded-xl border border-[var(--lp-border)] bg-[var(--lp-sunken)] px-3.5 py-3 text-sm text-[var(--lp-muted)]">
           Los textos de estos avisos se editan en{' '}
           <Link href={embedsHref} prefetch={false} className="lp-link">
             Personalización
@@ -105,14 +108,14 @@ export default function WarnPage() {
       >
         <Toggle
           label="Ban automático"
-          hint="Banea al alcanzar el límite configurado abajo."
+          hint="¿Quieres banear al llegar al límite de advertencias?"
           checked={autoBan}
           onChange={(v) => set('warn_auto_ban', v)}
         />
         {autoBan && (
           <Field
             label="Número de advertencias"
-            subtitle="Al llegar a este número se aplica el ban automático."
+            subtitle="¿Tras cuántas advertencias se aplica el ban automático?"
           >
             <NumberInput
               min={1}
@@ -122,7 +125,7 @@ export default function WarnPage() {
             />
           </Field>
         )}
-        <p className="rounded-xl border border-white/[0.06] bg-black/25 px-3.5 py-3 text-sm text-zinc-300">
+        <p className="rounded-xl border border-[var(--lp-border)] bg-[var(--lp-sunken)] px-3.5 py-3 text-sm text-[var(--lp-muted)]">
           El mensaje del ban automático (DM y público) se configura en{' '}
           <Link href={embedsHref} prefetch={false} className="lp-link">
             Personalización

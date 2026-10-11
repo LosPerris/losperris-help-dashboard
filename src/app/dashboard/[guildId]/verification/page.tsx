@@ -32,7 +32,7 @@ export default function VerificationPage() {
   if (error) return <p className="text-red-300">{error}</p>;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
         title="Verificación"
         description="Canal, roles y captcha del panel de verificación."
@@ -44,7 +44,7 @@ export default function VerificationPage() {
       >
         <ChannelSelect
           label="Canal"
-          subtitle="Canal de texto donde queda el mensaje con el botón Verificarse."
+          subtitle="¿Dónde quieres publicar el mensaje con el botón Verificarse?"
           value={String(settings.verification_channel || '')}
           onChange={(v) => set('verification_channel', v || null)}
           channels={channels}
@@ -52,14 +52,14 @@ export default function VerificationPage() {
         />
         <RoleSelect
           label="Rol a dar"
-          subtitle="Rol que recibe el miembro al verificarse."
+          subtitle="¿Qué rol recibe el miembro al verificarse?"
           value={String(settings.verification_role || '')}
           onChange={(v) => set('verification_role', v || null)}
           roles={roles}
         />
         <RoleSelect
           label="Rol a quitar"
-          subtitle="Opcional. Por ejemplo un rol de “sin verificar” que se elimina al pasar."
+          subtitle="¿Quieres quitar algún rol al verificarse? Por ejemplo uno de “sin verificar”."
           value={String(settings.verification_remove_role || '')}
           onChange={(v) => set('verification_remove_role', v || null)}
           roles={roles}
@@ -70,20 +70,22 @@ export default function VerificationPage() {
         title="Captcha"
         description="Proveedor que se abre cuando alguien pulsa Verificarse."
       >
-        <OptionGrid cols={2}>
-          <OptionCard
-            selected={String(settings.verification_provider || 'cloudflare') === 'cloudflare'}
-            onSelect={() => set('verification_provider', 'cloudflare')}
-            label="Cloudflare"
-            hint="Turnstile (recomendado)"
-          />
-          <OptionCard
-            selected={String(settings.verification_provider || 'cloudflare') === 'google'}
-            onSelect={() => set('verification_provider', 'google')}
-            label="Google"
-            hint="reCAPTCHA"
-          />
-        </OptionGrid>
+        <Field label="Proveedor" subtitle="¿Qué captcha quieres usar al verificarse?">
+          <OptionGrid cols={2}>
+            <OptionCard
+              selected={String(settings.verification_provider || 'cloudflare') === 'cloudflare'}
+              onSelect={() => set('verification_provider', 'cloudflare')}
+              label="Cloudflare"
+              hint="Turnstile (recomendado)"
+            />
+            <OptionCard
+              selected={String(settings.verification_provider || 'cloudflare') === 'google'}
+              onSelect={() => set('verification_provider', 'google')}
+              label="Google"
+              hint="reCAPTCHA"
+            />
+          </OptionGrid>
+        </Field>
       </Card>
 
       <Card
@@ -92,7 +94,7 @@ export default function VerificationPage() {
       >
         <Field
           label="ID del mensaje"
-          subtitle="Clic derecho en el mensaje del panel → Copiar ID. Déjalo vacío para crear uno nuevo."
+          subtitle="¿Editar un mensaje existente? Copia su ID. Vacío = se crea uno nuevo."
         >
           <input
             className={inputClass}

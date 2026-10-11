@@ -203,7 +203,7 @@ export default function TicketsPage() {
   const isCreate = modalMode === 'create';
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader title="Tickets" description="Paneles de soporte: staff, logs, color y valoración." />
       {toastNode}
 
@@ -229,11 +229,11 @@ export default function TicketsPage() {
       >
         {panels.length === 0 ? (
           <div className="flex flex-col items-center py-10 text-center sm:py-12">
-            <span className="mb-3 text-zinc-500">
+            <span className="mb-3 text-[var(--lp-muted)]">
               <Icons.ticket size={32} />
             </span>
             <p className="text-sm font-semibold text-white">Aún no hay paneles</p>
-            <p className="mt-1 max-w-sm text-sm text-zinc-400">Usa Crear o Vincular arriba a la derecha.</p>
+            <p className="mt-1 max-w-sm text-sm text-[var(--lp-muted)]">Usa Crear o Vincular arriba a la derecha.</p>
           </div>
         ) : (
           <ul className="divide-y divide-white/[0.06]">
@@ -245,7 +245,7 @@ export default function TicketsPage() {
                 />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium text-white">#{panelLabel(p)}</div>
-                  <div className="truncate font-mono text-[11px] text-zinc-500">{p.messageId}</div>
+                  <div className="truncate font-mono text-[11px] text-[var(--lp-muted)]">{p.messageId}</div>
                 </div>
                 <button type="button" onClick={() => openConfig(p)} className="lp-btn-text shrink-0">
                   Configuración
@@ -259,11 +259,11 @@ export default function TicketsPage() {
       <Card title="Tickets recientes" description="Últimos tickets abiertos en el servidor.">
         {tickets.length === 0 ? (
           <div className="flex flex-col items-center py-8 text-center">
-            <span className="mb-3 text-zinc-500">
+            <span className="mb-3 text-[var(--lp-muted)]">
               <Icons.list size={28} />
             </span>
             <p className="text-sm font-semibold text-white">Aún no hay tickets</p>
-            <p className="mt-1 max-w-sm text-sm text-zinc-400">
+            <p className="mt-1 max-w-sm text-sm text-[var(--lp-muted)]">
               Cuando alguien abra uno en el servidor, aparecerá aquí.
             </p>
           </div>
@@ -278,9 +278,9 @@ export default function TicketsPage() {
                   <div className="truncate text-sm text-white">
                     {t.channel_id ? `#${channelName(t.channel_id)}` : `Ticket ${t.ticket_id ?? i + 1}`}
                   </div>
-                  <div className="truncate font-mono text-xs text-zinc-400">{String(t.user_id || '—')}</div>
+                  <div className="truncate font-mono text-xs text-[var(--lp-muted)]">{String(t.user_id || '—')}</div>
                 </div>
-                <div className="shrink-0 text-[11px] text-zinc-500">{formatWhen(t.created_at)}</div>
+                <div className="shrink-0 text-[11px] text-[var(--lp-muted)]">{formatWhen(t.created_at)}</div>
               </li>
             ))}
           </ul>
@@ -344,14 +344,18 @@ export default function TicketsPage() {
       >
         <ChannelSelect
           label={isCreate ? 'Canal de publicación' : 'Canal del mensaje'}
-          subtitle={isCreate ? 'Ahí se enviará el panel con el botón de tickets.' : 'Donde está el mensaje del panel.'}
+          subtitle={
+            isCreate
+              ? '¿Dónde quieres publicar el panel con el botón de tickets?'
+              : '¿En qué canal está el mensaje del panel?'
+          }
           value={formChannelId}
           onChange={setFormChannelId}
           channels={channels}
           types={[0, 5]}
         />
         {!isCreate && (
-          <Field label="ID del mensaje" subtitle="Clic derecho → Copiar ID de mensaje.">
+          <Field label="ID del mensaje" subtitle="¿Cuál es el ID del mensaje? Clic derecho → Copiar ID.">
             <input
               className={inputClass}
               value={formMessageId}

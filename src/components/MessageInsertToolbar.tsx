@@ -63,7 +63,7 @@ function ToolBtn({
       aria-expanded={active}
       onClick={onClick}
       className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${
-        active ? 'bg-white/10 text-white' : 'text-zinc-500 hover:bg-white/[0.04] hover:text-zinc-200'
+        active ? 'bg-white/12 text-white' : 'text-[var(--lp-muted)] hover:bg-white/[0.08] hover:text-white'
       }`}
     >
       {children}
@@ -97,11 +97,11 @@ function Popover({
   return (
     <div
       ref={root}
-      className={`absolute z-50 overflow-hidden rounded-xl border border-white/10 bg-lp-raised shadow-2xl shadow-black/80 ${
+      className={`lp-enter-soft absolute z-50 overflow-hidden rounded-xl border border-[var(--lp-border-strong)] bg-[var(--lp-panel)] shadow-2xl shadow-black/80 ${
         className.includes('w-') ? className : `w-64 ${className}`
       }`}
     >
-      <div className="border-b border-white/[0.06] px-3 py-2 text-[10px] font-semibold tracking-[0.08em] text-zinc-400 uppercase">
+      <div className="border-b border-[var(--lp-border)] px-3 py-2 text-[10px] font-semibold tracking-[0.08em] text-[var(--lp-muted)] uppercase">
         {title}
       </div>
       {children}
@@ -182,7 +182,7 @@ export function MessageInsertToolbar({
 
       <Popover open={menu === 'emoji'} onClose={() => setMenu(null)} title="Emoji" className="right-0 bottom-10 w-80">
         <div className="flex h-[280px] flex-col">
-          <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-white/[0.06] px-2 py-1.5">
+          <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-[var(--lp-border)] px-2 py-1.5">
             {EMOJI_GROUPS.map((g) => (
               <button
                 key={g.id}
@@ -191,8 +191,8 @@ export function MessageInsertToolbar({
                 onClick={() => setEmojiGroup(g.id)}
                 className={`shrink-0 rounded-md px-2 py-1 text-[11px] font-medium transition ${
                   emojiGroup === g.id
-                    ? 'bg-white/10 text-white'
-                    : 'text-zinc-500 hover:bg-white/5 hover:text-zinc-300'
+                    ? 'bg-white/[0.12] text-white'
+                    : 'text-[var(--lp-muted)] hover:bg-white/[0.07] hover:text-[var(--lp-muted)]'
                 }`}
               >
                 {g.label}
@@ -204,7 +204,7 @@ export function MessageInsertToolbar({
               <button
                 key={`${emojiGroup}-${i}-${e}`}
                 type="button"
-                className="flex h-8 w-8 items-center justify-center rounded-md text-base hover:bg-white/10"
+                className="flex h-8 w-8 items-center justify-center rounded-md text-base hover:bg-white/[0.12]"
                 onClick={() => insert(e)}
               >
                 {e}
@@ -217,7 +217,7 @@ export function MessageInsertToolbar({
       <Popover open={menu === 'channel'} onClose={() => setMenu(null)} title="Mencionar un canal" className="right-0 bottom-10 w-64">
         <div className="p-2">
           <input
-            className={`${inputClass} mb-2 border-white/10 bg-lp-surface py-1.5 text-xs`}
+            className={`${inputClass} mb-2 border-[var(--lp-border)] bg-lp-surface py-1.5 text-xs`}
             placeholder="Buscar canales…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -225,16 +225,16 @@ export function MessageInsertToolbar({
           />
           <div className="max-h-44 space-y-0.5 overflow-y-auto">
             {filteredChannels.length === 0 && (
-              <p className="px-2 py-3 text-center text-xs text-zinc-500">Sin canales</p>
+              <p className="px-2 py-3 text-center text-xs text-[var(--lp-muted)]">Sin canales</p>
             )}
             {filteredChannels.slice(0, 40).map((c) => (
               <button
                 key={c.id}
                 type="button"
-                className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-zinc-200 hover:bg-white/5"
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-[var(--lp-text)] hover:bg-white/[0.07]"
                 onClick={() => insert(`<#${c.id}>`)}
               >
-                <Icons.hash size={13} className="text-zinc-500" />
+                <Icons.hash size={13} className="text-[var(--lp-muted)]" />
                 <span className="truncate">{c.name}</span>
               </button>
             ))}
@@ -245,7 +245,7 @@ export function MessageInsertToolbar({
       <Popover open={menu === 'role'} onClose={() => setMenu(null)} title="Mencionar un rol" className="right-0 bottom-10 w-64">
         <div className="p-2">
           <input
-            className={`${inputClass} mb-2 border-white/10 bg-lp-surface py-1.5 text-xs`}
+            className={`${inputClass} mb-2 border-[var(--lp-border)] bg-lp-surface py-1.5 text-xs`}
             placeholder="Buscar roles…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -253,13 +253,13 @@ export function MessageInsertToolbar({
           />
           <div className="max-h-44 space-y-0.5 overflow-y-auto">
             {filteredRoles.length === 0 && (
-              <p className="px-2 py-3 text-center text-xs text-zinc-500">Sin roles</p>
+              <p className="px-2 py-3 text-center text-xs text-[var(--lp-muted)]">Sin roles</p>
             )}
             {filteredRoles.slice(0, 40).map((r) => (
               <button
                 key={r.id}
                 type="button"
-                className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-zinc-200 hover:bg-white/5"
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-[var(--lp-text)] hover:bg-white/[0.07]"
                 onClick={() => insert(`<@&${r.id}>`)}
               >
                 <span className="inline-flex h-4 w-4 shrink-0" style={{ color: roleHex(r.color) }}>
@@ -275,7 +275,7 @@ export function MessageInsertToolbar({
       <Popover open={menu === 'var'} onClose={() => setMenu(null)} title="Variables" className="right-0 bottom-10 w-64">
         <div className="max-h-48 space-y-0.5 overflow-y-auto p-2">
           {tokens.length === 0 && (
-            <p className="px-2 py-3 text-center text-xs text-zinc-500">Sin variables</p>
+            <p className="px-2 py-3 text-center text-xs text-[var(--lp-muted)]">Sin variables</p>
           )}
           {tokens.map((token) => {
             const key = token.replace(/[{}]/g, '');
@@ -283,11 +283,11 @@ export function MessageInsertToolbar({
               <button
                 key={token}
                 type="button"
-                className="flex w-full flex-col rounded-lg px-2 py-1.5 text-left hover:bg-white/5"
+                className="flex w-full flex-col rounded-lg px-2 py-1.5 text-left hover:bg-white/[0.07]"
                 onClick={() => insert(token)}
               >
                 <code className="font-mono text-xs font-semibold text-[var(--lp-accent)]">{token}</code>
-                <span className="text-[10px] text-zinc-500">{VAR_HINTS[key] || key}</span>
+                <span className="text-[10px] text-[var(--lp-muted)]">{VAR_HINTS[key] || key}</span>
               </button>
             );
           })}

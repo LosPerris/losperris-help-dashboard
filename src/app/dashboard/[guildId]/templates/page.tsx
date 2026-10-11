@@ -189,13 +189,13 @@ export default function TemplatesPage() {
   const fields = current?.fields || [];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
         title="Plantillas"
         description="Biblioteca de embeds reutilizables (anuncios, reglas, etc.). No es lo mismo que Personalización de warn/ban."
       />
 
-      <p className="text-sm text-zinc-200">
+      <p className="text-sm text-[var(--lp-text)]">
         Textos de moderación →{' '}
         <Link
           href={`/dashboard/${guildId}/custom`}
@@ -204,13 +204,13 @@ export default function TemplatesPage() {
         >
           Personalización
         </Link>
-        . En Discord: <span className="text-zinc-400">/embed builder</span> para cargar o enviar.
+        . En Discord: <span className="text-[var(--lp-muted)]">/embed builder</span> para cargar o enviar.
       </p>
 
       <Card title="Plantillas" description={`${templates.length}/${MAX_EMBED_TEMPLATES} · Edita y guarda con la barra inferior.`}>
         <SearchableDropdown
           label="Plantilla activa"
-          subtitle="Elige cuál editar."
+          subtitle="¿Qué plantilla quieres editar?"
           value={selected || ''}
           display={current?.name || 'Ninguna'}
           placeholder="Elige plantilla"
@@ -232,7 +232,7 @@ export default function TemplatesPage() {
           <button
             type="button"
             onClick={add}
-            className="rounded-xl border border-dashed border-white/20 px-3 py-2 text-sm text-zinc-300 hover:border-white/40"
+            className="rounded-xl border border-dashed border-[var(--lp-border-strong)] px-3 py-2 text-sm text-[var(--lp-muted)] hover:border-[var(--lp-border-strong)]"
           >
             + Nueva
           </button>
@@ -240,7 +240,7 @@ export default function TemplatesPage() {
             type="button"
             onClick={duplicate}
             disabled={!current}
-            className="rounded-xl border border-white/10 px-3 py-2 text-sm text-zinc-300 disabled:opacity-40"
+            className="rounded-xl border border-[var(--lp-border)] px-3 py-2 text-sm text-[var(--lp-muted)] disabled:opacity-40"
           >
             Duplicar
           </button>
@@ -257,7 +257,7 @@ export default function TemplatesPage() {
 
       {current && (
         <Card title={current.name} description="Campos del embed de Discord.">
-          <Field label="Nombre interno" subtitle="Solo para identificarla en la lista y en /embed builder.">
+          <Field label="Nombre interno" subtitle="¿Cómo quieres identificarla en la lista y en /embed builder?">
             <input
               className={inputClass}
               value={current.name}
@@ -286,7 +286,7 @@ export default function TemplatesPage() {
             <LimitedInput value={current.footer || ''} onChange={(v) => update({ footer: v })} max={2048} />
           </Field>
 
-          <Field label="Thumbnail (URL)" subtitle="Imagen pequeña a la derecha. Vacío = sin thumbnail.">
+          <Field label="Thumbnail (URL)" subtitle="¿Quieres una imagen pequeña a la derecha? Vacío = ninguna.">
             <input
               className={inputClass}
               value={current.thumbnail || ''}
@@ -295,7 +295,7 @@ export default function TemplatesPage() {
             />
           </Field>
 
-          <Field label="Imagen (URL)" subtitle="Imagen grande debajo del contenido.">
+          <Field label="Imagen (URL)" subtitle="¿Quieres una imagen grande debajo del contenido?">
             <input
               className={inputClass}
               value={current.image || ''}
@@ -308,7 +308,7 @@ export default function TemplatesPage() {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <div className="text-sm font-semibold text-white">Fields</div>
-                <p className="text-xs text-zinc-500">{fields.length}/25 · name / value / inline</p>
+                <p className="text-xs text-[var(--lp-muted)]">{fields.length}/25 · name / value / inline</p>
               </div>
               <button
                 type="button"
@@ -318,15 +318,15 @@ export default function TemplatesPage() {
                     fields: [...fields, { name: 'Campo', value: 'Valor', inline: true }],
                   })
                 }
-                className="rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-zinc-300 disabled:opacity-40"
+                className="rounded-lg border border-[var(--lp-border)] px-2.5 py-1.5 text-xs text-[var(--lp-muted)] disabled:opacity-40"
               >
                 + Field
               </button>
             </div>
             {fields.map((f, i) => (
-              <div key={i} className="space-y-2 rounded-xl border border-white/10 bg-lp-surface p-3">
+              <div key={i} className="space-y-2 rounded-xl border border-[var(--lp-border)] bg-lp-surface p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-zinc-500">#{i + 1}</span>
+                  <span className="text-[11px] text-[var(--lp-muted)]">#{i + 1}</span>
                   <button
                     type="button"
                     onClick={() => update({ fields: fields.filter((_, j) => j !== i) })}
@@ -349,7 +349,7 @@ export default function TemplatesPage() {
                   placeholder="Valor"
                   onChange={(e) => updateField(i, { value: e.target.value.slice(0, 1024) })}
                 />
-                <label className="flex cursor-pointer items-center gap-2 text-xs text-zinc-400">
+                <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--lp-muted)]">
                   <input
                     type="checkbox"
                     checked={Boolean(f.inline)}
@@ -378,7 +378,7 @@ export default function TemplatesPage() {
       )}
 
       {!current && (
-        <p className="text-sm text-zinc-500">Crea una plantilla con «+ Nueva» para empezar.</p>
+        <p className="text-sm text-[var(--lp-muted)]">Crea una plantilla con «+ Nueva» para empezar.</p>
       )}
 
       <SaveBar

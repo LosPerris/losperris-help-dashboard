@@ -114,11 +114,11 @@ export function GuildShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="flex h-12 shrink-0 items-center justify-between border-b border-white/[0.04] bg-[var(--lp-bg-sidebar)] px-4 md:px-6">
+        <header className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--lp-border)] bg-[var(--lp-bg-sidebar)] px-4 md:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
-              className="inline-flex items-center justify-center rounded-[var(--lp-radius)] border border-white/10 p-1.5 text-zinc-400 md:hidden"
+              className="inline-flex items-center justify-center rounded-[var(--lp-radius)] border border-[var(--lp-border)] p-1.5 text-[var(--lp-muted)] md:hidden"
               onClick={() => setOpen((v) => !v)}
               aria-label="Abrir menú"
             >
@@ -134,7 +134,10 @@ export function GuildShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="lp-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 md:p-8">
+        <main
+          key={pathname}
+          className="lp-enter-fade lp-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 md:p-8"
+        >
           {children}
         </main>
       </div>

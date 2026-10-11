@@ -65,7 +65,7 @@ export default function DashboardGuildsPage() {
 
           <div className="mx-auto mt-8 w-full max-w-md">
             <label className="relative block">
-              <span className="pointer-events-none absolute inset-y-0 left-0 flex w-11 items-center justify-center text-zinc-500">
+              <span className="pointer-events-none absolute inset-y-0 left-0 flex w-11 items-center justify-center text-[var(--lp-muted)]">
                 <Icons.search size={16} />
               </span>
               <input
@@ -74,13 +74,13 @@ export default function DashboardGuildsPage() {
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Buscar servidores"
                 aria-label="Buscar servidores"
-                className="h-11 w-full rounded-[var(--lp-radius)] border border-white/10 bg-[#050505] pr-11 pl-11 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-[var(--lp-accent)]/45 [&::-webkit-search-cancel-button]:hidden"
+                className="h-11 w-full rounded-[var(--lp-radius)] border border-[var(--lp-border)] bg-[var(--lp-bg-elevated)] pr-11 pl-11 text-sm text-white outline-none placeholder:text-[var(--lp-muted-soft)] focus:border-[var(--lp-accent)]/45 [&::-webkit-search-cancel-button]:hidden"
               />
               {q && (
                 <button
                   type="button"
                   onClick={() => setQ('')}
-                  className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-zinc-500 hover:text-white"
+                  className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-[var(--lp-muted)] hover:text-white"
                   aria-label="Limpiar búsqueda"
                 >
                   ×
@@ -104,18 +104,18 @@ export default function DashboardGuildsPage() {
           )}
 
           {filtered.length > 0 && (
-            <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="lp-stagger mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {filtered.map((g) => (
                 <Link
                   key={g.id}
                   href={`/dashboard/${g.id}`}
                   prefetch={false}
-                  className="group flex items-center gap-3.5 rounded-[var(--lp-radius-lg)] border border-white/[0.06] bg-[var(--lp-bg-card)] p-3.5 transition hover:border-[rgba(255,107,0,0.4)] hover:bg-lp-surface"
+                  className="group flex items-center gap-3.5 rounded-[var(--lp-radius-lg)] border border-[var(--lp-border)] bg-[var(--lp-bg-card)] p-3.5 transition hover:border-[var(--lp-accent)]/45 hover:bg-lp-surface"
                 >
                   {g.iconUrl ? (
                     <FadeImg src={g.iconUrl} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />
                   ) : (
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#111] text-base font-semibold text-zinc-300">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--lp-raised)] text-base font-semibold text-[var(--lp-muted)]">
                       {g.name.slice(0, 1)}
                     </div>
                   )}
@@ -123,7 +123,7 @@ export default function DashboardGuildsPage() {
                     <div className="truncate text-[15px] font-semibold text-white">{g.name}</div>
                     <div className="mt-0.5 text-xs text-[var(--lp-muted)]">{g.role}</div>
                   </div>
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--lp-radius)] text-zinc-500 transition group-hover:bg-[var(--lp-nav-active)] group-hover:text-[var(--lp-accent)]">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--lp-radius)] text-[var(--lp-muted)] transition group-hover:bg-[var(--lp-nav-active)] group-hover:text-[var(--lp-accent)]">
                     <Icons.arrowRight size={16} />
                   </span>
                 </Link>

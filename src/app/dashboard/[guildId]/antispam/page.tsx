@@ -25,7 +25,7 @@ export default function AntispamPage() {
   const muteMin = Math.round(Number(settings.antispam_mute_duration_ms ?? 300000) / 60000);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
         title="Anti-spam"
         description="Detecta flood de mensajes y aplica mute automático tras varios avisos."
@@ -36,8 +36,8 @@ export default function AntispamPage() {
         description="Activa o desactiva el anti-spam en este servidor."
       >
         <Toggle
-          label="Activado"
-          hint="Si está off, no se cuentan mensajes ni se mutea por flood."
+          label="Activar anti-spam"
+          hint="¿Quieres detectar flood de mensajes en este servidor?"
           checked={enabled}
           onChange={(v) => set('antispam_enabled', v)}
         />
@@ -47,10 +47,11 @@ export default function AntispamPage() {
         title="Límites"
         description="Cuántos mensajes en cuánto tiempo cuentan como spam, y qué castigo aplicar."
       >
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid items-stretch gap-5 sm:grid-cols-2">
           <Field
+            inGrid
             label="Límite de mensajes"
-            subtitle="Entre 3 y 20 mensajes en la ventana."
+            subtitle="¿Cuántos mensajes se permiten? Entre 3 y 20."
           >
             <NumberInput
               min={3}
@@ -60,9 +61,9 @@ export default function AntispamPage() {
             />
           </Field>
           <Field
+            inGrid
             label="Ventana (segundos)"
-            subtitle="Tiempo en el que se cuentan esos mensajes."
-            hint="Se guarda en ms internamente."
+            subtitle="¿En cuántos segundos se cuentan? Entre 1 y 15."
           >
             <NumberInput
               min={1}
@@ -72,8 +73,9 @@ export default function AntispamPage() {
             />
           </Field>
           <Field
+            inGrid
             label="Avisos antes del mute"
-            subtitle="Cuántas veces avisa antes de mutear."
+            subtitle="¿Cuántas veces avisa antes de mutear?"
           >
             <NumberInput
               min={1}
@@ -83,8 +85,9 @@ export default function AntispamPage() {
             />
           </Field>
           <Field
+            inGrid
             label="Duración del mute (minutos)"
-            subtitle="Cuánto dura el mute automático."
+            subtitle="¿Cuántos minutos dura el mute?"
           >
             <NumberInput
               min={1}

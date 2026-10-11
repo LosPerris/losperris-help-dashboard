@@ -143,7 +143,7 @@ function MessageTypeSelect({
   return (
     <SearchableDropdown
       label="Tipo de mensaje"
-      subtitle="Público = canal del servidor · DM = mensaje privado."
+      subtitle="¿Qué mensaje quieres editar? Público o DM privado."
       value={value}
       display={current.label}
       leading={
@@ -245,13 +245,13 @@ export default function EmbedsPage() {
   const previewFooter = footerContent.trim() || defaultFooterPreview;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <div className="lp-stagger mx-auto max-w-7xl space-y-6">
       <PageHeader
         title="Embeds y textos"
         description="Textos y formato de avisos de moderación y del panel de verificación. Canales y comportamiento se configuran en cada módulo."
       />
 
-      <p className="text-sm text-zinc-300">
+      <p className="text-sm text-[var(--lp-muted)]">
         Anuncios y reglas en{' '}
         <Link href={`/dashboard/${guildId}/templates`} prefetch={false} className="lp-link">
           Plantillas
@@ -270,15 +270,15 @@ export default function EmbedsPage() {
 
             <Field
               label="Estilo del mensaje"
-              subtitle="Texto plano o embed. El resultado se ve a la derecha."
+              subtitle="¿Cómo quieres que se vea? Texto simple o embed personalizado."
             >
               <MessageFormatTabs asEmbed={asEmbed} onAsEmbed={(v) => set(asEmbedKey, v)} />
             </Field>
           </div>
 
           {!asEmbed ? (
-            <div className="mt-2 border-t border-white/[0.06] pt-6">
-              <Field label="Mensaje" subtitle="Usa los iconos para emoji, canales, roles y variables.">
+            <div className="mt-2 border-t border-[var(--lp-border)] pt-6">
+              <Field label="Mensaje" subtitle="¿Qué texto quieres enviar? Usa los iconos para emoji, menciones y variables.">
                 <PlainMessageEditor
                   value={desc}
                   onChange={(v) => set(field.descKey, v)}
@@ -287,7 +287,7 @@ export default function EmbedsPage() {
                   roles={roles}
                   placeholder="Dejar vacío para default"
                 />
-                <p className="mt-1 text-right text-[11px] text-zinc-500">
+                <p className="mt-1 text-right text-[11px] text-[var(--lp-muted)]">
                   {desc.length}/{LIMITS.description}
                 </p>
               </Field>
@@ -324,12 +324,12 @@ export default function EmbedsPage() {
         </Card>
 
         <aside className="order-first lg:order-none lg:sticky lg:top-4 lg:self-start">
-          <div className="rounded-2xl border border-white/[0.07] bg-lp-sunken p-4">
+          <div className="rounded-2xl border border-[var(--lp-border)] bg-lp-sunken p-4">
             <div className="mb-3 flex items-baseline justify-between gap-2">
-              <div className="text-[12px] font-semibold tracking-[0.06em] text-zinc-200 uppercase">
+              <div className="text-[12px] font-semibold tracking-[0.06em] text-[var(--lp-text)] uppercase">
                 Vista previa
               </div>
-              <span className="text-[11px] text-zinc-400">En vivo</span>
+              <span className="text-[11px] text-[var(--lp-muted)]">En vivo</span>
             </div>
             <div className="max-h-[min(70vh,640px)] overflow-y-auto overscroll-contain pr-0.5">
             <DiscordMessagePreview

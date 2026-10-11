@@ -69,9 +69,9 @@ function GuildPicker({
   const router = useRouter();
 
   const leading = guildIcon ? (
-    <FadeImg src={guildIcon} alt="" className="h-8 w-8 rounded-lg object-cover ring-2 ring-white/10" />
+    <FadeImg src={guildIcon} alt="" className="h-8 w-8 rounded-lg object-cover ring-2 ring-[var(--lp-border-strong)]" />
   ) : (
-    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-xs font-bold text-zinc-300">
+    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--lp-raised)] text-xs font-bold text-white">
       {(guildName || '?').slice(0, 1)}
     </div>
   );
@@ -85,7 +85,7 @@ function GuildPicker({
       leading={leading}
       placeholder="Servidor"
       searchPlaceholder="Buscar servidor…"
-      triggerClassName="flex w-full items-center gap-2.5 rounded-[var(--lp-radius)] border border-white/[0.05] bg-[#050505] px-2.5 py-2 text-left transition hover:bg-white/[0.03]"
+      triggerClassName="flex w-full items-center gap-2.5 rounded-[var(--lp-radius)] border border-[var(--lp-border)] bg-[var(--lp-sunken)] px-2.5 py-2 text-left transition hover:border-[var(--lp-border-strong)] hover:bg-[var(--lp-surface)]"
       onChange={(id) => {
         if (id !== guildId) router.push(`/dashboard/${id}`);
       }}
@@ -95,7 +95,7 @@ function GuildPicker({
         icon: g.iconUrl ? (
           <FadeImg src={g.iconUrl} alt="" className="h-7 w-7 rounded-md object-cover" />
         ) : (
-          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-white/10 text-[11px] font-bold text-zinc-300">
+          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--lp-raised)] text-[11px] font-bold text-white">
             {g.name.slice(0, 1)}
           </div>
         ),
@@ -156,7 +156,7 @@ export function Sidebar({
   }
 
   return (
-    <aside className="flex h-full w-[260px] shrink-0 flex-col border-r border-white/[0.04] bg-[var(--lp-bg-sidebar)] text-zinc-200">
+    <aside className="flex h-full w-[260px] shrink-0 flex-col border-r border-[var(--lp-border)] bg-[var(--lp-bg-sidebar)] text-[var(--lp-text)]">
       <div className="shrink-0 space-y-3 p-3.5">
         <div className="px-0.5 pt-1">
           <BrandLockup href="/dashboard" />
@@ -165,16 +165,16 @@ export function Sidebar({
         <GuildPicker guildId={guildId} guildName={guildName} guildIcon={guildIcon} guilds={guilds} />
 
         <div className="relative">
-          <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-zinc-400">
+          <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[var(--lp-muted)]">
             <Icons.search size={14} />
           </span>
           <input
-            className="w-full rounded-[var(--lp-radius)] border border-white/[0.05] bg-black/40 py-2 pr-14 pl-8 text-[13px] text-zinc-100 outline-none placeholder:text-zinc-500 focus:border-[var(--lp-accent)]/35"
+            className="w-full rounded-[var(--lp-radius)] border border-[var(--lp-border)] bg-[var(--lp-sunken)] py-2 pr-14 pl-8 text-[13px] text-white outline-none placeholder:text-[var(--lp-muted-soft)] focus:border-[var(--lp-accent)]/45"
             placeholder="Buscar módulos..."
             value={query || ''}
             onChange={(e) => onQuery?.(e.target.value)}
           />
-          <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded-md border border-white/[0.06] bg-black/30 px-1.5 py-0.5 text-[10px] text-zinc-400">
+          <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded-md border border-[var(--lp-border)] bg-[var(--lp-surface)] px-1.5 py-0.5 text-[10px] text-[var(--lp-muted)]">
             ⌘K
           </kbd>
         </div>
@@ -192,11 +192,11 @@ export function Sidebar({
                 onClick={() => toggleSection(section.id)}
                 className="mb-1 flex w-full items-center justify-between px-2.5 py-1 text-left"
               >
-                <span className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.12em] text-zinc-400 uppercase">
+                <span className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.12em] text-[var(--lp-muted)] uppercase">
                   <span className="h-px w-2.5 bg-[var(--lp-accent)]/50" />
                   {section.title}
                 </span>
-                <span className={`text-zinc-400 transition-transform duration-200 ${isOpen ? 'rotate-0' : '-rotate-90'}`}>
+                <span className={`text-[var(--lp-muted)] transition-transform duration-200 ${isOpen ? 'rotate-0' : '-rotate-90'}`}>
                   <Icons.chevronDown size={13} />
                 </span>
               </button>
@@ -216,12 +216,12 @@ export function Sidebar({
                           className={`flex items-center gap-2.5 rounded-[var(--lp-radius)] px-2.5 py-2 text-[13px] transition ${
                             active
                               ? 'bg-[var(--lp-nav-active)] font-medium text-white'
-                              : 'text-zinc-300 hover:bg-white/[0.03] hover:text-white'
+                              : 'text-[var(--lp-muted)] hover:bg-white/[0.06] hover:text-white'
                           }`}
                         >
                           <span
                             className={`flex h-4 w-4 items-center justify-center ${
-                              active ? 'text-[var(--lp-accent)]' : 'text-zinc-400'
+                              active ? 'text-[var(--lp-accent)]' : 'text-[var(--lp-muted-soft)]'
                             }`}
                           >
                             <IconCmp size={16} />
@@ -238,14 +238,14 @@ export function Sidebar({
         })}
       </nav>
 
-      <div className="shrink-0 border-t border-white/[0.04] px-3.5 py-3.5">
+      <div className="shrink-0 border-t border-[var(--lp-border)] px-3.5 py-3.5">
         <div className="flex items-center gap-2.5">
           <BrandMark size={18} />
           <div className="min-w-0 leading-tight">
-            <div className="truncate text-[11px] font-medium text-zinc-300">
-              LosPerris <span className="text-[var(--lp-accent)]/80">Help</span>
+            <div className="truncate text-[11px] font-medium text-[var(--lp-text)]">
+              LosPerris <span className="text-[var(--lp-accent)]">Help</span>
             </div>
-            <div className="mt-0.5 text-[10px] text-zinc-400">Panel · {new Date().getFullYear()}</div>
+            <div className="mt-0.5 text-[10px] text-[var(--lp-muted)]">Panel · {new Date().getFullYear()}</div>
           </div>
         </div>
       </div>

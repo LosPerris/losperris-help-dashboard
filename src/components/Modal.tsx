@@ -44,14 +44,14 @@ export function Modal({
       <button
         type="button"
         aria-label="Cerrar"
-        className="absolute inset-0 bg-black/70 backdrop-blur-[2px]"
+        className="lp-enter-fade absolute inset-0 bg-black/70 backdrop-blur-[2px]"
         onClick={onClose}
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`relative z-10 flex max-h-[min(90vh,720px)] w-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-lp-raised shadow-2xl shadow-black/50 ${
+        className={`lp-enter-soft relative z-10 flex max-h-[min(90vh,720px)] w-full flex-col overflow-hidden rounded-2xl border border-[var(--lp-border-strong)] bg-[var(--lp-panel)] shadow-2xl shadow-black/50 ${
           size === 'sm' ? 'max-w-sm' : 'max-w-lg'
         }`}
       >
@@ -61,12 +61,12 @@ export function Modal({
               <h2 id={titleId} className="text-base font-semibold text-white">
                 {title}
               </h2>
-              {description && <p className="mt-1 text-sm text-zinc-300">{description}</p>}
+              {description && <p className="mt-1 text-sm text-[var(--lp-muted)]">{description}</p>}
             </div>
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-white/5 hover:text-white"
+              className="rounded-lg p-1.5 text-[var(--lp-muted)] transition hover:bg-white/[0.08] hover:text-white"
               aria-label="Cerrar"
             >
               <Icons.x size={18} />
@@ -78,7 +78,7 @@ export function Modal({
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">{children}</div>
         )}
         {footer && (
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-white/[0.06] bg-lp-sunken px-5 py-3">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--lp-border)] bg-[var(--lp-sunken)] px-5 py-3">
             {footer}
           </div>
         )}

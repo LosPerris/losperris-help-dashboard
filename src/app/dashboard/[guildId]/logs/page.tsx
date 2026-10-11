@@ -2,7 +2,7 @@
 
 import { useParams } from 'next/navigation';
 import { useChannels, useGuildSettings } from '@/hooks/useGuildSettings';
-import { Card, Toggle, ToggleGrid, SaveBar, PageHeader } from '@/components/ui';
+import { Card, Field, Toggle, ToggleGrid, SaveBar, PageHeader } from '@/components/ui';
 import { SectionLoader } from '@/components/PageLoader';
 import { ChannelSelect } from '@/components/ChannelSelect';
 import { LOG_TOGGLES } from '@/lib/guildConfig';
@@ -43,7 +43,7 @@ export default function LogsPage() {
   if (error) return <p className="text-red-300">{error}</p>;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
         title="Logs"
         description="Canales solo para el staff. Aquí se guarda el historial; los anuncios públicos van en Moderación o Advertencias."
@@ -55,7 +55,7 @@ export default function LogsPage() {
       >
         <ChannelSelect
           label="Canal de eventos"
-          subtitle="Roles, mensajes editados/borrados y voz. Lo controlan los interruptores de abajo."
+          subtitle="¿Dónde quieres publicar roles, mensajes editados/borrados y voz?"
           hint="Sin canal, esos eventos no se envían aunque estén activos."
           value={String(settings.logs_channel || '')}
           onChange={(v) => set('logs_channel', v || null)}
@@ -64,7 +64,7 @@ export default function LogsPage() {
         />
         <ChannelSelect
           label="Canal de sanciones"
-          subtitle="Copia interna de warns, bans, kicks y timeouts para el equipo."
+          subtitle="¿Dónde quieres la copia interna de warns, bans, kicks y timeouts?"
           hint="No es el anuncio público: ese se elige en Moderación / Advertencias."
           value={String(settings.modlogs_channel || '')}
           onChange={(v) => set('modlogs_channel', v || null)}
@@ -77,21 +77,26 @@ export default function LogsPage() {
         title="Eventos del servidor"
         description="Qué se registra en el canal de eventos. No afecta al canal de sanciones."
       >
-        <ToggleGrid>
-          {LOG_TOGGLES.map((key) => {
-            const meta = LABELS[key] || { label: key, hint: '' };
-            return (
-              <Toggle
-                key={key}
-                compact
-                label={meta.label}
-                hint={meta.hint}
-                checked={settings[key] !== false}
-                onChange={(v) => set(key, v)}
-              />
-            );
-          })}
-        </ToggleGrid>
+        <Field
+          label="Eventos activos"
+          subtitle="¿Qué eventos quieres registrar en el canal de eventos?"
+        >
+          <ToggleGrid>
+            {LOG_TOGGLES.map((key) => {
+              const meta = LABELS[key] || { label: key, hint: '' };
+              return (
+                <Toggle
+                  key={key}
+                  compact
+                  label={meta.label}
+                  hint={meta.hint}
+                  checked={settings[key] !== false}
+                  onChange={(v) => set(key, v)}
+                />
+              );
+            })}
+          </ToggleGrid>
+        </Field>
       </Card>
 
       <SaveBar

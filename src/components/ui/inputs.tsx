@@ -11,6 +11,32 @@ export const LIMITS = {
   short: 500,
 } as const;
 
+function StepIcon({ dir }: { dir: 'up' | 'down' }) {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden className="shrink-0">
+      {dir === 'up' ? (
+        <path
+          d="M2.5 7.5 6 4l3.5 3.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ) : (
+        <path
+          d="M2.5 4.5 6 8l3.5-3.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+    </svg>
+  );
+}
+
 export function NumberInput({
   value,
   min,
@@ -39,12 +65,15 @@ export function NumberInput({
     if (next !== value) onChange(next);
   }
 
+  const atMin = value <= min;
+  const atMax = value >= max;
+
   return (
-    <div className="relative w-full min-w-0">
+    <div className="flex w-full min-w-0 items-stretch gap-1.5">
       <input
         type="text"
         inputMode="numeric"
-        className={`${inputClass} w-full min-w-0 pr-11 tabular-nums`}
+        className={`${inputClass} min-w-0 flex-1 tabular-nums`}
         value={draft}
         onChange={(e) => {
           const digits = e.target.value.replace(/\D/g, '').slice(0, 6);
@@ -65,26 +94,25 @@ export function NumberInput({
           }
         }}
       />
-      <div className="absolute top-1 right-1 bottom-1 flex w-8 flex-col overflow-hidden rounded-md bg-[var(--lp-accent)]">
+      <div className="flex w-10 shrink-0 flex-col overflow-hidden rounded-[var(--lp-radius)] border border-[var(--lp-border)] bg-[var(--lp-surface)]">
         <button
           type="button"
           aria-label="Subir"
-          className="flex flex-1 items-center justify-center text-white hover:bg-[var(--lp-accent-hover)]"
+          disabled={atMax}
+          className="flex flex-1 items-center justify-center text-[var(--lp-muted)] transition hover:bg-[var(--lp-nav-active)] hover:text-[var(--lp-accent)] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-[var(--lp-muted)]"
           onClick={() => onChange(clamp(value + 1))}
         >
-          <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden>
-            <path d="M1 5 5 1l4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
+          <StepIcon dir="up" />
         </button>
+        <div className="h-px bg-[var(--lp-border)]" aria-hidden />
         <button
           type="button"
           aria-label="Bajar"
-          className="flex flex-1 items-center justify-center border-t border-white/25 text-white hover:bg-[var(--lp-accent-hover)]"
+          disabled={atMin}
+          className="flex flex-1 items-center justify-center text-[var(--lp-muted)] transition hover:bg-[var(--lp-nav-active)] hover:text-[var(--lp-accent)] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-[var(--lp-muted)]"
           onClick={() => onChange(clamp(value - 1))}
         >
-          <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden>
-            <path d="M1 1 5 5l4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
+          <StepIcon dir="down" />
         </button>
       </div>
     </div>
@@ -93,7 +121,7 @@ export function NumberInput({
 
 function CharCount({ value, max }: { value: string; max: number }) {
   return (
-    <div className="mt-1 text-right text-[11px] text-zinc-500">
+    <div className="mt-1 text-right text-[11px] text-[var(--lp-muted)]">
       {value.length}/{max}
     </div>
   );

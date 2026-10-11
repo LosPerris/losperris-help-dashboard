@@ -12,7 +12,7 @@ type Props = {
 
 export function TopNav({ username, avatarUrl, showMarketingLinks = true }: Props) {
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--lp-border)] bg-[rgba(5,5,5,0.85)] backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-[var(--lp-border)] bg-[color-mix(in_srgb,var(--lp-bg)_88%,transparent)] backdrop-blur-xl">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 md:px-6">
         <div className="flex items-center gap-8">
           <BrandLockup />

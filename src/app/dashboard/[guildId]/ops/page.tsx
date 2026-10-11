@@ -61,7 +61,7 @@ function Avatar({ person }: { person: { name: string; avatar: string | null } })
     return <FadeImg src={person.avatar} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />;
   }
   return (
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-medium text-zinc-200">
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.12] text-xs font-medium text-[var(--lp-text)]">
       {person.name.slice(0, 1).toUpperCase()}
     </span>
   );
@@ -70,11 +70,11 @@ function Avatar({ person }: { person: { name: string; avatar: string | null } })
 function Empty({ title, hint }: { title: string; hint: string }) {
   return (
     <div className="flex flex-col items-center py-10 text-center">
-      <span className="mb-3 text-zinc-500">
+      <span className="mb-3 text-[var(--lp-muted)]">
         <Icons.clipboard size={28} />
       </span>
       <p className="text-sm font-semibold text-white">{title}</p>
-      <p className="mt-1 max-w-sm text-sm text-zinc-400">{hint}</p>
+      <p className="mt-1 max-w-sm text-sm text-[var(--lp-muted)]">{hint}</p>
     </div>
   );
 }
@@ -137,7 +137,7 @@ export default function OpsPage() {
   if (loading) return <SectionLoader />;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
         title="Auditoría"
         description="Historial reciente de advertencias, moderación, giveaways y encuestas."
@@ -159,14 +159,14 @@ export default function OpsPage() {
               className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm transition ${
                 active
                   ? 'border-[var(--lp-accent)]/40 bg-[var(--lp-accent)]/10 text-white'
-                  : 'border-white/10 bg-lp-surface text-zinc-300 hover:border-white/20 hover:text-white'
+                  : 'border-[var(--lp-border)] bg-lp-surface text-[var(--lp-muted)] hover:border-[var(--lp-border-strong)] hover:text-white'
               }`}
             >
-              <Icon size={14} className={active ? 'text-[var(--lp-accent)]' : 'text-zinc-500'} />
+              <Icon size={14} className={active ? 'text-[var(--lp-accent)]' : 'text-[var(--lp-muted)]'} />
               <span className="font-medium">{t.label}</span>
               <span
                 className={`rounded-md px-1.5 py-0.5 text-[11px] tabular-nums ${
-                  active ? 'bg-white/10 text-zinc-200' : 'bg-white/5 text-zinc-500'
+                  active ? 'bg-white/[0.12] text-[var(--lp-text)]' : 'bg-white/5 text-[var(--lp-muted)]'
                 }`}
               >
                 {counts[t.id]}
@@ -204,12 +204,12 @@ export default function OpsPage() {
                     <Avatar person={user} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-medium text-white">{user.name}</div>
-                      <div className="truncate text-xs text-zinc-400">
+                      <div className="truncate text-xs text-[var(--lp-muted)]">
                         {String(w.reason || 'Sin motivo')}
                         {mod.name !== 'Desconocido' ? ` · por ${mod.name}` : ''}
                       </div>
                     </div>
-                    <time className="shrink-0 text-[11px] text-zinc-500">{fmtDate(w.timestamp)}</time>
+                    <time className="shrink-0 text-[11px] text-[var(--lp-muted)]">{fmtDate(w.timestamp)}</time>
                   </li>
                 );
               })}
@@ -231,12 +231,12 @@ export default function OpsPage() {
                         <span className="font-medium text-[var(--lp-accent)]">
                           {actionLabel(a.type)}
                         </span>
-                        <span className="mx-1.5 text-zinc-600">·</span>
+                        <span className="mx-1.5 text-[var(--lp-muted)]">·</span>
                         <span className="text-white">{user.name}</span>
                       </div>
-                      <div className="truncate text-xs text-zinc-400">{String(a.reason || 'Sin motivo')}</div>
+                      <div className="truncate text-xs text-[var(--lp-muted)]">{String(a.reason || 'Sin motivo')}</div>
                     </div>
-                    <time className="shrink-0 text-[11px] text-zinc-500">{fmtDate(a.timestamp)}</time>
+                    <time className="shrink-0 text-[11px] text-[var(--lp-muted)]">{fmtDate(a.timestamp)}</time>
                   </li>
                 );
               })}
@@ -253,7 +253,7 @@ export default function OpsPage() {
                   <div className="text-sm font-medium text-white">
                     {String(g.prize || `Giveaway ${i + 1}`)}
                   </div>
-                  <div className="mt-0.5 text-xs text-zinc-400">
+                  <div className="mt-0.5 text-xs text-[var(--lp-muted)]">
                     {g.ended ? 'Finalizado' : 'Activo'} · {fmtDate(g.end_time)}
                   </div>
                 </li>
@@ -271,7 +271,7 @@ export default function OpsPage() {
                   <div className="text-sm font-medium text-white">
                     {String(p.question || `Encuesta ${i + 1}`)}
                   </div>
-                  <div className="mt-0.5 text-xs text-zinc-400">{fmtDate(p.created_at)}</div>
+                  <div className="mt-0.5 text-xs text-[var(--lp-muted)]">{fmtDate(p.created_at)}</div>
                 </li>
               ))}
             </RowList>

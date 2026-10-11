@@ -56,7 +56,7 @@ export function SaveBar({
       ? 'text-red-300'
       : tone === 'success' && !dirty
         ? 'text-emerald-300'
-        : 'text-zinc-200';
+        : 'text-[var(--lp-text)]';
   const saved = tone === 'success' && !dirty && !saving;
 
   return (

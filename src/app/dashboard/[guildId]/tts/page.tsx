@@ -21,7 +21,7 @@ export default function TtsPage() {
   const voice = TTS_VOICES.find((v) => v.id === defaultVoice) || TTS_VOICES[0];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
         title="TTS"
         description="El bot lee en voz los mensajes del canal de texto cuando alguien usa /tts join."
@@ -33,7 +33,7 @@ export default function TtsPage() {
       >
         <ChannelSelect
           label="Canal de texto"
-          subtitle="Solo se leen mensajes de este canal."
+          subtitle="¿De qué canal de texto debe leer el bot?"
           value={String(settings.tts_text_channel || '')}
           onChange={(v) => set('tts_text_channel', v || null)}
           channels={channels}
@@ -41,18 +41,18 @@ export default function TtsPage() {
         />
         <ChannelSelect
           label="Canal de voz"
-          subtitle="Donde entra el bot al usar /tts join."
+          subtitle="¿En qué canal de voz entra el bot con /tts join?"
           value={String(settings.tts_voice_channel || '')}
           onChange={(v) => set('tts_voice_channel', v || null)}
           channels={channels}
           types={[2]}
         />
-        <p className="text-sm leading-relaxed text-zinc-300">
-          En Discord: <code className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[12px] text-zinc-200">/tts join</code>{' '}
+        <p className="text-sm leading-relaxed text-[var(--lp-muted)]">
+          En Discord: <code className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[12px] text-[var(--lp-text)]">/tts join</code>{' '}
           para conectar,{' '}
-          <code className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[12px] text-zinc-200">/tts leave</code>{' '}
+          <code className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[12px] text-[var(--lp-text)]">/tts leave</code>{' '}
           para salir. Cada usuario puede elegir voz con{' '}
-          <code className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[12px] text-zinc-200">/tts voice</code>.
+          <code className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[12px] text-[var(--lp-text)]">/tts voice</code>.
         </p>
       </Card>
 
@@ -62,7 +62,7 @@ export default function TtsPage() {
       >
         <SearchableDropdown
           label="Voz del servidor"
-          subtitle="Azure Neural · español."
+          subtitle="¿Qué voz quieres usar? Azure Neural · español."
           value={voice.id}
           display={voice.label}
           displaySecondary={voice.hint}

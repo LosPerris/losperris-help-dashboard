@@ -6,14 +6,14 @@ import type { ReactNode } from 'react';
 export function SectionRule({ className = '' }: { className?: string }) {
   return (
     <div className={`px-1 ${className}`} aria-hidden>
-      <div className="h-px bg-white/15" />
+      <div className="h-px bg-[var(--lp-border-strong)]" />
     </div>
   );
 }
 
 export function PageHeader({ title, description }: { title: string; description?: string }) {
   return (
-    <div className="mb-7">
+    <div className="lp-enter mb-7">
       <h1 className="text-[1.65rem] font-semibold tracking-[-0.02em] text-white md:text-[1.85rem]">{title}</h1>
       {description && (
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--lp-muted)] md:text-[15px]">{description}</p>
@@ -42,7 +42,7 @@ export function Card({
             <div className="min-w-0">
               {title && <h2 className="text-lg font-semibold tracking-tight text-white md:text-xl">{title}</h2>}
               {description && (
-                <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-zinc-300">{description}</p>
+                <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[var(--lp-muted)]">{description}</p>
               )}
             </div>
             {actions && (
@@ -62,22 +62,33 @@ export function Field({
   children,
   hint,
   subtitle,
+  inGrid = false,
 }: {
   label: string;
   children: ReactNode;
   hint?: string;
   subtitle?: string;
+  /** Reserva 2 líneas de subtítulo para que los inputs queden alineados en columnas. */
+  inGrid?: boolean;
 }) {
   return (
-    <div className="block w-full min-w-0 space-y-2.5">
-      <div>
-        <div className="lp-field-label text-[12px] font-semibold tracking-[0.06em] text-zinc-200 uppercase">
+    <div className="flex h-full w-full min-w-0 flex-col gap-3">
+      <div className="space-y-1">
+        <div className="lp-field-label text-[11px] font-semibold tracking-[0.12em] text-[var(--lp-muted)] uppercase">
           {label}
         </div>
-        {subtitle && <p className="mt-1 text-sm leading-relaxed text-zinc-300">{subtitle}</p>}
+        {(subtitle || inGrid) && (
+          <p
+            className={`text-[13px] leading-snug text-[var(--lp-muted-soft)] ${inGrid ? 'min-h-[2.6rem]' : ''}`}
+          >
+            {subtitle || '\u00a0'}
+          </p>
+        )}
       </div>
-      <div className="w-full min-w-0">{children}</div>
-      {hint && <p className="text-sm text-zinc-300">{hint}</p>}
+      <div className="mt-auto w-full min-w-0">{children}</div>
+      {hint ? (
+        <p className="text-xs leading-snug text-[var(--lp-muted-soft)]">{hint}</p>
+      ) : null}
     </div>
   );
 }

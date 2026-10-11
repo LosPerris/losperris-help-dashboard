@@ -22,22 +22,22 @@ export function Toggle({
         onClick={() => onChange(!checked)}
         className={`flex min-h-[88px] flex-col justify-between rounded-2xl border p-3.5 text-left transition ${
           checked
-            ? 'border-white/15 bg-lp-raised'
-            : 'border-white/10 bg-lp-surface hover:border-white/20'
+            ? 'border-[var(--lp-border-strong)] bg-lp-raised'
+            : 'border-[var(--lp-border)] bg-lp-surface hover:border-[var(--lp-border-strong)]'
         }`}
       >
         <div>
-          <div className={`text-sm font-medium ${checked ? 'text-white' : 'text-zinc-200'}`}>{label}</div>
-          {hint && <div className="mt-1 text-[12px] leading-snug text-zinc-300">{hint}</div>}
+          <div className={`text-sm font-medium ${checked ? 'text-white' : 'text-[var(--lp-text)]'}`}>{label}</div>
+          {hint && <div className="mt-1 text-[12px] leading-snug text-[var(--lp-muted)]">{hint}</div>}
         </div>
         <div className="mt-3 flex items-center justify-between">
-          <span className={`text-[12px] font-medium ${checked ? 'text-white' : 'text-zinc-300'}`}>
+          <span className={`text-[12px] font-medium ${checked ? 'text-white' : 'text-[var(--lp-muted)]'}`}>
             {checked ? 'Activo' : 'Off'}
           </span>
           <span
             role="switch"
             aria-checked={checked}
-            className={`relative h-6 w-10 shrink-0 rounded-full transition ${checked ? 'bg-[var(--lp-accent)]' : 'bg-zinc-600'}`}
+            className={`relative h-6 w-10 shrink-0 rounded-full transition ${checked ? 'bg-[var(--lp-accent)]' : 'bg-[var(--lp-muted-soft)]'}`}
           >
             <span
               className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white transition ${checked ? 'translate-x-4' : ''}`}
@@ -49,17 +49,17 @@ export function Toggle({
   }
 
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-[var(--lp-border)] bg-lp-surface px-4 py-3">
+    <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-[var(--lp-border)] bg-lp-surface px-4 py-3 hover:border-[var(--lp-border-strong)]">
       <div>
-        <div className="text-sm font-medium text-zinc-100">{label}</div>
-        {hint && <div className="text-xs text-[var(--lp-muted)]">{hint}</div>}
+        <div className="text-[11px] font-semibold tracking-[0.12em] text-[var(--lp-muted)] uppercase">{label}</div>
+        {hint && <div className="mt-1 text-[13px] leading-snug text-[var(--lp-muted-soft)]">{hint}</div>}
       </div>
       <button
         type="button"
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative h-7 w-12 shrink-0 rounded-full transition ${checked ? 'bg-[var(--lp-accent)]' : 'bg-zinc-700'}`}
+        className={`relative h-7 w-12 shrink-0 rounded-full transition ${checked ? 'bg-[var(--lp-accent)]' : 'bg-[var(--lp-muted-soft)]'}`}
       >
         <span
           className={`absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white transition ${checked ? 'translate-x-5' : ''}`}
@@ -70,10 +70,10 @@ export function Toggle({
 }
 
 export function ToggleGrid({ children }: { children: ReactNode }) {
-  return <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{children}</div>;
+  return <div className="lp-stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{children}</div>;
 }
 
-/** Pestañas Texto simple / Embed personalizado. */
+/** Segmented control: Texto simple / Embed personalizado (estilo Nekotina). */
 export function MessageFormatTabs({
   asEmbed,
   onAsEmbed,
@@ -84,18 +84,34 @@ export function MessageFormatTabs({
   className?: string;
 }) {
   const tabClass = (active: boolean) =>
-    `flex-1 px-3 py-2.5 text-center text-sm font-medium transition ${
+    `flex-1 rounded-[0.7rem] px-3 py-2.5 text-center text-sm font-medium transition-colors duration-200 ${
       active
-        ? 'border-b-2 border-[var(--lp-accent)] bg-white/[0.04] text-white'
-        : 'border-b-2 border-transparent text-zinc-400 hover:bg-white/[0.02] hover:text-zinc-200'
+        ? 'border border-[var(--lp-border-strong)] bg-[var(--lp-raised)] text-white shadow-sm shadow-black/30'
+        : 'border border-transparent text-[var(--lp-muted-soft)] hover:text-[var(--lp-muted)]'
     }`;
 
   return (
-    <div className={`flex overflow-hidden rounded-xl border border-white/10 bg-lp-card ${className}`}>
-      <button type="button" onClick={() => onAsEmbed(false)} className={tabClass(!asEmbed)}>
+    <div
+      role="radiogroup"
+      aria-label="Estilo del mensaje"
+      className={`flex gap-1 rounded-2xl bg-[var(--lp-sunken)] p-1.5 ${className}`}
+    >
+      <button
+        type="button"
+        role="radio"
+        aria-checked={!asEmbed}
+        onClick={() => onAsEmbed(false)}
+        className={tabClass(!asEmbed)}
+      >
         Texto simple
       </button>
-      <button type="button" onClick={() => onAsEmbed(true)} className={tabClass(asEmbed)}>
+      <button
+        type="button"
+        role="radio"
+        aria-checked={asEmbed}
+        onClick={() => onAsEmbed(true)}
+        className={tabClass(asEmbed)}
+      >
         Embed personalizado
       </button>
     </div>
@@ -124,8 +140,8 @@ export function OptionCard({
       onClick={onSelect}
       className={`flex min-h-[88px] flex-col justify-between rounded-2xl border p-3.5 text-left transition ${
         selected
-          ? 'border-[var(--lp-accent)]/35 bg-lp-raised ring-1 ring-[var(--lp-accent)]/20'
-          : 'border-white/10 bg-lp-surface hover:border-white/20'
+          ? 'border-[var(--lp-accent)]/45 bg-lp-raised ring-1 ring-[var(--lp-accent)]/25'
+          : 'border-[var(--lp-border)] bg-lp-surface hover:border-[var(--lp-border-strong)]'
       }`}
     >
       <div>
@@ -133,20 +149,20 @@ export function OptionCard({
           {accent && (
             <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: accent }} />
           )}
-          <div className={`text-sm font-medium ${selected ? 'text-white' : 'text-zinc-200'}`}>{label}</div>
+          <div className={`text-sm font-medium ${selected ? 'text-white' : 'text-[var(--lp-text)]'}`}>{label}</div>
         </div>
-        {hint && <div className="mt-1.5 text-[11px] leading-snug text-zinc-500">{hint}</div>}
+        {hint && <div className="mt-1.5 text-[11px] leading-snug text-[var(--lp-muted)]">{hint}</div>}
       </div>
       <div className="mt-3 flex items-center justify-between">
-        <span className={`text-[11px] font-medium ${selected ? 'text-[var(--lp-accent)]' : 'text-zinc-500'}`}>
+        <span className={`text-[11px] font-medium ${selected ? 'text-[var(--lp-accent)]' : 'text-[var(--lp-muted)]'}`}>
           {selected ? 'Seleccionado' : 'Elegir'}
         </span>
         {trailing ?? (
           <span
             className={`flex h-5 w-5 items-center justify-center rounded-full border transition ${
               selected
-                ? 'border-[var(--lp-accent)] bg-[var(--lp-accent)] text-white'
-                : 'border-white/15 text-transparent'
+                ? 'border-[var(--lp-accent)] bg-[var(--lp-accent)] text-[var(--lp-accent-ink)]'
+                : 'border-[var(--lp-border-strong)] text-transparent'
             }`}
           >
             <svg width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden>
@@ -162,5 +178,5 @@ export function OptionCard({
 export function OptionGrid({ children, cols = 3 }: { children: ReactNode; cols?: 2 | 3 | 4 }) {
   const colClass =
     cols === 2 ? 'sm:grid-cols-2' : cols === 4 ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-2 lg:grid-cols-3';
-  return <div className={`grid gap-3 ${colClass}`}>{children}</div>;
+  return <div className={`lp-stagger grid gap-3 ${colClass}`}>{children}</div>;
 }

@@ -30,14 +30,14 @@ export function PanelConfigFields({
     <>
       <RoleSelect
         label="Rol staff 1"
-        subtitle="Rol principal con acceso a los tickets."
+        subtitle="¿Qué rol principal puede atender estos tickets?"
         value={value.rol_staff1 || ''}
         onChange={(v) => onChange((d) => ({ ...d, rol_staff1: v }))}
         roles={roles}
       />
       <RoleSelect
         label="Rol staff 2"
-        subtitle="Rol secundario opcional."
+        subtitle="¿Quieres un segundo rol con acceso? Opcional."
         value={value.rol_staff2 || ''}
         onChange={(v) => onChange((d) => ({ ...d, rol_staff2: v || null }))}
         roles={roles}
@@ -45,13 +45,13 @@ export function PanelConfigFields({
       />
       <ChannelSelect
         label="Canal de logs"
-        subtitle="Aperturas y cierres de este panel."
+        subtitle="¿Dónde quieres los logs de aperturas y cierres?"
         value={value.canal_logs || ''}
         onChange={(v) => onChange((d) => ({ ...d, canal_logs: v || null }))}
         channels={channels}
         types={[0, 5]}
       />
-      <Field label="Color" subtitle="Barra de color del embed del panel.">
+      <Field label="Color" subtitle="¿De qué color quieres la barra del embed del panel?">
         <ColorPicker
           value={normalizeHex(value.color_embed, DEFAULT_PANEL_COLOR)}
           fallback={DEFAULT_PANEL_COLOR}

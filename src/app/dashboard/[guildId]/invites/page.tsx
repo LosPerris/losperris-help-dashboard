@@ -54,13 +54,13 @@ export default function InvitesPage() {
     return (
       <div className="mx-auto max-w-2xl">
         <PageHeader title="Invitar el bot" description="Esta herramienta es solo para el dueño del bot." />
-        <p className="mt-4 text-sm text-zinc-300">No tienes acceso a esta sección.</p>
+        <p className="mt-4 text-sm text-[var(--lp-muted)]">No tienes acceso a esta sección.</p>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="lp-stagger mx-auto max-w-2xl space-y-6">
       <PageHeader
         title="Invitar el bot"
         description="Enlace para añadir LosPerris Help a un servidor. No invita personas a este servidor."
@@ -87,7 +87,7 @@ export default function InvitesPage() {
                 {copied ? 'Copiado' : 'Copiar'}
               </button>
             </div>
-            <p className="text-xs text-zinc-300">Quien lo abra elige el servidor y confirma los permisos del bot.</p>
+            <p className="text-xs text-[var(--lp-muted)]">Quien lo abra elige el servidor y confirma los permisos del bot.</p>
           </div>
         )}
       </Card>

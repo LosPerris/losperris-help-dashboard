@@ -37,7 +37,7 @@ export function ImageUrlInput({
     <div className="relative space-y-1.5">
       <div className="flex items-stretch gap-2">
         <span
-          className="relative flex w-12 shrink-0 items-center justify-center overflow-hidden rounded-[var(--lp-radius)] border border-white/15 bg-lp-surface shadow-inner"
+          className="relative flex w-12 shrink-0 items-center justify-center overflow-hidden rounded-[var(--lp-radius)] border border-[var(--lp-border-strong)] bg-lp-surface shadow-inner"
           title="Vista de la imagen"
           aria-hidden
         >
@@ -69,7 +69,7 @@ export function ImageUrlInput({
           aria-invalid={invalid}
         />
       </div>
-      <p className={`text-[11px] ${invalid ? 'text-red-300' : 'text-zinc-500'}`}>
+      <p className={`text-[11px] ${invalid ? 'text-red-300' : 'text-[var(--lp-muted)]'}`}>
         {invalid
           ? 'Link no válido: debe empezar con https://'
           : 'Se guarda el enlace, no el archivo. Vacío = imagen de ejemplo.'}
