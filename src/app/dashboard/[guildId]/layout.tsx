@@ -7,9 +7,8 @@ import { Icons } from '@/components/Icons';
 import { cachedFetchJson } from '@/lib/clientCache';
 import { GuildProvider } from '@/components/GuildContext';
 import { UserMenu } from '@/components/UserMenu';
-
 type Guild = { id: string; name: string; iconUrl: string | null };
-type Me = { user: { username: string; avatarUrl?: string | null } | null };
+type Me = { user: { username: string; avatarUrl?: string | null; isOwner?: boolean } | null };
 
 const TITLES: Record<string, string> = {
   '': 'Inicio',
@@ -26,6 +25,7 @@ const TITLES: Record<string, string> = {
   tempvoice: 'Temp voice',
   ops: 'Auditoría',
   templates: 'Plantillas',
+  invites: 'Invitaciones',
 };
 
 function GuildShell({ children }: { children: React.ReactNode }) {
@@ -33,18 +33,32 @@ function GuildShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const guildId = params.guildId as string;
   const [guilds, setGuilds] = useState<Guild[]>([]);
+  const [guildsLoading, setGuildsLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [me, setMe] = useState<Me['user']>(null);
 
   useEffect(() => {
+    let cancel = false;
+    setGuildsLoading(true);
     cachedFetchJson<{ guilds: (Guild & { botPresent?: boolean })[] }>('/api/guilds', 120_000)
-      .then((d) => setGuilds((d.guilds || []).filter((g) => g.botPresent !== false)))
-      .catch(() => undefined);
+      .then((d) => {
+        if (!cancel) setGuilds((d.guilds || []).filter((g) => g.botPresent !== false));
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancel) setGuildsLoading(false);
+      });
 
     cachedFetchJson<Me>('/api/auth/me', 300_000)
-      .then((d) => setMe(d.user))
+      .then((d) => {
+        if (!cancel) setMe(d.user);
+      })
       .catch(() => undefined);
+
+    return () => {
+      cancel = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -67,7 +81,7 @@ function GuildShell({ children }: { children: React.ReactNode }) {
     : { id: guildId, name: 'Servidor', iconUrl: null };
 
   return (
-    <GuildProvider guild={guildCtx}>
+    <GuildProvider guild={guildCtx} loading={guildsLoading}>
     <div className="flex h-dvh overflow-hidden bg-transparent">
       {open && (
         <button
@@ -90,6 +104,7 @@ function GuildShell({ children }: { children: React.ReactNode }) {
           guilds={guilds}
           query={query}
           onQuery={setQuery}
+          isOwner={Boolean(me?.isOwner)}
         />
       </div>
 

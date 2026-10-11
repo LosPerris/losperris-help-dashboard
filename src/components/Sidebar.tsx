@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { BrandLockup, BrandMark } from './Brand';
 import { Icons } from './Icons';
@@ -9,7 +9,7 @@ import { SearchableDropdown } from './Dropdown';
 import { FadeImg } from './FadeImg';
 
 type GuildOpt = { id: string; name: string; iconUrl: string | null };
-type NavItem = { href: string; label: string; icon: keyof typeof Icons };
+type NavItem = { href: string; label: string; icon: keyof typeof Icons; ownerOnly?: boolean };
 
 const SECTIONS: { id: string; title: string; items: NavItem[] }[] = [
   {
@@ -20,6 +20,7 @@ const SECTIONS: { id: string; title: string; items: NavItem[] }[] = [
       { href: '/general', label: 'Ajustes', icon: 'settings' },
       { href: '/ops', label: 'Auditoría', icon: 'list' },
       { href: '/embeds', label: 'Personalización', icon: 'spark' },
+      { href: '/invites', label: 'Invitaciones', icon: 'link', ownerOnly: true },
     ],
   },
   {
@@ -109,6 +110,7 @@ export function Sidebar({
   guilds = [],
   query,
   onQuery,
+  isOwner = false,
 }: {
   guildId: string;
   guildName?: string;
@@ -116,28 +118,37 @@ export function Sidebar({
   guilds?: GuildOpt[];
   query?: string;
   onQuery?: (v: string) => void;
+  isOwner?: boolean;
 }) {
   const pathname = usePathname();
   const base = `/dashboard/${guildId}`;
   const q = (query || '').toLowerCase().trim();
+  const sections = useMemo(
+    () =>
+      SECTIONS.map((section) => ({
+        ...section,
+        items: section.items.filter((item) => !item.ownerOnly || isOwner),
+      })),
+    [isOwner]
+  );
 
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(SECTIONS.map((s) => [s.id, true]))
+    Object.fromEntries(sections.map((s) => [s.id, true]))
   );
 
   useEffect(() => {
     setOpenSections((prev) => {
       const next = { ...prev };
-      for (const section of SECTIONS) {
+      for (const section of sections) {
         if (sectionHasActive(section, pathname, base)) next[section.id] = true;
       }
       return next;
     });
-  }, [pathname, base]);
+  }, [pathname, base, sections]);
 
   useEffect(() => {
-    if (q) setOpenSections(Object.fromEntries(SECTIONS.map((s) => [s.id, true])));
-  }, [q]);
+    if (q) setOpenSections(Object.fromEntries(sections.map((s) => [s.id, true])));
+  }, [q, sections]);
 
   function toggleSection(id: string) {
     setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -169,7 +180,7 @@ export function Sidebar({
       </div>
 
       <nav className="lp-scroll min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain px-2.5 pb-2">
-        {SECTIONS.map((section) => {
+        {sections.map((section) => {
           const items = section.items.filter((i) => !q || i.label.toLowerCase().includes(q));
           if (!items.length) return null;
           const isOpen = openSections[section.id] !== false;

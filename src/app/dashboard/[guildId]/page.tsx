@@ -7,7 +7,7 @@ import { Card } from '@/components/ui';
 import { SectionLoader } from '@/components/PageLoader';
 import { Icons } from '@/components/Icons';
 import { FadeImg } from '@/components/FadeImg';
-import { useCurrentGuild } from '@/components/GuildContext';
+import { useCurrentGuild, useGuildLoading } from '@/components/GuildContext';
 
 const MODULES: { label: string; path: string; icon: keyof typeof Icons }[] = [
   { label: 'Tickets', path: 'tickets', icon: 'ticket' },
@@ -21,13 +21,14 @@ const MODULES: { label: string; path: string; icon: keyof typeof Icons }[] = [
 export default function GuildOverviewPage() {
   const { guildId } = useParams() as { guildId: string };
   const current = useCurrentGuild();
+  const guildLoading = useGuildLoading();
   const { settings, loading, error } = useGuildSettings(guildId);
   const channels = useChannels(guildId);
   const roles = useRoles(guildId);
   const guildName = current?.name || 'servidor';
   const guildIcon = current?.iconUrl || null;
 
-  if (loading) return <SectionLoader />;
+  if (loading || guildLoading) return <SectionLoader />;
   if (error) return <p className="text-red-300">{error}</p>;
 
   const shortcuts = [

@@ -54,12 +54,19 @@ async function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-async function discordFetch(path: string, token: string, isBot = false, retries = 2): Promise<unknown> {
+async function discordFetch(
+  path: string,
+  token: string,
+  isBot = false,
+  retries = 2,
+  init?: RequestInit
+): Promise<unknown> {
   for (let attempt = 0; attempt <= retries; attempt++) {
+    const headers = new Headers(init?.headers);
+    headers.set('Authorization', isBot ? `Bot ${token}` : `Bearer ${token}`);
     const res = await fetch(`${API}${path}`, {
-      headers: {
-        Authorization: isBot ? `Bot ${token}` : `Bearer ${token}`,
-      },
+      ...init,
+      headers,
       cache: 'no-store',
     });
 
@@ -222,6 +229,46 @@ export async function fetchGuildMemberProfile(
     memberCache.set(key, { value: null, expires: Date.now() + 60_000 });
     return null;
   }
+}
+
+export type DiscordInvite = {
+  code: string;
+  url: string;
+  max_uses: number;
+  max_age: number;
+  uses: number;
+  channel_id?: string;
+};
+
+/** Create a channel invite with the bot token (needs Create Instant Invite). */
+export async function createChannelInvite(
+  channelId: string,
+  opts?: { maxUses?: number; maxAge?: number }
+): Promise<DiscordInvite> {
+  const token = process.env.DISCORD_BOT_TOKEN;
+  if (!token) throw new DiscordApiError(500);
+  const maxUses = opts?.maxUses ?? 1;
+  const maxAge = opts?.maxAge ?? 86_400;
+  const data = (await discordFetch(`/channels/${channelId}/invites`, token, true, 2, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      max_uses: maxUses,
+      max_age: maxAge,
+      unique: true,
+      temporary: false,
+    }),
+  })) as { code: string; max_uses?: number; max_age?: number; uses?: number; channel?: { id?: string } };
+
+  if (!data?.code) throw new DiscordApiError(502);
+  return {
+    code: data.code,
+    url: `https://discord.gg/${data.code}`,
+    max_uses: data.max_uses ?? maxUses,
+    max_age: data.max_age ?? maxAge,
+    uses: data.uses ?? 0,
+    channel_id: data.channel?.id || channelId,
+  };
 }
 
 export function hasManageGuild(permissions: string): boolean {
