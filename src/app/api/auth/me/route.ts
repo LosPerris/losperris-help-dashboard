@@ -6,8 +6,10 @@ import { isDashboardOwner } from '@/lib/owner';
 
 export async function GET() {
   const session = await getSession();
-  if (!session.user) {
-    return NextResponse.json({ user: null });
+  if (!session.user?.refreshToken) {
+    // Clearing the cookie stops the middleware from bouncing "/" back to "/dashboard".
+    session.destroy();
+    return NextResponse.json({ user: null }, { headers: { 'Cache-Control': 'no-store' } });
   }
   return jsonPrivate(
     {

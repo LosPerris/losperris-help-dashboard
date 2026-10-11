@@ -1,7 +1,7 @@
-import { getSession } from '@/lib/session';
-import { redirect } from 'next/navigation';
+import { Suspense } from 'react';
 import { TopNav } from '@/components/TopNav';
 import { BrandMark } from '@/components/Brand';
+import { LoginError } from '@/components/LoginError';
 
 const PREVIEW = [
   { title: 'Moderación', text: 'Baneos, kicks, timeouts y el canal donde se anuncian.' },
@@ -10,18 +10,7 @@ const PREVIEW = [
   { title: 'Tickets', text: 'Paneles, categorías y quién puede atenderlos.' },
 ];
 
-export default async function Home({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string }>;
-}) {
-  const session = await getSession();
-  if (session.user?.refreshToken) redirect('/dashboard');
-  if (session.user) await session.destroy();
-
-  const params = await searchParams;
-  const error = params.error;
-
+export default function Home() {
   return (
     <div className="flex min-h-dvh flex-col">
       <TopNav showMarketingLinks={false} />
@@ -39,11 +28,9 @@ export default async function Home({
             está.
           </p>
 
-          {error && (
-            <p className="mt-5 max-w-md rounded-[var(--lp-radius)] border border-red-500/30 bg-red-500/10 px-4 py-2 text-sm text-red-200">
-              No se pudo completar la conexión: {error}
-            </p>
-          )}
+          <Suspense fallback={null}>
+            <LoginError />
+          </Suspense>
 
           <a href="/api/auth/login" className="lp-btn-primary mt-7 px-6 py-3">
             Entrar con Discord

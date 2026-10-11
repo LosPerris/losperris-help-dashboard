@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
+const SESSION_COOKIE = 'lospherris_dashboard';
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS = 60;
 const hits = new Map<string, { n: number; reset: number }>();
@@ -13,11 +14,15 @@ function prune(now: number) {
 }
 
 export function middleware(req: NextRequest) {
-  if (!req.nextUrl.pathname.startsWith('/api/guilds')) return NextResponse.next();
+  const cookie = req.cookies.get(SESSION_COOKIE)?.value ?? '';
+
+  if (req.nextUrl.pathname === '/') {
+    return cookie && !req.nextUrl.searchParams.has('error')
+      ? NextResponse.redirect(new URL('/dashboard', req.url)) : NextResponse.next();
+  }
 
   const now = Date.now();
   prune(now);
-  const cookie = req.cookies.get('lospherris_dashboard')?.value ?? '';
   const key = cookie.slice(0, 48) || req.headers.get('x-forwarded-for') || 'anon';
   const bucket = hits.get(key);
 
@@ -34,5 +39,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/api/guilds/:path*'],
+  matcher: ['/', '/api/guilds/:path*'],
 };

@@ -33,7 +33,10 @@ export default function DashboardGuildsPage() {
       .finally(() => setLoading(false));
 
     cachedFetchJson<Me>('/api/auth/me', 300_000)
-      .then((d) => setMe(d.user))
+      .then((d) => {
+        if (!d.user) window.location.replace('/');
+        else setMe(d.user);
+      })
       .catch(() => undefined);
   }, []);
 
