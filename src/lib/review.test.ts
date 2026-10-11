@@ -61,6 +61,14 @@ describe('buildSettingsPatch', () => {
     assert.ok('patch' in result);
     if ('patch' in result) assert.equal(result.patch.warn_channel, GUILD);
   });
+
+  it('accepts http(s) image urls and rejects junk', () => {
+    const ok = buildSettingsPatch({ warn_image_url: 'https://cdn.example.com/a.png' });
+    assert.ok('patch' in ok);
+    if ('patch' in ok) assert.equal(ok.patch.warn_image_url, 'https://cdn.example.com/a.png');
+    const bad = buildSettingsPatch({ warn_image_url: 'not-a-url' });
+    assert.ok('error' in bad);
+  });
 });
 
 describe('mergeSettings', () => {

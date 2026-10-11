@@ -24,6 +24,11 @@ export const MESSAGE_STYLE_BOOLEANS = MESSAGE_STYLE_PREFIXES.flatMap((p) => [
   `${p}_image`,
 ]) as unknown as readonly string[];
 
+/** Solo se guarda el enlace (http/https), no el archivo. */
+export const MESSAGE_STYLE_IMAGE_URLS = MESSAGE_STYLE_PREFIXES.map(
+  (p) => `${p}_image_url`
+) as unknown as readonly string[];
+
 export const BOOLEAN_SETTINGS = [
   'warn_public',
   'warn_dm',
@@ -113,6 +118,7 @@ export const STRING_SETTINGS = [
   'verification_message_id',
   'tts_default_voice',
   ...COLOR_SETTINGS,
+  ...MESSAGE_STYLE_IMAGE_URLS,
 ] as const;
 
 export const TTS_VOICES = [

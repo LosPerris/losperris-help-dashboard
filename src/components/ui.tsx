@@ -715,7 +715,7 @@ export function ImageUrlInput({
   value,
   onChange,
   fallbackSrc = '/back.png',
-  placeholder = 'Link de imagen (vacío = ejemplo)',
+  placeholder = 'https://… (vacío = ejemplo)',
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -723,6 +723,7 @@ export function ImageUrlInput({
   placeholder?: string;
 }) {
   const previewSrc = resolvePreviewSrc(value, fallbackSrc);
+  const invalid = Boolean(value.trim()) && previewSrc === fallbackSrc;
   const [broken, setBroken] = useState(false);
 
   useEffect(() => {
@@ -761,15 +762,20 @@ export function ImageUrlInput({
         </span>
         <input
           type="url"
-          className={`${inputClass} min-w-0 flex-1`}
+          className={`${inputClass} min-w-0 flex-1 ${invalid ? 'border-red-500/60' : ''}`}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           spellCheck={false}
           aria-label="Link de imagen"
+          aria-invalid={invalid}
         />
       </div>
-      <p className="text-[11px] text-zinc-500">Pega un link o deja vacío para el ejemplo.</p>
+      <p className={`text-[11px] ${invalid ? 'text-red-300' : 'text-zinc-500'}`}>
+        {invalid
+          ? 'Link no válido: debe empezar con https://'
+          : 'Se guarda el enlace, no el archivo. Vacío = imagen de ejemplo.'}
+      </p>
     </div>
   );
 }

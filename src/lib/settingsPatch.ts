@@ -27,7 +27,17 @@ const MAX_KEYS = 80;
 function textLimit(key: string) {
   if (key.endsWith('_title')) return 256;
   if (key.endsWith('_desc') || key === 'auto_ban_public') return 4096;
+  if (key.endsWith('_image_url')) return 500;
   return 200;
+}
+
+function isHttpUrl(value: string) {
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === 'https:' || url.protocol === 'http:';
+  } catch {
+    return false;
+  }
 }
 
 export function mergeSettings(current: Record<string, unknown>, patch: Record<string, unknown>) {
@@ -109,6 +119,15 @@ export function buildSettingsPatch(
     if (CHANNEL_SET.has(key) || SNOWFLAKE_STRINGS.has(key)) {
       if (!isSnowflake(value)) return { error: `Invalid id for ${key}` };
       patch[key] = value;
+      continue;
+    }
+
+    if (key.endsWith('_image_url')) {
+      const raw = value.trim();
+      if (!isHttpUrl(raw) || raw.length > textLimit(key)) {
+        return { error: 'El link de imagen no es válido (debe empezar con https://)' };
+      }
+      patch[key] = new URL(raw).href;
       continue;
     }
 

@@ -163,7 +163,6 @@ export default function EmbedsPage() {
   const { guildId } = useParams() as { guildId: string };
   const { settings, set, loading, saving, dirty, message, clearMessage, save, reset, error } = useGuildSettings(guildId);
   const [active, setActive] = useState<EmbedKey>(EMBED_EDITOR_FIELDS[0].key);
-  const [previewImageUrl, setPreviewImageUrl] = useState('');
   const previewRef = useRef<HTMLDivElement>(null);
 
   const autoBanEnabled = Boolean(settings.warn_auto_ban);
@@ -187,6 +186,7 @@ export default function EmbedsPage() {
         settings[`${stylePrefixForScroll}_footer_text`],
         settings[`${stylePrefixForScroll}_footer_icon`],
         settings[`${stylePrefixForScroll}_image`],
+        settings[`${stylePrefixForScroll}_image_url`],
       ].join('|')
     : '';
   const skipScroll = useRef(true);
@@ -211,11 +211,13 @@ export default function EmbedsPage() {
   const footerTextKey = `${stylePrefix}_footer_text`;
   const footerIconKey = `${stylePrefix}_footer_icon`;
   const imageKey = `${stylePrefix}_image`;
+  const imageUrlKey = `${stylePrefix}_image_url`;
   const asEmbed = settings[asEmbedKey] !== false;
   const showThumb = settings[thumbnailKey] !== false;
   const showFooterText = settings[footerTextKey] !== false;
   const showFooterIcon = settings[footerIconKey] !== false;
   const showImage = settings[imageKey] === true;
+  const imageUrl = String(settings[imageUrlKey] || '');
   const title = field.titleKey ? String(settings[field.titleKey] || '') : '';
   const desc = String(settings[field.descKey] || '');
   const color = normalizeHex(
@@ -237,6 +239,7 @@ export default function EmbedsPage() {
       `${f.stylePrefix}_footer_text`,
       `${f.stylePrefix}_footer_icon`,
       `${f.stylePrefix}_image`,
+      `${f.stylePrefix}_image_url`,
     ].filter(Boolean)
   );
 
@@ -315,7 +318,10 @@ export default function EmbedsPage() {
                   onChange={(v) => set(field.colorKey, normalizeHex(v, EMBED_COLOR_DEFAULTS[field.colorKey]))}
                 />
                 {showImage && (
-                  <ImageUrlInput value={previewImageUrl} onChange={setPreviewImageUrl} />
+                  <ImageUrlInput
+                    value={imageUrl}
+                    onChange={(v) => set(imageUrlKey, v.trim() ? v.trim() : null)}
+                  />
                 )}
               </div>
             )}
@@ -334,7 +340,7 @@ export default function EmbedsPage() {
             footer={!asEmbed || isDm || noTitle ? undefined : 'Moderador: Moderador#0001'}
             showFooterText={showFooterText}
             showFooterIcon={showFooterIcon}
-            imageUrl={asEmbed && showImage ? safeImageUrl(previewImageUrl) : undefined}
+            imageUrl={asEmbed && showImage ? safeImageUrl(imageUrl) : undefined}
           />
           </div>
         </Field>
