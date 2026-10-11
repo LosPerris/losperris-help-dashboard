@@ -12,7 +12,10 @@ import { useToast } from '@/components/Toast';
 import { EMPTY_PANEL_DRAFT, PanelConfigFields } from '@/components/tickets/PanelConfigFields';
 import { normalizeHex } from '@/lib/guildConfig';
 import { isSnowflake } from '@/lib/snowflake';
+import { cachedFetchJson, invalidateClientCache } from '@/lib/clientCache';
 import { DEFAULT_PANEL_COLOR, MAX_PANELS, type Panel, type PanelConfig } from '@/lib/tickets';
+
+const TICKETS_TTL = 60_000;
 
 type TicketRow = {
   ticket_id?: string | number;
@@ -69,12 +72,16 @@ export default function TicketsPage() {
     setFormError(null);
   }, [saving]);
 
-  const load = useCallback(async () => {
+  const ticketsUrl = `/api/guilds/${guildId}/tickets`;
+
+  const load = useCallback(async (fresh = false) => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/guilds/${guildId}/tickets`, { cache: 'no-store' });
-      const d = await res.json();
-      if (!res.ok) throw new Error(d.error || 'Error al cargar');
+      if (fresh) invalidateClientCache(ticketsUrl);
+      const d = await cachedFetchJson<{ panels?: Panel[]; tickets?: TicketRow[]; maxPanels?: number }>(
+        ticketsUrl,
+        TICKETS_TTL
+      );
       const nextPanels: Panel[] = d.panels || [];
       setPanels(nextPanels);
       setTickets(d.tickets || []);
@@ -89,7 +96,7 @@ export default function TicketsPage() {
     } finally {
       setLoading(false);
     }
-  }, [guildId, showToast]);
+  }, [ticketsUrl, showToast]);
 
   useEffect(() => {
     load();
@@ -118,6 +125,7 @@ export default function TicketsPage() {
         channelId: draft.canal_panel_id || undefined,
       });
       showToast('ok', 'Panel guardado');
+      invalidateClientCache(ticketsUrl);
       setPanels((prev) =>
         prev.map((p) => (p.messageId === selected ? { ...p, config: d.panel?.config || draft } : p))
       );
@@ -133,6 +141,7 @@ export default function TicketsPage() {
     setSaving(true);
     try {
       await ticketsRequest(guildId, 'PATCH', { messageId: selected, delete: true });
+      invalidateClientCache(ticketsUrl);
       const next = panels.filter((p) => p.messageId !== selected);
       setPanels(next);
       setSelected(next[0]?.messageId || null);
@@ -167,7 +176,7 @@ export default function TicketsPage() {
             });
       setModalMode(null);
       showToast('ok', modalMode === 'create' ? 'Panel creado y enviado al canal' : 'Panel vinculado');
-      await load();
+      await load(true);
       setSelected(d.panel?.messageId || messageId || null);
     } catch (e: unknown) {
       setFormError(e instanceof Error ? e.message : 'Error');

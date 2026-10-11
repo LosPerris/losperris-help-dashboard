@@ -15,6 +15,7 @@ import {
   LIMITS,
 } from '@/components/ui';
 import { SectionLoader } from '@/components/PageLoader';
+import { cachedFetchJson, setClientCache } from '@/lib/clientCache';
 import { ConfirmDialog } from '@/components/Modal';
 import { DiscordMessagePreview } from '@/components/DiscordPreview';
 import { SearchableDropdown } from '@/components/Dropdown';
@@ -22,6 +23,8 @@ import { normalizeHex } from '@/lib/guildConfig';
 import { MAX_EMBED_TEMPLATES, type EmbedTemplate } from '@/lib/embedTemplates';
 
 type TemplateField = NonNullable<EmbedTemplate['fields']>[number];
+
+const TEMPLATES_TTL = 2 * 60_000;
 
 function emptyTemplate(): EmbedTemplate {
   return {
@@ -68,9 +71,10 @@ export default function TemplatesPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/guilds/${guildId}/embed-templates`);
-      const d = await res.json();
-      if (!res.ok) throw new Error(d.error || 'Error al cargar');
+      const d = await cachedFetchJson<{ templates?: EmbedTemplate[] }>(
+        `/api/guilds/${guildId}/embed-templates`,
+        TEMPLATES_TTL
+      );
       const list: EmbedTemplate[] = d.templates || [];
       setTemplates(list);
       setSavedSnap(snapshot(list));
@@ -121,6 +125,7 @@ export default function TemplatesPage() {
         setMessage(d.error || 'Error al guardar');
         return;
       }
+      setClientCache(`/api/guilds/${guildId}/embed-templates`, { templates: d.templates }, TEMPLATES_TTL);
       setTemplates(d.templates);
       setSavedSnap(snapshot(d.templates));
       setMessage('Guardado');

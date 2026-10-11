@@ -105,23 +105,17 @@ export default function OpsPage() {
         polls?: Row[];
         people?: Record<string, Person>;
       };
-      const paths = ['warnings', 'mod-actions', 'giveaways', 'polls'] as const;
-      if (fresh) {
-        for (const path of paths) invalidateClientCache(`/api/guilds/${guildId}/${path}`);
-      }
-      Promise.allSettled(paths.map((path) => cachedFetchJson<OpsResponse>(`/api/guilds/${guildId}/${path}`, 60_000)))
-        .then((results) => {
-          const [warns, actionsData, giveawaysData, pollsData] = results.map((r) =>
-            r.status === 'fulfilled' ? r.value : ({} as OpsResponse)
-          );
-          setWarnings(warns.warnings || []);
-          setActions(actionsData.actions || []);
-          setGiveaways(giveawaysData.giveaways || []);
-          setPolls(pollsData.polls || []);
-          setPeople({ ...(warns.people || {}), ...(actionsData.people || {}) });
-          const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
-          if (failed) setError(failed.reason instanceof Error ? failed.reason.message : 'No se pudo cargar todo');
+      const url = `/api/guilds/${guildId}/ops`;
+      if (fresh) invalidateClientCache(url);
+      cachedFetchJson<OpsResponse>(url, 60_000)
+        .then((data) => {
+          setWarnings(data.warnings || []);
+          setActions(data.actions || []);
+          setGiveaways(data.giveaways || []);
+          setPolls(data.polls || []);
+          setPeople(data.people || {});
         })
+        .catch((e: unknown) => setError(e instanceof Error ? e.message : 'No se pudo cargar todo'))
         .finally(() => setLoading(false));
     },
     [guildId]
@@ -215,7 +209,7 @@ export default function OpsPage() {
                         {mod.name !== 'Desconocido' ? ` · por ${mod.name}` : ''}
                       </div>
                     </div>
-                    <time className="shrink-0 text-[11px] text-zinc-500">{fmtDate(w.timestamp || w.created_at)}</time>
+                    <time className="shrink-0 text-[11px] text-zinc-500">{fmtDate(w.timestamp)}</time>
                   </li>
                 );
               })}
@@ -228,21 +222,21 @@ export default function OpsPage() {
           (actions.length ? (
             <RowList>
               {actions.slice(0, 40).map((a, i) => {
-                const user = personLabel(people, a.user_id || a.target_id);
+                const user = personLabel(people, a.user_id);
                 return (
                   <li key={String(a.id || i)} className="flex items-center gap-3 py-3">
                     <Avatar person={user} />
                     <div className="min-w-0 flex-1">
                       <div className="text-sm">
                         <span className="font-medium text-[var(--lp-accent)]">
-                          {actionLabel(a.type || a.action_type)}
+                          {actionLabel(a.type)}
                         </span>
                         <span className="mx-1.5 text-zinc-600">·</span>
                         <span className="text-white">{user.name}</span>
                       </div>
                       <div className="truncate text-xs text-zinc-400">{String(a.reason || 'Sin motivo')}</div>
                     </div>
-                    <time className="shrink-0 text-[11px] text-zinc-500">{fmtDate(a.timestamp || a.created_at)}</time>
+                    <time className="shrink-0 text-[11px] text-zinc-500">{fmtDate(a.timestamp)}</time>
                   </li>
                 );
               })}
@@ -255,12 +249,12 @@ export default function OpsPage() {
           (giveaways.length ? (
             <RowList>
               {giveaways.slice(0, 20).map((g, i) => (
-                <li key={String(g.id || i)} className="py-3">
+                <li key={String(g.message_id || i)} className="py-3">
                   <div className="text-sm font-medium text-white">
-                    {String(g.prize || g.title || `Giveaway ${i + 1}`)}
+                    {String(g.prize || `Giveaway ${i + 1}`)}
                   </div>
                   <div className="mt-0.5 text-xs text-zinc-400">
-                    {String(g.status || '—')} · {fmtDate(g.ends_at || g.created_at)}
+                    {g.ended ? 'Finalizado' : 'Activo'} · {fmtDate(g.end_time)}
                   </div>
                 </li>
               ))}
@@ -273,11 +267,11 @@ export default function OpsPage() {
           (polls.length ? (
             <RowList>
               {polls.slice(0, 20).map((p, i) => (
-                <li key={String(p.id || i)} className="py-3">
+                <li key={String(p.message_id || i)} className="py-3">
                   <div className="text-sm font-medium text-white">
-                    {String(p.question || p.title || `Encuesta ${i + 1}`)}
+                    {String(p.question || `Encuesta ${i + 1}`)}
                   </div>
-                  <div className="mt-0.5 text-xs text-zinc-400">{fmtDate(p.created_at || p.ends_at)}</div>
+                  <div className="mt-0.5 text-xs text-zinc-400">{fmtDate(p.created_at)}</div>
                 </li>
               ))}
             </RowList>
