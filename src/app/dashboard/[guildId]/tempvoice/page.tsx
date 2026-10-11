@@ -2,27 +2,33 @@
 
 import { useParams } from 'next/navigation';
 import { useChannels, useGuildSettings } from '@/hooks/useGuildSettings';
-import { Card, SaveBar } from '@/components/ui';
+import { Card, PageHeader, SaveBar } from '@/components/ui';
 import { SectionLoader } from '@/components/PageLoader';
 import { ChannelSelect } from '@/components/ChannelSelect';
 
 export default function TempVoicePage() {
   const { guildId } = useParams() as { guildId: string };
-  const { settings, set, loading, saving, dirty, message, clearMessage, save, reset, error } = useGuildSettings(guildId);
+  const { settings, set, loading, saving, dirty, message, clearMessage, save, reset, error } =
+    useGuildSettings(guildId);
   const channels = useChannels(guildId);
 
   if (loading) return <SectionLoader />;
   if (error) return <p className="text-red-300">{error}</p>;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-3xl font-semibold text-amber-50">Temp voice</h1>
-        <p className="mt-1 text-zinc-400">Canal trigger y categoría para salas temporales.</p>
-      </div>
-      <Card>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader
+        title="Temp voice"
+        description="Salas de voz temporales: al entrar al canal trigger se crea una sala en la categoría."
+      />
+
+      <Card
+        title="Canales"
+        description="Configura el join-to-create y dónde aparecen las salas nuevas."
+      >
         <ChannelSelect
-          label="Canal trigger (join-to-create)"
+          label="Canal trigger"
+          subtitle="Canal de voz al que entras para crear una sala temporal (join-to-create)."
           value={String(settings.temp_voice_trigger || '')}
           onChange={(v) => set('temp_voice_trigger', v || null)}
           channels={channels}
@@ -30,12 +36,17 @@ export default function TempVoicePage() {
         />
         <ChannelSelect
           label="Categoría"
+          subtitle="Categoría donde se crean las salas temporales al usar el trigger."
           value={String(settings.temp_voice_category || '')}
           onChange={(v) => set('temp_voice_category', v || null)}
           channels={channels}
           types={[4]}
         />
+        <p className="text-sm leading-relaxed text-zinc-300">
+          Flujo: un miembro entra al trigger → el bot crea una sala en la categoría → al vaciarse, se elimina.
+        </p>
       </Card>
+
       <SaveBar
         dirty={dirty}
         saving={saving}

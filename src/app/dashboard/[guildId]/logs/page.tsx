@@ -7,13 +7,31 @@ import { SectionLoader } from '@/components/PageLoader';
 import { ChannelSelect } from '@/components/ChannelSelect';
 import { LOG_TOGGLES } from '@/lib/guildConfig';
 
-const LABELS: Record<string, string> = {
-  logs_role_add: 'Rol añadido',
-  logs_role_remove: 'Rol quitado',
-  logs_message_delete: 'Mensaje borrado',
-  logs_message_edit: 'Mensaje editado',
-  logs_voice_join: 'Entrada a voz',
-  logs_voice_leave: 'Salida de voz',
+const LABELS: Record<string, { label: string; hint: string }> = {
+  logs_role_add: {
+    label: 'Rol añadido',
+    hint: 'Alguien recibe un rol.',
+  },
+  logs_role_remove: {
+    label: 'Rol quitado',
+    hint: 'A alguien le quitan un rol.',
+  },
+  logs_message_delete: {
+    label: 'Mensaje borrado',
+    hint: 'Autor, canal y texto si Discord lo deja ver.',
+  },
+  logs_message_edit: {
+    label: 'Mensaje editado',
+    hint: 'Contenido anterior y nuevo.',
+  },
+  logs_voice_join: {
+    label: 'Entrada a voz',
+    hint: 'Entra a un canal de voz.',
+  },
+  logs_voice_leave: {
+    label: 'Salida de voz',
+    hint: 'Sale de un canal de voz.',
+  },
 };
 
 export default function LogsPage() {
@@ -28,21 +46,26 @@ export default function LogsPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
         title="Logs"
-        description="Registro interno. No es el canal donde el bot anuncia bans o advertencias en público."
+        description="Canales solo para el staff. Aquí se guarda el historial; los anuncios públicos van en Moderación o Advertencias."
       />
 
-      <Card title="Canales">
+      <Card
+        title="Canales"
+        description="Dos destinos distintos: eventos del servidor y copia de sanciones."
+      >
         <ChannelSelect
-          label="Eventos del servidor"
-          subtitle="Roles, mensajes y entradas o salidas de voz."
+          label="Canal de eventos"
+          subtitle="Roles, mensajes editados/borrados y voz. Lo controlan los interruptores de abajo."
+          hint="Sin canal, esos eventos no se envían aunque estén activos."
           value={String(settings.logs_channel || '')}
           onChange={(v) => set('logs_channel', v || null)}
           channels={channels}
           types={[0, 5]}
         />
         <ChannelSelect
-          label="Historial de sanciones"
-          subtitle="Copia interna de warns, bans y kicks. El anuncio público se elige en Moderación o Advertencias."
+          label="Canal de sanciones"
+          subtitle="Copia interna de warns, bans, kicks y timeouts para el equipo."
+          hint="No es el anuncio público: ese se elige en Moderación / Advertencias."
           value={String(settings.modlogs_channel || '')}
           onChange={(v) => set('modlogs_channel', v || null)}
           channels={channels}
@@ -50,17 +73,24 @@ export default function LogsPage() {
         />
       </Card>
 
-      <Card title="Eventos">
+      <Card
+        title="Eventos del servidor"
+        description="Qué se registra en el canal de eventos. No afecta al canal de sanciones."
+      >
         <ToggleGrid>
-          {LOG_TOGGLES.map((key) => (
-            <Toggle
-              key={key}
-              compact
-              label={LABELS[key] || key}
-              checked={settings[key] !== false}
-              onChange={(v) => set(key, v)}
-            />
-          ))}
+          {LOG_TOGGLES.map((key) => {
+            const meta = LABELS[key] || { label: key, hint: '' };
+            return (
+              <Toggle
+                key={key}
+                compact
+                label={meta.label}
+                hint={meta.hint}
+                checked={settings[key] !== false}
+                onChange={(v) => set(key, v)}
+              />
+            );
+          })}
         </ToggleGrid>
       </Card>
 

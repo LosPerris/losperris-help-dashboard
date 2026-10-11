@@ -18,7 +18,7 @@ export function UserMenu({
           {avatarUrl ? (
             <FadeImg src={avatarUrl} alt="" className="h-7 w-7 rounded-full object-cover" />
           ) : (
-            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--lp-accent)] text-[11px] font-bold text-black">
+            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--lp-accent)] text-[11px] font-bold text-white">
               {(username || '?').slice(0, 1).toUpperCase()}
             </div>
           )}

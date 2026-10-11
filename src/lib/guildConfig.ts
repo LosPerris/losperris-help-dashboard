@@ -29,6 +29,11 @@ export const MESSAGE_STYLE_IMAGE_URLS = MESSAGE_STYLE_PREFIXES.map(
   (p) => `${p}_image_url`
 ) as unknown as readonly string[];
 
+/** Texto custom del footer. Vacío = default del bot. */
+export const MESSAGE_STYLE_FOOTERS = MESSAGE_STYLE_PREFIXES.map(
+  (p) => `${p}_footer`
+) as unknown as readonly string[];
+
 export const BOOLEAN_SETTINGS = [
   'warn_public',
   'warn_dm',
@@ -119,6 +124,7 @@ export const STRING_SETTINGS = [
   'tts_default_voice',
   ...COLOR_SETTINGS,
   ...MESSAGE_STYLE_IMAGE_URLS,
+  ...MESSAGE_STYLE_FOOTERS,
 ] as const;
 
 export const TTS_VOICES = [
@@ -264,6 +270,15 @@ export const EMBED_EDITOR_FIELDS = [
     label: 'Auto-ban (público)',
     vars: '{{user}} {{threshold}}',
     noTitle: true,
+  },
+  {
+    key: 'verification',
+    stylePrefix: 'verification',
+    titleKey: 'verification_title',
+    descKey: 'verification_desc',
+    colorKey: 'verification_color',
+    label: 'Verificación (panel)',
+    vars: '{{guild}} {{user}}',
   },
 ] as const;
 

@@ -1,22 +1,18 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useGuildSettings } from '@/hooks/useGuildSettings';
+import { useChannels, useGuildSettings, useRoles } from '@/hooks/useGuildSettings';
 import {
   Card,
   Field,
   SaveBar,
-  LimitedInput,
-  LimitedTextarea,
   PageHeader,
-  VariableChips,
-  ColorPicker,
-  ImageUrlInput,
-  MessageFormatRow,
+  MessageFormatTabs,
   LIMITS,
 } from '@/components/ui';
+import { EmbedForm, PlainMessageEditor } from '@/components/EmbedBuilder';
 import { SectionLoader } from '@/components/PageLoader';
 import { DiscordMessagePreview, moderationPreviewFields } from '@/components/DiscordPreview';
 import { SearchableDropdown } from '@/components/Dropdown';
@@ -40,6 +36,7 @@ const SUBTITLES: Record<string, string> = {
   unban: 'Mensaje público al desbanear.',
   auto_ban: 'DM automático al alcanzar el umbral de warns.',
   auto_ban_public: 'Mensaje en el canal al alcanzar el umbral de warns.',
+  verification: 'Panel del módulo Verificación: texto, color, thumbnail, footer editable e imagen.',
 };
 
 const GROUPS: { id: string; label: string; keys: EmbedKey[] }[] = [
@@ -52,6 +49,11 @@ const GROUPS: { id: string; label: string; keys: EmbedKey[] }[] = [
     id: 'dm',
     label: 'Privado (DM)',
     keys: ['ban_dm', 'kick_dm', 'timeout_dm', 'unwarn_dm', 'auto_ban'],
+  },
+  {
+    id: 'modules',
+    label: 'Módulos',
+    keys: ['verification'],
   },
 ];
 
@@ -112,6 +114,14 @@ function TypeIcon({ kind }: { kind: string }) {
       </svg>
     );
   }
+  if (kind === 'verification') {
+    return (
+      <svg {...common}>
+        <path d="M12 3 4 6v6c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6l-8-3z" />
+        <path d="M9 12l2 2 4-4" />
+      </svg>
+    );
+  }
   return (
     <svg {...common}>
       <path d="M12 3l1.6 4.6L18.5 9 13.6 10.4 12 15l-1.6-4.6L5.5 9l4.9-1.4L12 3z" />
@@ -162,8 +172,9 @@ function MessageTypeSelect({
 export default function EmbedsPage() {
   const { guildId } = useParams() as { guildId: string };
   const { settings, set, loading, saving, dirty, message, clearMessage, save, reset, error } = useGuildSettings(guildId);
+  const channels = useChannels(guildId);
+  const roles = useRoles(guildId);
   const [active, setActive] = useState<EmbedKey>(EMBED_EDITOR_FIELDS[0].key);
-  const previewRef = useRef<HTMLDivElement>(null);
 
   const autoBanEnabled = Boolean(settings.warn_auto_ban);
 
@@ -178,28 +189,6 @@ export default function EmbedsPage() {
     }
   }, [availableFields, active]);
 
-  const stylePrefixForScroll = (availableFields.find((f) => f.key === active) || availableFields[0])?.stylePrefix;
-  const formatSig = stylePrefixForScroll
-    ? [
-        settings[`${stylePrefixForScroll}_as_embed`],
-        settings[`${stylePrefixForScroll}_thumbnail`],
-        settings[`${stylePrefixForScroll}_footer_text`],
-        settings[`${stylePrefixForScroll}_footer_icon`],
-        settings[`${stylePrefixForScroll}_image`],
-        settings[`${stylePrefixForScroll}_image_url`],
-      ].join('|')
-    : '';
-  const skipScroll = useRef(true);
-  useEffect(() => {
-    if (skipScroll.current) {
-      skipScroll.current = false;
-      return;
-    }
-    const scroller = previewRef.current?.closest('main');
-    if (!scroller) return;
-    scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' });
-  }, [formatSig]);
-
   if (loading) return <SectionLoader />;
   if (error) return <p className="text-red-300">{error}</p>;
 
@@ -210,12 +199,14 @@ export default function EmbedsPage() {
   const thumbnailKey = `${stylePrefix}_thumbnail`;
   const footerTextKey = `${stylePrefix}_footer_text`;
   const footerIconKey = `${stylePrefix}_footer_icon`;
+  const footerContentKey = `${stylePrefix}_footer`;
   const imageKey = `${stylePrefix}_image`;
   const imageUrlKey = `${stylePrefix}_image_url`;
   const asEmbed = settings[asEmbedKey] !== false;
   const showThumb = settings[thumbnailKey] !== false;
   const showFooterText = settings[footerTextKey] !== false;
   const showFooterIcon = settings[footerIconKey] !== false;
+  const footerContent = String(settings[footerContentKey] || '');
   const showImage = settings[imageKey] === true;
   const imageUrl = String(settings[imageUrlKey] || '');
   const title = field.titleKey ? String(settings[field.titleKey] || '') : '';
@@ -227,8 +218,10 @@ export default function EmbedsPage() {
   const previewTitle = noTitle ? '' : title || `(default) ${field.label}`;
   const previewDesc = desc || 'Texto por defecto del bot / i18n';
   const isDm = field.key.includes('_dm') || field.key === 'auto_ban';
+  const isVerification = field.key === 'verification';
   const kind = previewKind(field.key);
-  const fields = isDm || field.key === 'auto_ban_public' ? undefined : moderationPreviewFields(kind);
+  const fields =
+    isDm || field.key === 'auto_ban_public' || isVerification ? undefined : moderationPreviewFields(kind);
   const keys = availableFields.flatMap((f) =>
     [
       f.titleKey,
@@ -238,113 +231,124 @@ export default function EmbedsPage() {
       `${f.stylePrefix}_thumbnail`,
       `${f.stylePrefix}_footer_text`,
       `${f.stylePrefix}_footer_icon`,
+      `${f.stylePrefix}_footer`,
       `${f.stylePrefix}_image`,
       `${f.stylePrefix}_image_url`,
     ].filter(Boolean)
   );
 
-  function insertVar(token: string) {
-    const next = `${desc}${desc && !desc.endsWith(' ') ? ' ' : ''}${token}`.slice(0, LIMITS.description);
-    set(field.descKey, next);
-  }
+  const defaultFooterPreview = isVerification
+    ? 'Requiere Cloudflare'
+    : asEmbed && !isDm && !noTitle
+      ? 'Moderador: Moderador#0001'
+      : undefined;
+  const previewFooter = footerContent.trim() || defaultFooterPreview;
 
   return (
-    <div className="lp-embed-page mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
         title="Embeds y textos"
-        description="Título, descripción, color y formato. El comportamiento (público/DM/auto-ban) se configura en Moderación y Advertencias."
+        description="Textos y formato de avisos de moderación y del panel de verificación. Canales y comportamiento se configuran en cada módulo."
       />
 
-      <p className="text-sm text-zinc-200">
+      <p className="text-sm text-zinc-300">
         Anuncios y reglas en{' '}
         <Link href={`/dashboard/${guildId}/templates`} prefetch={false} className="lp-link">
           Plantillas
         </Link>
+        . Canal y roles de verificación en{' '}
+        <Link href={`/dashboard/${guildId}/verification`} prefetch={false} className="lp-link">
+          Verificación
+        </Link>
         .
       </p>
 
-      <Card title={field.label} description={SUBTITLES[field.key] || 'Personaliza este mensaje.'}>
-        <MessageTypeSelect value={field.key} onChange={setActive} fields={availableFields} />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(420px,520px)]">
+        <Card title={field.label} description={SUBTITLES[field.key] || 'Personaliza este mensaje.'}>
+          <div className="space-y-5">
+            <MessageTypeSelect value={field.key} onChange={setActive} fields={availableFields} />
 
-        {!noTitle && (
-          <Field
-            label="Título"
-            subtitle="Aparece arriba del mensaje. Vacío = título por defecto del bot."
-          >
-            <LimitedInput
-              value={title}
-              onChange={(v) => set(field.titleKey, v)}
-              placeholder="Dejar vacío para default"
-            />
-          </Field>
-        )}
+            <Field
+              label="Estilo del mensaje"
+              subtitle="Texto plano o embed. El resultado se ve a la derecha."
+            >
+              <MessageFormatTabs asEmbed={asEmbed} onAsEmbed={(v) => set(asEmbedKey, v)} />
+            </Field>
+          </div>
 
-        <Field
-          label={noTitle ? 'Mensaje' : 'Descripción'}
-          subtitle={
-            noTitle
-              ? 'Solo descripción (sin título). Admite markdown y variables.'
-              : 'Cuerpo del mensaje. Puedes usar markdown básico (**negrita**, `código`) y variables.'
-          }
-        >
-          <LimitedTextarea
-            value={desc}
-            onChange={(v) => set(field.descKey, v)}
-            placeholder="Dejar vacío para default"
-          />
-        </Field>
-
-        <VariableChips vars={field.vars} onInsert={insertVar} />
-
-        <Field label="Formato" subtitle="Embed o texto, color y qué partes se muestran.">
-          <div className="space-y-2">
-            <MessageFormatRow
-              asEmbed={asEmbed}
-              onAsEmbed={(v) => set(asEmbedKey, v)}
-              thumbnail={showThumb}
-              onThumbnail={(v) => set(thumbnailKey, v)}
-              footerText={showFooterText}
-              onFooterText={(v) => set(footerTextKey, v)}
-              footerIcon={showFooterIcon}
-              onFooterIcon={(v) => set(footerIconKey, v)}
-              image={showImage}
-              onImage={(v) => set(imageKey, v)}
-            />
-            {asEmbed && (
-              <div className={`grid gap-2 ${showImage ? 'sm:grid-cols-2' : ''}`}>
-                <ColorPicker
-                  value={color}
-                  fallback={EMBED_COLOR_DEFAULTS[field.colorKey]}
-                  onChange={(v) => set(field.colorKey, normalizeHex(v, EMBED_COLOR_DEFAULTS[field.colorKey]))}
+          {!asEmbed ? (
+            <div className="mt-2 border-t border-white/[0.06] pt-6">
+              <Field label="Mensaje" subtitle="Usa los iconos para emoji, canales, roles y variables.">
+                <PlainMessageEditor
+                  value={desc}
+                  onChange={(v) => set(field.descKey, v)}
+                  vars={field.vars}
+                  channels={channels}
+                  roles={roles}
+                  placeholder="Dejar vacío para default"
                 />
-                {showImage && (
-                  <ImageUrlInput
-                    value={imageUrl}
-                    onChange={(v) => set(imageUrlKey, v.trim() ? v.trim() : null)}
-                  />
-                )}
-              </div>
-            )}
-          </div>
-        </Field>
+                <p className="mt-1 text-right text-[11px] text-zinc-500">
+                  {desc.length}/{LIMITS.description}
+                </p>
+              </Field>
+            </div>
+          ) : (
+            <EmbedForm
+              color={color}
+              colorFallback={EMBED_COLOR_DEFAULTS[field.colorKey]}
+              onColor={(v) => set(field.colorKey, normalizeHex(v, EMBED_COLOR_DEFAULTS[field.colorKey]))}
+              title={title}
+              onTitle={(v) => field.titleKey && set(field.titleKey, v)}
+              hideTitle={noTitle}
+              description={desc}
+              onDescription={(v) => set(field.descKey, v)}
+              vars={field.vars}
+              channels={channels}
+              roles={roles}
+              showThumbnail={showThumb}
+              onThumbnail={(v) => set(thumbnailKey, v)}
+              showFooterText={showFooterText}
+              onFooterText={(v) => set(footerTextKey, v)}
+              footerTextValue={footerContent}
+              onFooterTextValue={(v) => set(footerContentKey, v)}
+              showFooterIcon={showFooterIcon}
+              onFooterIcon={(v) => set(footerIconKey, v)}
+              showImage={showImage}
+              onShowImage={(v) => set(imageKey, v)}
+              imageUrl={imageUrl}
+              onImageUrl={(v) => set(imageUrlKey, v)}
+              parts={{ thumbnail: true, footer: true, image: true }}
+              appearanceHint="Color de la barra lateral del embed."
+            />
+          )}
+        </Card>
 
-        <Field label="Vista previa" subtitle="Así se verá aproximadamente en Discord.">
-          <div ref={previewRef} className="scroll-mb-24">
-          <DiscordMessagePreview
-            title={previewTitle}
-            description={previewDesc}
-            color={color}
-            fields={fields}
-            asEmbed={asEmbed}
-            showThumbnail={asEmbed && showThumb}
-            footer={!asEmbed || isDm || noTitle ? undefined : 'Moderador: Moderador#0001'}
-            showFooterText={showFooterText}
-            showFooterIcon={showFooterIcon}
-            imageUrl={asEmbed && showImage ? safeImageUrl(imageUrl) : undefined}
-          />
+        <aside className="order-first lg:order-none lg:sticky lg:top-4 lg:self-start">
+          <div className="rounded-2xl border border-white/[0.07] bg-lp-sunken p-4">
+            <div className="mb-3 flex items-baseline justify-between gap-2">
+              <div className="text-[12px] font-semibold tracking-[0.06em] text-zinc-200 uppercase">
+                Vista previa
+              </div>
+              <span className="text-[11px] text-zinc-400">En vivo</span>
+            </div>
+            <div className="max-h-[min(70vh,640px)] overflow-y-auto overscroll-contain pr-0.5">
+            <DiscordMessagePreview
+              title={asEmbed ? previewTitle : ''}
+              description={previewDesc}
+              color={color}
+              fields={asEmbed ? fields : undefined}
+              asEmbed={asEmbed}
+              showThumbnail={asEmbed && showThumb}
+              footer={previewFooter}
+              showFooterText={asEmbed && showFooterText}
+              showFooterIcon={asEmbed && showFooterIcon}
+              imageUrl={asEmbed && showImage ? safeImageUrl(imageUrl) : undefined}
+              buttonLabel={isVerification ? 'Verificarse' : undefined}
+            />
+            </div>
           </div>
-        </Field>
-      </Card>
+        </aside>
+      </div>
 
       <SaveBar dirty={dirty} saving={saving} message={message} onClearMessage={clearMessage} onSave={() => save([...keys])} onReset={reset} />
     </div>

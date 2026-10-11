@@ -34,15 +34,19 @@ export default function WarnPage() {
   if (error) return <p className="text-red-300">{error}</p>;
 
   const autoBan = Boolean(settings.warn_auto_ban);
+  const embedsHref = `/dashboard/${guildId}/embeds`;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
         title="Advertencias"
-        description="Canal, aviso público, mensaje privado y ban automático al llegar al límite."
+        description="Canal, avisos públicos/privados y ban automático al llegar al límite."
       />
 
-      <Card title="Canal" description="Aquí se publican las advertencias y cuando se quita una.">
+      <Card
+        title="Canal"
+        description="Donde se publican las advertencias y cuando se quita una (si el anuncio está activo)."
+      >
         <ChannelSelect
           label="Canal de advertencias"
           value={String(settings.warn_channel || '')}
@@ -50,17 +54,12 @@ export default function WarnPage() {
           channels={channels}
           types={[0, 5]}
         />
-        <Field label="Número de advertencias" subtitle="Al llegar a este número se banea, si el ban automático está activo.">
-          <NumberInput
-            min={1}
-            max={50}
-            value={Number(settings.warn_auto_ban_threshold ?? 3)}
-            onChange={(n) => set('warn_auto_ban_threshold', n)}
-          />
-        </Field>
       </Card>
 
-      <Card title="Avisos">
+      <Card
+        title="Avisos"
+        description="Qué se anuncia en el canal y qué se manda por DM al advertir o quitar."
+      >
         <ToggleGrid>
           <Toggle
             compact
@@ -90,23 +89,47 @@ export default function WarnPage() {
             checked={Boolean(settings.unwarn_dm)}
             onChange={(v) => set('unwarn_dm', v)}
           />
-          <Toggle
-            compact
-            label="Ban automático"
-            hint="Banea al llegar al límite."
-            checked={autoBan}
-            onChange={(v) => set('warn_auto_ban', v)}
-          />
         </ToggleGrid>
+        <p className="rounded-xl border border-white/[0.06] bg-black/25 px-3.5 py-3 text-sm text-zinc-300">
+          Los textos de estos avisos se editan en{' '}
+          <Link href={embedsHref} prefetch={false} className="lp-link">
+            Personalización
+          </Link>
+          .
+        </p>
       </Card>
 
-      <p className="text-sm text-zinc-200">
-        Textos del aviso y del ban automático en{' '}
-        <Link href={`/dashboard/${guildId}/embeds`} prefetch={false} className="lp-link">
-          Personalización
-        </Link>
-        .
-      </p>
+      <Card
+        title="Ban automático"
+        description="Si está activo, al llegar al número de advertencias el bot banea al usuario."
+      >
+        <Toggle
+          label="Ban automático"
+          hint="Banea al alcanzar el límite configurado abajo."
+          checked={autoBan}
+          onChange={(v) => set('warn_auto_ban', v)}
+        />
+        {autoBan && (
+          <Field
+            label="Número de advertencias"
+            subtitle="Al llegar a este número se aplica el ban automático."
+          >
+            <NumberInput
+              min={1}
+              max={50}
+              value={Number(settings.warn_auto_ban_threshold ?? 3)}
+              onChange={(n) => set('warn_auto_ban_threshold', n)}
+            />
+          </Field>
+        )}
+        <p className="rounded-xl border border-white/[0.06] bg-black/25 px-3.5 py-3 text-sm text-zinc-300">
+          El mensaje del ban automático (DM y público) se configura en{' '}
+          <Link href={embedsHref} prefetch={false} className="lp-link">
+            Personalización
+          </Link>
+          .
+        </p>
+      </Card>
 
       <SaveBar dirty={dirty} saving={saving} message={message} onClearMessage={clearMessage} onSave={() => save(KEYS)} onReset={reset} />
     </div>

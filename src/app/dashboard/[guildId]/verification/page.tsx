@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useChannels, useGuildSettings, useRoles } from '@/hooks/useGuildSettings';
 import {
@@ -7,29 +8,19 @@ import {
   Field,
   SaveBar,
   inputClass,
-  LimitedInput,
-  LimitedTextarea,
   OptionCard,
   OptionGrid,
-  ColorPicker,
-  MessageFormatRow,
+  PageHeader,
 } from '@/components/ui';
 import { SectionLoader } from '@/components/PageLoader';
 import { ChannelSelect, RoleSelect } from '@/components/ChannelSelect';
-import { DiscordMessagePreview } from '@/components/DiscordPreview';
-import { EMBED_COLOR_DEFAULTS, normalizeHex } from '@/lib/guildConfig';
 
 const KEYS = [
   'verification_channel',
   'verification_role',
   'verification_remove_role',
   'verification_provider',
-  'verification_title',
-  'verification_desc',
   'verification_message_id',
-  'verification_color',
-  'verification_as_embed',
-  'verification_thumbnail',
 ];
 
 export default function VerificationPage() {
@@ -41,23 +32,22 @@ export default function VerificationPage() {
   if (loading) return <SectionLoader />;
   if (error) return <p className="text-red-300">{error}</p>;
 
-  const title = String(settings.verification_title || 'Verificación');
-  const desc = String(settings.verification_desc || 'Pulsa el botón para verificarte.');
-  const color = normalizeHex(String(settings.verification_color || ''), EMBED_COLOR_DEFAULTS.verification_color);
-  const asEmbed = settings.verification_as_embed !== false;
-  const showThumb = settings.verification_thumbnail !== false;
+  const embedsHref = `/dashboard/${guildId}/embeds`;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-3xl font-semibold text-amber-50">Verificación</h1>
-        <p className="mt-1 text-zinc-400">
-          Config persistida en settings. Tras guardar, vuelve a publicar el panel con /verification setup para sincronizar el mensaje, o actualiza el message id.
-        </p>
-      </div>
-      <Card title="Config">
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader
+        title="Verificación"
+        description="Cómo funciona el panel: canal, roles y captcha. El aspecto del mensaje se edita en Personalización."
+      />
+
+      <Card
+        title="Panel"
+        description="Dónde se publica y qué roles cambian al completar el captcha."
+      >
         <ChannelSelect
           label="Canal"
+          subtitle="Canal de texto donde queda el mensaje con el botón Verificarse."
           value={String(settings.verification_channel || '')}
           onChange={(v) => set('verification_channel', v || null)}
           channels={channels}
@@ -65,82 +55,65 @@ export default function VerificationPage() {
         />
         <RoleSelect
           label="Rol a dar"
+          subtitle="Rol que recibe el miembro al verificarse."
           value={String(settings.verification_role || '')}
           onChange={(v) => set('verification_role', v || null)}
           roles={roles}
         />
         <RoleSelect
           label="Rol a quitar"
+          subtitle="Opcional. Por ejemplo un rol de “sin verificar” que se elimina al pasar."
           value={String(settings.verification_remove_role || '')}
           onChange={(v) => set('verification_remove_role', v || null)}
           roles={roles}
         />
-        <Field label="Proveedor captcha" subtitle="Servicio usado para el panel de verificación.">
-          <OptionGrid cols={2}>
-            <OptionCard
-              selected={String(settings.verification_provider || 'cloudflare') === 'cloudflare'}
-              onSelect={() => set('verification_provider', 'cloudflare')}
-              label="Cloudflare"
-              hint="Turnstile / Cookie API"
-            />
-            <OptionCard
-              selected={String(settings.verification_provider || 'cloudflare') === 'google'}
-              onSelect={() => set('verification_provider', 'google')}
-              label="Google"
-              hint="reCAPTCHA vía Cookie API"
-            />
-          </OptionGrid>
-        </Field>
-        <Field label="Message ID del panel" hint="Opcional — id del mensaje publicado">
+      </Card>
+
+      <Card
+        title="Captcha"
+        description="Proveedor que se abre cuando alguien pulsa Verificarse."
+      >
+        <OptionGrid cols={2}>
+          <OptionCard
+            selected={String(settings.verification_provider || 'cloudflare') === 'cloudflare'}
+            onSelect={() => set('verification_provider', 'cloudflare')}
+            label="Cloudflare"
+            hint="Turnstile (recomendado)"
+          />
+          <OptionCard
+            selected={String(settings.verification_provider || 'cloudflare') === 'google'}
+            onSelect={() => set('verification_provider', 'google')}
+            label="Google"
+            hint="reCAPTCHA"
+          />
+        </OptionGrid>
+      </Card>
+
+      <Card
+        title="Mensaje del panel"
+        description="Título, descripción, color y si va como embed o texto."
+      >
+        <p className="text-sm leading-relaxed text-zinc-300">
+          Edítalo en{' '}
+          <Link href={embedsHref} prefetch={false} className="lp-link">
+            Personalización
+          </Link>
+          , eligiendo el tipo <span className="text-zinc-100">Verificación (panel)</span>. Después vuelve a
+          publicar con <code className="text-zinc-200">/verification setup</code> para actualizar el mensaje en Discord.
+        </p>
+        <Field
+          label="ID del mensaje"
+          subtitle="Lo rellena el bot al hacer setup. Solo cámbialo si sabes lo que haces."
+        >
           <input
             className={inputClass}
             value={String(settings.verification_message_id || '')}
             onChange={(e) => set('verification_message_id', e.target.value || null)}
+            placeholder="Automático tras /verification setup"
           />
         </Field>
       </Card>
-      <Card title="Textos del panel">
-        <Field label="Título">
-          <LimitedInput
-            value={String(settings.verification_title || '')}
-            onChange={(v) => set('verification_title', v)}
-          />
-        </Field>
-        <Field label="Descripción">
-          <LimitedTextarea
-            value={String(settings.verification_desc || '')}
-            onChange={(v) => set('verification_desc', v)}
-          />
-        </Field>
-        {asEmbed && (
-          <Field label="Color del embed" subtitle="Barra lateral del panel de verificación.">
-            <ColorPicker
-              value={color}
-              fallback={EMBED_COLOR_DEFAULTS.verification_color}
-              onChange={(v) => set('verification_color', normalizeHex(v, EMBED_COLOR_DEFAULTS.verification_color))}
-            />
-          </Field>
-        )}
-        <div>
-          <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
-            <div className="text-sm font-semibold text-white">Vista previa</div>
-            <MessageFormatRow
-              asEmbed={asEmbed}
-              onAsEmbed={(v) => set('verification_as_embed', v)}
-              thumbnail={showThumb}
-              onThumbnail={(v) => set('verification_thumbnail', v)}
-            />
-          </div>
-          <DiscordMessagePreview
-            title={title}
-            description={desc}
-            color={color}
-            asEmbed={asEmbed}
-            showThumbnail={asEmbed && showThumb}
-            buttonLabel="Verificarse"
-          />
-        </div>
-      </Card>
+
       <SaveBar dirty={dirty} saving={saving} message={message} onClearMessage={clearMessage} onSave={() => save(KEYS)} onReset={reset} />
     </div>
   );

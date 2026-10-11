@@ -136,7 +136,7 @@ export default function InvitesPage() {
           type="button"
           disabled={creating || !channelId}
           onClick={createInvite}
-          className="lp-btn-primary w-full sm:w-auto disabled:opacity-50"
+          className="lp-btn-primary w-full sm:w-auto"
         >
           {creating ? 'Creando…' : 'Crear invitación'}
         </button>

@@ -6,6 +6,11 @@
   --lp-bg-card: #060607;
   --lp-bg-soft: #0a0a0a;
   --lp-bg-sidebar: #060607;
+  /* Superficies dentro de cards: chips/inputs, popovers/modales, pie de modal */
+  --lp-surface: #0a0a0b;
+  --lp-raised: #121214;
+  --lp-raised-hover: #161618;
+  --lp-sunken: #0e0e10;
   --lp-border: rgba(255, 255, 255, 0.05);
   --lp-text: #f4f4f5;
   --lp-muted: #c6c6ce;
@@ -27,6 +32,10 @@
   --color-lp-card: var(--lp-bg-card);
   --color-lp-soft: var(--lp-bg-soft);
   --color-lp-elevated: var(--lp-bg-elevated);
+  --color-lp-surface: var(--lp-surface);
+  --color-lp-raised: var(--lp-raised);
+  --color-lp-raised-hover: var(--lp-raised-hover);
+  --color-lp-sunken: var(--lp-sunken);
   --color-lp-border: var(--lp-border);
   --color-lp-muted: var(--lp-muted);
   --color-lp-accent: var(--lp-accent);
@@ -44,12 +53,6 @@
 
 .lp-link:hover {
   color: var(--lp-accent-hover);
-}
-
-.lp-embed-page h1,
-.lp-embed-page h2,
-.lp-embed-page .lp-field-label {
-  color: var(--lp-accent);
 }
 
 body {
@@ -206,7 +209,7 @@ html {
   padding: 0.55rem 1rem;
   font-size: 0.875rem;
   font-weight: 600;
-  color: #0a0a0a;
+  color: #fff;
   transition: background 0.15s;
 }
 
@@ -232,6 +235,43 @@ html {
 .lp-btn-ghost:hover {
   border-color: rgba(255, 255, 255, 0.16);
   background: #242428;
+}
+
+.lp-btn-primary:disabled,
+.lp-btn-ghost:disabled,
+.lp-btn-text:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Acciones discretas en la cabecera de un Card */
+.lp-btn-sm {
+  padding: 0.375rem 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.lp-btn-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: var(--lp-radius);
+  padding: 0.375rem 0.625rem;
+  font-size: 0.8125rem;
+  color: #a1a1aa;
+  transition: background 0.15s, color 0.15s;
+}
+
+.lp-btn-text:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #e4e4e7;
+}
+
+.lp-btn-danger {
+  color: #fca5a5;
+}
+
+.lp-btn-danger:hover {
+  border-color: rgba(239, 68, 68, 0.4);
 }
 
 @keyframes lp-loader-slide {

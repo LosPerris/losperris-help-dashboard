@@ -15,6 +15,7 @@ import {
   LIMITS,
 } from '@/components/ui';
 import { SectionLoader } from '@/components/PageLoader';
+import { ConfirmDialog } from '@/components/Modal';
 import { DiscordMessagePreview } from '@/components/DiscordPreview';
 import { SearchableDropdown } from '@/components/Dropdown';
 import { normalizeHex } from '@/lib/guildConfig';
@@ -61,6 +62,7 @@ export default function TemplatesPage() {
   const [message, setMessage] = useState<string | null>(null);
   const clearMessage = useCallback(() => setMessage(null), []);
   const [error, setError] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -156,8 +158,8 @@ export default function TemplatesPage() {
   }
 
   function remove() {
+    setConfirmRemove(false);
     if (!selected || !current) return;
-    if (!confirm(`¿Eliminar «${current.name}»?`)) return;
     const next = templates.filter((t) => t.id !== selected);
     setTemplates(next);
     setSelected(next[0]?.id || null);
@@ -239,7 +241,7 @@ export default function TemplatesPage() {
           </button>
           <button
             type="button"
-            onClick={remove}
+            onClick={() => setConfirmRemove(true)}
             disabled={!current}
             className="rounded-xl border border-red-500/30 px-3 py-2 text-sm text-red-300 disabled:opacity-40"
           >
@@ -317,7 +319,7 @@ export default function TemplatesPage() {
               </button>
             </div>
             {fields.map((f, i) => (
-              <div key={i} className="space-y-2 rounded-xl border border-white/10 bg-[#0a0a0b] p-3">
+              <div key={i} className="space-y-2 rounded-xl border border-white/10 bg-lp-surface p-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] text-zinc-500">#{i + 1}</span>
                   <button
@@ -381,6 +383,16 @@ export default function TemplatesPage() {
         onClearMessage={clearMessage}
         onSave={() => persist(templates)}
         onReset={reset}
+      />
+
+      <ConfirmDialog
+        open={confirmRemove && Boolean(current)}
+        title={`¿Eliminar «${current?.name || ''}»?`}
+        description="Se quita de la lista; no se borra hasta que guardes."
+        confirmLabel="Eliminar"
+        danger
+        onConfirm={remove}
+        onClose={() => setConfirmRemove(false)}
       />
     </div>
   );

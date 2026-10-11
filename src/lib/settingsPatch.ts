@@ -28,6 +28,7 @@ function textLimit(key: string) {
   if (key.endsWith('_title')) return 256;
   if (key.endsWith('_desc') || key === 'auto_ban_public') return 4096;
   if (key.endsWith('_image_url')) return 500;
+  if (/_footer$/.test(key)) return 2048;
   return 200;
 }
 

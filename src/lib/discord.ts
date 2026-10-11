@@ -33,21 +33,70 @@ export type DiscordRole = {
 
 type CacheEntry<T> = { value: T; expires: number };
 
-const userGuildsCache = new Map<string, CacheEntry<DiscordGuild[]>>();
-let botGuildsCache: CacheEntry<{ id: string }[]> | null = null;
-const botInGuildCache = new Map<string, CacheEntry<boolean>>();
-const channelsCache = new Map<string, CacheEntry<DiscordChannel[]>>();
-const rolesCache = new Map<string, CacheEntry<DiscordRole[]>>();
-
 const USER_GUILDS_TTL = 3 * 60_000;
 const BOT_GUILDS_TTL = 10 * 60_000;
 const BOT_IN_GUILD_TTL = 10 * 60_000;
 const CHANNELS_TTL = 5 * 60_000;
+const MAX_CACHE_ENTRIES = 500;
 
 function getCached<T>(entry: CacheEntry<T> | null | undefined): T | null {
   if (!entry) return null;
   if (Date.now() > entry.expires) return null;
   return entry.value;
+}
+
+/**
+ * TTL cache that shares one in-flight request per key, so parallel API routes
+ * on the same page load don't each hit Discord (and its rate limit).
+ */
+function createCache<T>(ttlMs: number) {
+  const entries = new Map<string, CacheEntry<T>>();
+  const inflight = new Map<string, Promise<T>>();
+
+  function prune() {
+    if (entries.size <= MAX_CACHE_ENTRIES) return;
+    const now = Date.now();
+    for (const [k, e] of entries) if (e.expires < now) entries.delete(k);
+    while (entries.size > MAX_CACHE_ENTRIES) {
+      const oldest = entries.keys().next().value;
+      if (oldest === undefined) break;
+      entries.delete(oldest);
+    }
+  }
+
+  function set(key: string, value: T) {
+    entries.set(key, { value, expires: Date.now() + ttlMs });
+    prune();
+  }
+
+  async function get(key: string, load: () => Promise<T>): Promise<T> {
+    const cached = getCached(entries.get(key));
+    if (cached !== null) return cached;
+    const pending = inflight.get(key);
+    if (pending) return pending;
+    const p = load()
+      .then((value) => {
+        set(key, value);
+        return value;
+      })
+      .finally(() => inflight.delete(key));
+    inflight.set(key, p);
+    return p;
+  }
+
+  return { get, set };
+}
+
+const userGuildsCache = createCache<DiscordGuild[]>(USER_GUILDS_TTL);
+const botGuildsCache = createCache<{ id: string }[]>(BOT_GUILDS_TTL);
+const botInGuildCache = createCache<boolean>(BOT_IN_GUILD_TTL);
+const channelsCache = createCache<DiscordChannel[]>(CHANNELS_TTL);
+const rolesCache = createCache<DiscordRole[]>(CHANNELS_TTL);
+
+function botToken(): string {
+  const token = process.env.DISCORD_BOT_TOKEN;
+  if (!token) throw new DiscordApiError(500);
+  return token;
 }
 
 async function sleep(ms: number) {
@@ -132,62 +181,96 @@ export async function refreshDiscordToken(refreshToken: string): Promise<{
 }
 
 export async function fetchUserGuilds(accessToken: string): Promise<DiscordGuild[]> {
-  const cached = getCached(userGuildsCache.get(accessToken));
-  if (cached) return cached;
-  const guilds = (await discordFetch('/users/@me/guilds', accessToken)) as DiscordGuild[];
-  userGuildsCache.set(accessToken, { value: guilds, expires: Date.now() + USER_GUILDS_TTL });
-  return guilds;
+  return userGuildsCache.get(
+    accessToken,
+    async () => (await discordFetch('/users/@me/guilds', accessToken)) as DiscordGuild[]
+  );
 }
 
 export async function fetchBotGuilds(): Promise<{ id: string }[]> {
-  const cached = getCached(botGuildsCache);
-  if (cached) return cached;
-  const token = process.env.DISCORD_BOT_TOKEN;
-  if (!token) throw new DiscordApiError(500);
-  const guilds = (await discordFetch('/users/@me/guilds', token, true)) as { id: string }[];
-  botGuildsCache = { value: guilds, expires: Date.now() + BOT_GUILDS_TTL };
-  return guilds;
+  return botGuildsCache.get(
+    'bot',
+    async () => (await discordFetch('/users/@me/guilds', botToken(), true)) as { id: string }[]
+  );
 }
 
 /** Cheaper than listing all bot guilds: probe one guild. */
 export async function isBotInGuild(guildId: string): Promise<boolean> {
-  const cached = getCached(botInGuildCache.get(guildId));
-  if (cached !== null) return cached;
-
-  const token = process.env.DISCORD_BOT_TOKEN;
-  if (!token) throw new DiscordApiError(500);
-
-  try {
-    await discordFetch(`/guilds/${guildId}?with_counts=false`, token, true);
-    botInGuildCache.set(guildId, { value: true, expires: Date.now() + BOT_IN_GUILD_TTL });
-    return true;
-  } catch (e: unknown) {
-    if (e instanceof DiscordApiError && (e.status === 404 || e.status === 403)) {
-      botInGuildCache.set(guildId, { value: false, expires: Date.now() + BOT_IN_GUILD_TTL });
-      return false;
+  return botInGuildCache.get(guildId, async () => {
+    try {
+      await discordFetch(`/guilds/${guildId}?with_counts=false`, botToken(), true);
+      return true;
+    } catch (e: unknown) {
+      if (e instanceof DiscordApiError && (e.status === 404 || e.status === 403)) return false;
+      throw e;
     }
-    throw e;
-  }
+  });
 }
 
 export async function fetchGuildChannels(guildId: string): Promise<DiscordChannel[]> {
-  const cached = getCached(channelsCache.get(guildId));
-  if (cached) return cached;
-  const token = process.env.DISCORD_BOT_TOKEN;
-  if (!token) throw new DiscordApiError(500);
-  const channels = (await discordFetch(`/guilds/${guildId}/channels`, token, true)) as DiscordChannel[];
-  channelsCache.set(guildId, { value: channels, expires: Date.now() + CHANNELS_TTL });
-  return channels;
+  return channelsCache.get(
+    guildId,
+    async () => (await discordFetch(`/guilds/${guildId}/channels`, botToken(), true)) as DiscordChannel[]
+  );
+}
+
+export type DiscordMessageLite = {
+  id: string;
+  channel_id: string;
+  content?: string;
+  components?: { components?: { custom_id?: string; type?: number }[] }[];
+};
+
+/** Lee un mensaje concreto (p. ej. para vincular un panel de tickets). */
+export async function fetchChannelMessage(
+  channelId: string,
+  messageId: string
+): Promise<DiscordMessageLite> {
+  const token = botToken();
+  return (await discordFetch(
+    `/channels/${channelId}/messages/${messageId}`,
+    token,
+    true
+  )) as DiscordMessageLite;
+}
+
+export async function fetchGuildInfo(
+  guildId: string
+): Promise<{ id: string; name: string; icon: string | null }> {
+  const token = botToken();
+  const g = (await discordFetch(`/guilds/${guildId}?with_counts=false`, token, true)) as {
+    id: string;
+    name: string;
+    icon: string | null;
+  };
+  return { id: g.id, name: g.name, icon: g.icon };
+}
+
+/** Envía un mensaje con el bot (embeds / components). */
+export async function sendChannelMessage(
+  channelId: string,
+  body: Record<string, unknown>
+): Promise<DiscordMessageLite> {
+  const token = botToken();
+  return (await discordFetch(`/channels/${channelId}/messages`, token, true, 2, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })) as DiscordMessageLite;
+}
+
+export async function deleteChannelMessage(channelId: string, messageId: string): Promise<void> {
+  const token = botToken();
+  await discordFetch(`/channels/${channelId}/messages/${messageId}`, token, true, 2, {
+    method: 'DELETE',
+  });
 }
 
 export async function fetchGuildRoles(guildId: string): Promise<DiscordRole[]> {
-  const cached = getCached(rolesCache.get(guildId));
-  if (cached) return cached;
-  const token = process.env.DISCORD_BOT_TOKEN;
-  if (!token) throw new DiscordApiError(500);
-  const roles = (await discordFetch(`/guilds/${guildId}/roles`, token, true)) as DiscordRole[];
-  rolesCache.set(guildId, { value: roles, expires: Date.now() + CHANNELS_TTL });
-  return roles;
+  return rolesCache.get(
+    guildId,
+    async () => (await discordFetch(`/guilds/${guildId}/roles`, botToken(), true)) as DiscordRole[]
+  );
 }
 
 export type DiscordMemberProfile = {
@@ -245,8 +328,7 @@ export async function createChannelInvite(
   channelId: string,
   opts?: { maxUses?: number; maxAge?: number }
 ): Promise<DiscordInvite> {
-  const token = process.env.DISCORD_BOT_TOKEN;
-  if (!token) throw new DiscordApiError(500);
+  const token = botToken();
   const maxUses = opts?.maxUses ?? 1;
   const maxAge = opts?.maxAge ?? 86_400;
   const data = (await discordFetch(`/channels/${channelId}/invites`, token, true, 2, {

@@ -1,0 +1,69 @@
+'use client';
+
+import type { ComponentProps, Dispatch, SetStateAction } from 'react';
+import { ColorPicker, Field, Toggle } from '@/components/ui';
+import { ChannelSelect, RoleSelect } from '@/components/ChannelSelect';
+import { normalizeHex } from '@/lib/guildConfig';
+import { DEFAULT_PANEL_COLOR, type PanelConfig } from '@/lib/tickets';
+
+export const EMPTY_PANEL_DRAFT: PanelConfig = {
+  rol_staff1: '',
+  rol_staff2: null,
+  canal_logs: null,
+  color_embed: DEFAULT_PANEL_COLOR,
+  pedir_valoracion: false,
+};
+
+/** Staff, logs, color y valoración: lo mismo en el editor y en el modal. */
+export function PanelConfigFields({
+  value,
+  onChange,
+  roles,
+  channels,
+}: {
+  value: PanelConfig;
+  onChange: Dispatch<SetStateAction<PanelConfig>>;
+  roles: ComponentProps<typeof RoleSelect>['roles'];
+  channels: ComponentProps<typeof ChannelSelect>['channels'];
+}) {
+  return (
+    <>
+      <RoleSelect
+        label="Rol staff 1"
+        subtitle="Rol principal con acceso a los tickets."
+        value={value.rol_staff1 || ''}
+        onChange={(v) => onChange((d) => ({ ...d, rol_staff1: v }))}
+        roles={roles}
+      />
+      <RoleSelect
+        label="Rol staff 2"
+        subtitle="Rol secundario opcional."
+        value={value.rol_staff2 || ''}
+        onChange={(v) => onChange((d) => ({ ...d, rol_staff2: v || null }))}
+        roles={roles}
+        allowEmpty
+      />
+      <ChannelSelect
+        label="Canal de logs"
+        subtitle="Aperturas y cierres de este panel."
+        value={value.canal_logs || ''}
+        onChange={(v) => onChange((d) => ({ ...d, canal_logs: v || null }))}
+        channels={channels}
+        types={[0, 5]}
+      />
+      <Field label="Color" subtitle="Barra de color del embed del panel.">
+        <ColorPicker
+          value={normalizeHex(value.color_embed, DEFAULT_PANEL_COLOR)}
+          fallback={DEFAULT_PANEL_COLOR}
+          onChange={(v) => onChange((d) => ({ ...d, color_embed: normalizeHex(v, DEFAULT_PANEL_COLOR) }))}
+        />
+      </Field>
+      <Toggle
+        label="Pedir valoración al cerrar"
+        hint="El usuario valora la atención cuando se cierra el ticket."
+        checked={Boolean(value.pedir_valoracion)}
+        onChange={(v) => onChange((d) => ({ ...d, pedir_valoracion: v }))}
+      />
+    </>
+  );
+}

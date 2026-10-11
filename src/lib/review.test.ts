@@ -69,6 +69,15 @@ describe('buildSettingsPatch', () => {
     const bad = buildSettingsPatch({ warn_image_url: 'not-a-url' });
     assert.ok('error' in bad);
   });
+
+  it('accepts custom footer text and clears empty', () => {
+    const ok = buildSettingsPatch({ warn_footer: 'Moderado por el staff' });
+    assert.ok('patch' in ok);
+    if ('patch' in ok) assert.equal(ok.patch.warn_footer, 'Moderado por el staff');
+    const cleared = buildSettingsPatch({ verification_footer: '' });
+    assert.ok('patch' in cleared);
+    if ('patch' in cleared) assert.equal(cleared.patch.verification_footer, null);
+  });
 });
 
 describe('mergeSettings', () => {
