@@ -104,6 +104,9 @@ export function DiscordMessagePreview({
   asEmbed = true,
   botName = 'LosPerris Help',
   buttonLabel,
+  showAuthor = false,
+  authorName,
+  showTimestamp = false,
 }: {
   title: string;
   description: string;
@@ -118,6 +121,9 @@ export function DiscordMessagePreview({
   asEmbed?: boolean;
   botName?: string;
   buttonLabel?: string;
+  showAuthor?: boolean;
+  authorName?: string;
+  showTimestamp?: boolean;
 }) {
   const guild = useCurrentGuild();
   const guildName = guild?.name || 'Servidor';
@@ -178,6 +184,14 @@ export function DiscordMessagePreview({
                 <div className="min-w-0 flex-1 p-3 pr-4">
                   <div className="flex gap-4">
                     <div className="min-w-0 flex-1 space-y-2">
+                      {showAuthor && (
+                        <div className="flex items-center gap-2">
+                          <GuildIcon src={guildIcon} name={guildName} size={20} rounded="full" />
+                          <span className="truncate text-[13px] font-semibold text-white">
+                            {authorName?.trim() || guildName}
+                          </span>
+                        </div>
+                      )}
                       <div className="text-[15px] font-semibold text-white">{substitute(title || 'Título', guildName)}</div>
                       <div className="text-[13.5px] leading-[1.375] break-words whitespace-pre-wrap text-[#dbdee1]">
                         {descLines.map((line, i) => (
@@ -218,15 +232,14 @@ export function DiscordMessagePreview({
                       <FadeImg src={imageUrl} alt="" className="max-h-56 w-full object-cover" />
                     </div>
                   )}
-                  {footer && (showFooterText || showFooterIcon) && (
+                  {(showFooterText || showFooterIcon || showTimestamp) && (
                     <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[#949ba4]">
                       {showFooterIcon && (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img src="/icon.png" alt="" className="h-4 w-4 rounded-full object-cover" />
+                        <GuildIcon src={guildIcon} name={guildName} size={16} rounded="full" />
                       )}
-                      {showFooterText && <span>{footer}</span>}
-                      <span className="opacity-60">•</span>
-                      <span>Hoy a las 12:00</span>
+                      {showFooterText && <span>{footer?.trim() || 'Pie del mensaje'}</span>}
+                      {showFooterText && showTimestamp && <span className="opacity-60">•</span>}
+                      {showTimestamp && <span>Hoy a las 12:00</span>}
                     </div>
                   )}
                 </div>

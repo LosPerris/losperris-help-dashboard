@@ -17,6 +17,9 @@ import { SectionLoader } from '@/components/PageLoader';
 import { DiscordMessagePreview, moderationPreviewFields } from '@/components/DiscordPreview';
 import { SearchableDropdown } from '@/components/Dropdown';
 import { EMBED_COLOR_DEFAULTS, EMBED_EDITOR_FIELDS, normalizeHex } from '@/lib/guildConfig';
+import { DEFAULT_PANEL_COLOR } from '@/lib/tickets';
+import { defaultMessageText, fillPreviewVars } from '@/lib/messageDefaults';
+import { useCurrentGuild } from '@/components/GuildContext';
 
 type EmbedKey = (typeof EMBED_EDITOR_FIELDS)[number]['key'];
 type EmbedField = (typeof EMBED_EDITOR_FIELDS)[number];
@@ -37,6 +40,25 @@ const SUBTITLES: Record<string, string> = {
   auto_ban: 'DM automático al alcanzar el umbral de warns.',
   auto_ban_public: 'Mensaje en el canal al alcanzar el umbral de warns.',
   verification: 'Panel del módulo Verificación: texto, color, thumbnail, footer editable e imagen.',
+  ticket_welcome: 'Mensaje que el bot envía al abrir un ticket. El color es el del panel.',
+  ticket_claimed: 'Aviso en el canal del ticket cuando un staff lo reclama.',
+  ticket_claimed_dm: 'DM que recibe el usuario cuando un staff reclama su ticket.',
+  ticket_paused: 'Aviso cuando el staff pausa el ticket y el usuario ya no puede escribir.',
+  ticket_resumed: 'Aviso cuando el staff reanuda el ticket.',
+  ticket_closing: 'Aviso antes de borrar el canal al cerrar el ticket.',
+};
+
+const TICKET_PREVIEW: Record<string, { fields?: { name: string; value: string; inline?: boolean }[]; footer?: string }> = {
+  ticket_claimed: {
+    fields: [{ name: 'Estado', value: 'En proceso de atención', inline: true }],
+    footer: 'LosPerris - Atendido por staff',
+  },
+  ticket_claimed_dm: {
+    fields: [
+      { name: '👤 Staff a cargo', value: 'staff#0001' },
+      { name: '📝 Instrucciones', value: 'Por favor espera sus indicaciones en el canal del ticket.' },
+    ],
+  },
 };
 
 const GROUPS: { id: string; label: string; keys: EmbedKey[] }[] = [
@@ -54,6 +76,11 @@ const GROUPS: { id: string; label: string; keys: EmbedKey[] }[] = [
     id: 'modules',
     label: 'Módulos',
     keys: ['verification'],
+  },
+  {
+    id: 'tickets',
+    label: 'Tickets',
+    keys: ['ticket_welcome', 'ticket_claimed', 'ticket_claimed_dm', 'ticket_paused', 'ticket_resumed', 'ticket_closing'],
   },
 ];
 
@@ -111,6 +138,14 @@ function TypeIcon({ kind }: { kind: string }) {
     return (
       <svg {...common}>
         <path d="M20 6L9 17l-5-5" />
+      </svg>
+    );
+  }
+  if (kind.startsWith('ticket')) {
+    return (
+      <svg {...common}>
+        <path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V7z" />
+        <path d="M14 5v12" strokeDasharray="2 2" />
       </svg>
     );
   }
@@ -174,6 +209,7 @@ export default function EmbedsPage() {
   const { settings, set, loading, saving, dirty, message, clearMessage, save, reset, error } = useGuildSettings(guildId);
   const channels = useChannels(guildId);
   const roles = useRoles(guildId);
+  const currentGuild = useCurrentGuild();
   const [active, setActive] = useState<EmbedKey>(EMBED_EDITOR_FIELDS[0].key);
 
   const autoBanEnabled = Boolean(settings.warn_auto_ban);
@@ -202,6 +238,9 @@ export default function EmbedsPage() {
   const footerContentKey = `${stylePrefix}_footer`;
   const imageKey = `${stylePrefix}_image`;
   const imageUrlKey = `${stylePrefix}_image_url`;
+  const authorKey = `${stylePrefix}_author`;
+  const authorNameKey = `${stylePrefix}_author_name`;
+  const timestampKey = `${stylePrefix}_timestamp`;
   const asEmbed = settings[asEmbedKey] !== false;
   const showThumb = settings[thumbnailKey] !== false;
   const showFooterText = settings[footerTextKey] !== false;
@@ -209,19 +248,29 @@ export default function EmbedsPage() {
   const footerContent = String(settings[footerContentKey] || '');
   const showImage = settings[imageKey] === true;
   const imageUrl = String(settings[imageUrlKey] || '');
+  const showAuthor = settings[authorKey] === true;
+  const authorName = String(settings[authorNameKey] || '');
+  const showTimestamp = Boolean(settings[timestampKey]);
   const title = field.titleKey ? String(settings[field.titleKey] || '') : '';
   const desc = String(settings[field.descKey] || '');
-  const color = normalizeHex(
-    String(settings[field.colorKey] || ''),
-    EMBED_COLOR_DEFAULTS[field.colorKey] || '#ff6b00'
-  );
-  const previewTitle = noTitle ? '' : title || `(default) ${field.label}`;
-  const previewDesc = desc || 'Texto por defecto del bot / i18n';
+  const isWelcome = field.key === 'ticket_welcome';
+  const ticketPreview = TICKET_PREVIEW[field.key];
+  const isTicket = field.key.startsWith('ticket_');
+  const color = isWelcome
+    ? DEFAULT_PANEL_COLOR
+    : normalizeHex(String(settings[field.colorKey] || ''), EMBED_COLOR_DEFAULTS[field.colorKey] || '#ff6b00');
+  const defaults = defaultMessageText(field.key, settings.guild_language);
+  const guildName = currentGuild?.name || 'Servidor';
+  const previewTitle = noTitle ? '' : fillPreviewVars(title || defaults.title, guildName);
+  const previewDesc = fillPreviewVars(desc || defaults.desc, guildName) || ' ';
   const isDm = field.key.includes('_dm') || field.key === 'auto_ban';
   const isVerification = field.key === 'verification';
   const kind = previewKind(field.key);
-  const fields =
-    isDm || field.key === 'auto_ban_public' || isVerification ? undefined : moderationPreviewFields(kind);
+  const fields = isTicket
+    ? ticketPreview?.fields
+    : isDm || field.key === 'auto_ban_public' || isVerification
+      ? undefined
+      : moderationPreviewFields(kind);
   const keys = availableFields.flatMap((f) =>
     [
       f.titleKey,
@@ -234,36 +283,22 @@ export default function EmbedsPage() {
       `${f.stylePrefix}_footer`,
       `${f.stylePrefix}_image`,
       `${f.stylePrefix}_image_url`,
+      `${f.stylePrefix}_author`,
+      `${f.stylePrefix}_author_name`,
+      `${f.stylePrefix}_timestamp`,
     ].filter(Boolean)
   );
 
-  const defaultFooterPreview = isVerification
-    ? 'Requiere Cloudflare'
-    : asEmbed && !isDm && !noTitle
-      ? 'Moderador: Moderador#0001'
-      : undefined;
-  const previewFooter = footerContent.trim() || defaultFooterPreview;
+  const previewFooter = fillPreviewVars(footerContent.trim() || defaults.footer, guildName);
 
   return (
-    <div className="lp-stagger mx-auto max-w-7xl space-y-6">
+    <div className="lp-stagger mx-auto max-w-[1124px] space-y-6">
       <PageHeader
         title="Embeds y textos"
-        description="Textos y formato de avisos de moderación y del panel de verificación. Canales y comportamiento se configuran en cada módulo."
+        description="Textos y formato de avisos de moderación, del panel de verificación y de la bienvenida de tickets. Canales y comportamiento se configuran en cada módulo."
       />
 
-      <p className="text-sm text-[var(--lp-muted)]">
-        Anuncios y reglas en{' '}
-        <Link href={`/dashboard/${guildId}/templates`} prefetch={false} className="lp-link">
-          Plantillas
-        </Link>
-        . Canal y roles de verificación en{' '}
-        <Link href={`/dashboard/${guildId}/verification`} prefetch={false} className="lp-link">
-          Verificación
-        </Link>
-        .
-      </p>
-
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(420px,520px)]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,600px)_minmax(400px,500px)] lg:justify-center">
         <Card title={field.label} description={SUBTITLES[field.key] || 'Personaliza este mensaje.'}>
           <div className="space-y-5">
             <MessageTypeSelect value={field.key} onChange={setActive} fields={availableFields} />
@@ -285,7 +320,7 @@ export default function EmbedsPage() {
                   vars={field.vars}
                   channels={channels}
                   roles={roles}
-                  placeholder="Dejar vacío para default"
+                  placeholder={defaults.desc || 'Dejar vacío para el texto del bot'}
                 />
                 <p className="mt-1 text-right text-[11px] text-[var(--lp-muted)]">
                   {desc.length}/{LIMITS.description}
@@ -317,10 +352,39 @@ export default function EmbedsPage() {
               onShowImage={(v) => set(imageKey, v)}
               imageUrl={imageUrl}
               onImageUrl={(v) => set(imageUrlKey, v)}
-              parts={{ thumbnail: true, footer: true, image: true }}
+              showAuthor={showAuthor}
+              onAuthor={(v) => set(authorKey, v)}
+              authorName={authorName}
+              onAuthorName={(v) => set(authorNameKey, v)}
+              showTimestamp={showTimestamp}
+              onTimestamp={(v) => set(timestampKey, v)}
+              parts={{ thumbnail: true, footer: true, image: true, author: true, timestamp: true }}
               appearanceHint="Color de la barra lateral del embed."
+              hideColor={isWelcome}
+              defaultTitle={defaults.title}
+              defaultDescription={defaults.desc}
+              defaultFooter={fillPreviewVars(defaults.footer, guildName)}
             />
           )}
+          <div className="mt-6 flex items-start gap-3 rounded-xl border border-[var(--lp-border)] bg-[var(--lp-sunken)] px-3.5 py-3 text-sm leading-relaxed text-[var(--lp-muted)]">
+            <span
+              className="mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-[var(--lp-border-strong)] text-[11px] leading-none"
+              aria-hidden
+            >
+              i
+            </span>
+            <span>
+              Los anuncios y las reglas reutilizables están en{' '}
+              <Link href={`/dashboard/${guildId}/templates`} prefetch={false} className="font-medium text-[var(--lp-accent)]">
+                Plantillas
+              </Link>
+              . El canal del panel y el rol que se entrega se configuran en{' '}
+              <Link href={`/dashboard/${guildId}/verification`} prefetch={false} className="font-medium text-[var(--lp-accent)]">
+                Verificación
+              </Link>
+              .
+            </span>
+          </div>
         </Card>
 
         <aside className="order-first lg:order-none lg:sticky lg:top-4 lg:self-start">
@@ -343,7 +407,10 @@ export default function EmbedsPage() {
               showFooterText={asEmbed && showFooterText}
               showFooterIcon={asEmbed && showFooterIcon}
               imageUrl={asEmbed && showImage ? safeImageUrl(imageUrl) : undefined}
-              buttonLabel={isVerification ? 'Verificarse' : undefined}
+              buttonLabel={isVerification ? 'Verificarse' : isWelcome ? 'Reclamar' : undefined}
+              showAuthor={asEmbed && showAuthor}
+              authorName={authorName}
+              showTimestamp={asEmbed && showTimestamp}
             />
             </div>
           </div>

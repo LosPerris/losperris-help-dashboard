@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 /** Línea de encabezado: casi a todo el ancho, sin tocar del todo los bordes. */
@@ -20,6 +21,35 @@ export function PageHeader({ title, description }: { title: string; description?
       )}
       <SectionRule className="mt-4" />
     </div>
+  );
+}
+
+/** Aviso dentro de una tarjeta: icono, frase y el destino en color. */
+export function HintLink({
+  href,
+  description,
+  action,
+}: {
+  href: string;
+  description: string;
+  action: string;
+}) {
+  return (
+    <Link
+      href={href}
+      prefetch={false}
+      className="flex items-start gap-3 rounded-xl border border-[var(--lp-border)] bg-[var(--lp-sunken)] px-3.5 py-3 text-sm leading-relaxed text-[var(--lp-muted)] transition hover:border-[var(--lp-border-strong)]"
+    >
+      <span
+        className="mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-[var(--lp-border-strong)] text-[11px] leading-none text-[var(--lp-muted)]"
+        aria-hidden
+      >
+        i
+      </span>
+      <span>
+        {description} <span className="font-medium text-[var(--lp-accent)]">{action}</span>.
+      </span>
+    </Link>
   );
 }
 

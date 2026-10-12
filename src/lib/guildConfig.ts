@@ -14,6 +14,21 @@ export const MESSAGE_STYLE_PREFIXES = [
   'auto_ban_dm',
   'auto_ban_public',
   'verification',
+  'ticket_welcome',
+  'ticket_claimed',
+  'ticket_claimed_dm',
+  'ticket_paused',
+  'ticket_resumed',
+  'ticket_closing',
+] as const;
+
+/** Avisos dentro del ticket con título, texto y color propios. */
+const TICKET_NOTICE_PREFIXES = [
+  'ticket_claimed',
+  'ticket_claimed_dm',
+  'ticket_paused',
+  'ticket_resumed',
+  'ticket_closing',
 ] as const;
 
 export const MESSAGE_STYLE_BOOLEANS = MESSAGE_STYLE_PREFIXES.flatMap((p) => [
@@ -22,6 +37,8 @@ export const MESSAGE_STYLE_BOOLEANS = MESSAGE_STYLE_PREFIXES.flatMap((p) => [
   `${p}_footer_text`,
   `${p}_footer_icon`,
   `${p}_image`,
+  `${p}_author`,
+  `${p}_timestamp`,
 ]) as unknown as readonly string[];
 
 /** Solo se guarda el enlace (http/https), no el archivo. */
@@ -32,6 +49,11 @@ export const MESSAGE_STYLE_IMAGE_URLS = MESSAGE_STYLE_PREFIXES.map(
 /** Texto custom del footer. Vacío = default del bot. */
 export const MESSAGE_STYLE_FOOTERS = MESSAGE_STYLE_PREFIXES.map(
   (p) => `${p}_footer`
+) as unknown as readonly string[];
+
+/** Nombre del autor del embed. Vacío = nombre del servidor. */
+export const MESSAGE_STYLE_AUTHOR_NAMES = MESSAGE_STYLE_PREFIXES.map(
+  (p) => `${p}_author_name`
 ) as unknown as readonly string[];
 
 export const BOOLEAN_SETTINGS = [
@@ -91,6 +113,11 @@ export const COLOR_SETTINGS = [
   'auto_ban_dm_color',
   'auto_ban_public_color',
   'verification_color',
+  'ticket_claimed_color',
+  'ticket_claimed_dm_color',
+  'ticket_paused_color',
+  'ticket_resumed_color',
+  'ticket_closing_color',
 ] as const;
 
 export const STRING_SETTINGS = [
@@ -121,6 +148,9 @@ export const STRING_SETTINGS = [
   'auto_ban_public',
   'verification_title',
   'verification_desc',
+  'ticket_welcome_title',
+  'ticket_welcome_desc',
+  ...TICKET_NOTICE_PREFIXES.flatMap((p) => [`${p}_title`, `${p}_desc`]),
   'verification_provider',
   'verification_role',
   'verification_remove_role',
@@ -130,6 +160,7 @@ export const STRING_SETTINGS = [
   ...COLOR_SETTINGS,
   ...MESSAGE_STYLE_IMAGE_URLS,
   ...MESSAGE_STYLE_FOOTERS,
+  ...MESSAGE_STYLE_AUTHOR_NAMES,
 ] as const;
 
 export const TTS_VOICES = [
@@ -164,6 +195,11 @@ export const EMBED_COLOR_DEFAULTS: Record<string, string> = {
   auto_ban_dm_color: '#ff0000',
   auto_ban_public_color: '#ff0000',
   verification_color: '#57f287',
+  ticket_claimed_color: '#ffa500',
+  ticket_claimed_dm_color: '#ffa500',
+  ticket_paused_color: '#b1443f',
+  ticket_resumed_color: '#00ff00',
+  ticket_closing_color: '#ff0000',
 };
 
 export const EMBED_EDITOR_FIELDS = [
@@ -285,6 +321,61 @@ export const EMBED_EDITOR_FIELDS = [
     label: 'Verificación (panel)',
     vars: '{{guild}} {{user}}',
   },
+  {
+    key: 'ticket_welcome',
+    stylePrefix: 'ticket_welcome',
+    titleKey: 'ticket_welcome_title',
+    descKey: 'ticket_welcome_desc',
+    /** El color sale del panel de tickets. */
+    colorKey: '',
+    label: 'Ticket (bienvenida)',
+    vars: '{{user}} {{asunto}} {{descripcion}} {{guild}}',
+  },
+  {
+    key: 'ticket_claimed',
+    stylePrefix: 'ticket_claimed',
+    titleKey: 'ticket_claimed_title',
+    descKey: 'ticket_claimed_desc',
+    colorKey: 'ticket_claimed_color',
+    label: 'Ticket (reclamado)',
+    vars: '{{staff}} {{guild}}',
+  },
+  {
+    key: 'ticket_claimed_dm',
+    stylePrefix: 'ticket_claimed_dm',
+    titleKey: 'ticket_claimed_dm_title',
+    descKey: 'ticket_claimed_dm_desc',
+    colorKey: 'ticket_claimed_dm_color',
+    label: 'Ticket (reclamado, DM)',
+    vars: '{{staff}} {{guild}}',
+  },
+  {
+    key: 'ticket_paused',
+    stylePrefix: 'ticket_paused',
+    titleKey: 'ticket_paused_title',
+    descKey: 'ticket_paused_desc',
+    colorKey: 'ticket_paused_color',
+    label: 'Ticket (pausado)',
+    vars: '{{staff}} {{guild}}',
+  },
+  {
+    key: 'ticket_resumed',
+    stylePrefix: 'ticket_resumed',
+    titleKey: 'ticket_resumed_title',
+    descKey: 'ticket_resumed_desc',
+    colorKey: 'ticket_resumed_color',
+    label: 'Ticket (reanudado)',
+    vars: '{{staff}} {{guild}}',
+  },
+  {
+    key: 'ticket_closing',
+    stylePrefix: 'ticket_closing',
+    titleKey: 'ticket_closing_title',
+    descKey: 'ticket_closing_desc',
+    colorKey: 'ticket_closing_color',
+    label: 'Ticket (cierre)',
+    vars: '{{reason}} {{guild}}',
+  },
 ] as const;
 
 export const COLOR_PRESETS = [
@@ -326,8 +417,13 @@ export const DEFAULTS: Record<string, unknown> = {
   verification_provider: 'cloudflare',
   tts_default_voice: 'es-MX-DaliaNeural',
   ...EMBED_COLOR_DEFAULTS,
-  ...Object.fromEntries(MESSAGE_STYLE_BOOLEANS.filter((k) => !k.endsWith('_image')).map((k) => [k, true])),
-  ...Object.fromEntries(MESSAGE_STYLE_BOOLEANS.filter((k) => k.endsWith('_image')).map((k) => [k, false])),
+  ...Object.fromEntries(
+    MESSAGE_STYLE_BOOLEANS.map((k) => {
+      if (k.endsWith('_image') || k.endsWith('_author')) return [k, false];
+      if (k.endsWith('_timestamp')) return [k, k.startsWith('ticket_')];
+      return [k, true];
+    })
+  ),
 };
 
 export function withDefaults(settings: Record<string, unknown>) {

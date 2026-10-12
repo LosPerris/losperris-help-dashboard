@@ -42,7 +42,7 @@ export default function Home() {
 
         <section
           aria-hidden
-          className="lp-enter overflow-hidden rounded-[var(--lp-radius-lg)] border border-[var(--lp-border)] bg-[var(--lp-bg-card)] [animation-delay:80ms]"
+          className="lp-enter overflow-hidden lp-float rounded-[var(--lp-radius-lg)] [animation-delay:80ms]"
         >
           <div className="flex min-h-[420px]">
             <div className="hidden w-[196px] shrink-0 flex-col border-r border-[var(--lp-border)] bg-[var(--lp-bg-elevated)] p-3.5 sm:flex">

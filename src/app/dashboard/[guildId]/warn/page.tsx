@@ -1,10 +1,10 @@
 'use client';
 
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useChannels, useGuildSettings } from '@/hooks/useGuildSettings';
 import {
   Card,
+  HintLink,
   Toggle,
   ToggleGrid,
   SaveBar,
@@ -93,13 +93,11 @@ export default function WarnPage() {
             />
           </ToggleGrid>
         </Field>
-        <p className="rounded-xl border border-[var(--lp-border)] bg-[var(--lp-sunken)] px-3.5 py-3 text-sm text-[var(--lp-muted)]">
-          Los textos de estos avisos se editan en{' '}
-          <Link href={embedsHref} prefetch={false} className="lp-link">
-            Personalización
-          </Link>
-          .
-        </p>
+        <HintLink
+          href={embedsHref}
+          description="El título, la descripción, el color y las partes del embed se editan en"
+          action="Personalización"
+        />
       </Card>
 
       <Card
@@ -125,13 +123,11 @@ export default function WarnPage() {
             />
           </Field>
         )}
-        <p className="rounded-xl border border-[var(--lp-border)] bg-[var(--lp-sunken)] px-3.5 py-3 text-sm text-[var(--lp-muted)]">
-          El mensaje del ban automático (DM y público) se configura en{' '}
-          <Link href={embedsHref} prefetch={false} className="lp-link">
-            Personalización
-          </Link>
-          .
-        </p>
+        <HintLink
+          href={embedsHref}
+          description="El aviso privado y el del canal del ban automático se editan en"
+          action="Personalización"
+        />
       </Card>
 
       <SaveBar dirty={dirty} saving={saving} message={message} onClearMessage={clearMessage} onSave={() => save(KEYS)} onReset={reset} />

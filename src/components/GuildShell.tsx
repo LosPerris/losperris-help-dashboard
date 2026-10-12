@@ -114,7 +114,7 @@ export function GuildShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--lp-border)] bg-[var(--lp-bg-sidebar)] px-4 md:px-6">
+        <header className="flex h-12 shrink-0 items-center justify-between bg-[var(--lp-bg-sidebar)] shadow-[0_8px_24px_-16px_rgba(0,0,0,0.9)] px-4 md:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"

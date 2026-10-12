@@ -1,4 +1,4 @@
-export { Card, Field, PageHeader, SectionRule } from './layout';
+export { Card, Field, HintLink, PageHeader, SectionRule } from './layout';
 export { MessageFormatTabs, OptionCard, OptionGrid, Toggle, ToggleGrid } from './controls';
 export { LIMITS, LimitedInput, LimitedTextarea, NumberInput, inputClass } from './inputs';
 export { ColorPicker } from './ColorPicker';

@@ -30,7 +30,7 @@ const VOICES = new Set<string>(TTS_VOICES.map((v) => v.id));
 const MAX_KEYS = 80;
 
 function textLimit(key: string) {
-  if (key.endsWith('_title')) return 256;
+  if (key.endsWith('_title') || key.endsWith('_author_name')) return 256;
   if (key.endsWith('_desc') || key === 'auto_ban_public') return 4096;
   if (key.endsWith('_image_url')) return 500;
   if (/_footer$/.test(key)) return 2048;

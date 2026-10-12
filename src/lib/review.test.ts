@@ -70,6 +70,12 @@ describe('buildSettingsPatch', () => {
     assert.ok('error' in bad);
   });
 
+  it('accepts author name', () => {
+    const ok = buildSettingsPatch({ ticket_welcome_author_name: 'Soporte' });
+    assert.ok('patch' in ok);
+    if ('patch' in ok) assert.equal(ok.patch.ticket_welcome_author_name, 'Soporte');
+  });
+
   it('accepts custom footer text and clears empty', () => {
     const ok = buildSettingsPatch({ warn_footer: 'Moderado por el staff' });
     assert.ok('patch' in ok);

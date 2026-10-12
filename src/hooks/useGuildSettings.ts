@@ -134,9 +134,10 @@ export function useChannels(guildId: string) {
   return channels;
 }
 
-export function useRoles(guildId: string) {
+export function useRoles(guildId: string, enabled = true) {
   const [roles, setRoles] = useState<{ id: string; name: string; color: number }[]>([]);
   useEffect(() => {
+    if (!enabled) return;
     let cancelled = false;
     cachedFetchJson<{ roles: { id: string; name: string; color: number }[] }>(
       `/api/guilds/${guildId}/roles`,
@@ -151,6 +152,6 @@ export function useRoles(guildId: string) {
     return () => {
       cancelled = true;
     };
-  }, [guildId]);
+  }, [guildId, enabled]);
   return roles;
 }

@@ -54,9 +54,19 @@ export function EmbedForm({
   onShowImage,
   imageUrl,
   onImageUrl,
+  showAuthor,
+  onAuthor,
+  authorName,
+  onAuthorName,
+  showTimestamp,
+  onTimestamp,
   /** Qué partes del embed aplica el bot (verificación solo usa thumbnail). */
-  parts = { thumbnail: true, footer: true, image: true },
+  parts = { thumbnail: true, footer: true, image: true, author: true, timestamp: true },
   appearanceHint = 'Color de la barra lateral del embed.',
+  hideColor = false,
+  defaultTitle = '',
+  defaultDescription = '',
+  defaultFooter = '',
 }: {
   color: string;
   colorFallback: string;
@@ -81,14 +91,29 @@ export function EmbedForm({
   onShowImage: (v: boolean) => void;
   imageUrl: string;
   onImageUrl: (v: string | null) => void;
-  parts?: { thumbnail?: boolean; footer?: boolean; image?: boolean };
+  showAuthor: boolean;
+  onAuthor: (v: boolean) => void;
+  authorName: string;
+  onAuthorName: (v: string) => void;
+  showTimestamp: boolean;
+  onTimestamp: (v: boolean) => void;
+  parts?: { thumbnail?: boolean; footer?: boolean; image?: boolean; author?: boolean; timestamp?: boolean };
   appearanceHint?: string;
+  /** El color lo define otra pantalla (p. ej. el panel de tickets). */
+  hideColor?: boolean;
+  /** Texto que usa el bot si el campo queda vacío. */
+  defaultTitle?: string;
+  defaultDescription?: string;
+  defaultFooter?: string;
 }) {
   const descRef = useRef<HTMLTextAreaElement>(null);
+  const canUseDefault = !title && !description && Boolean(defaultTitle || defaultDescription);
   const allowThumb = parts.thumbnail !== false;
-  const allowFooter = parts.footer === true;
+  const allowFooter = parts.footer !== false;
   const allowImage = parts.image === true;
-  const showElements = allowThumb || allowFooter || allowImage;
+  const allowAuthor = parts.author !== false;
+  const allowTimestamp = parts.timestamp !== false;
+  const showElements = allowThumb || allowFooter || allowImage || allowAuthor || allowTimestamp;
 
   const showImageFields = allowImage && showImage;
 
@@ -96,20 +121,29 @@ export function EmbedForm({
     <div className="space-y-0">
       {showElements && (
         <FormSection title="Elementos" hint="Partes opcionales del embed.">
-          <Field label="Elementos del embed" subtitle="¿Qué partes quieres mostrar en el mensaje?">
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <Field label="Elementos del embed" subtitle="¿Qué partes quieres mostrar? El orden es el del mensaje.">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_11rem]">
+              {allowAuthor && (
+                <PartToggle
+                  label="Autor"
+                  hint="Arriba, a la izquierda del título"
+                  checked={showAuthor}
+                  onChange={onAuthor}
+                />
+              )}
               {allowThumb && (
                 <PartToggle
                   label="Thumbnail"
-                  hint="Icono del servidor a la derecha"
+                  hint="A la derecha del título"
                   checked={showThumbnail}
                   onChange={onThumbnail}
                 />
               )}
               {allowImage && (
                 <PartToggle
+                  wide
                   label="Imagen"
-                  hint="Imagen grande abajo"
+                  hint="Grande, debajo del texto"
                   checked={showImage}
                   onChange={onShowImage}
                 />
@@ -117,33 +151,65 @@ export function EmbedForm({
               {allowFooter && (
                 <>
                   <PartToggle
-                    label="Texto del footer"
-                    hint="Pie del mensaje"
-                    checked={showFooterText}
-                    onChange={onFooterText}
-                  />
-                  <PartToggle
                     label="Icono del footer"
-                    hint="Icono junto al texto"
+                    hint="A la izquierda del pie"
                     checked={showFooterIcon}
                     onChange={onFooterIcon}
                   />
+                  <PartToggle
+                    label="Texto del footer"
+                    hint="A la derecha del icono"
+                    checked={showFooterText}
+                    onChange={onFooterText}
+                  />
                 </>
+              )}
+              {allowTimestamp && (
+                <PartToggle
+                  wide
+                  label="Fecha"
+                  hint="Hora de envío, al final del pie"
+                  checked={showTimestamp}
+                  onChange={onTimestamp}
+                />
               )}
             </div>
           </Field>
         </FormSection>
       )}
 
-      <FormSection title="Contenido" hint="Texto del mensaje. Vacío = default del bot.">
+      {allowAuthor && showAuthor && (
+        <FormSection title="Autor" hint="Vacío = nombre del servidor. El icono es el del servidor.">
+          <LimitedInput
+            value={authorName}
+            onChange={onAuthorName}
+            max={256}
+            placeholder="Nombre del servidor"
+          />
+        </FormSection>
+      )}
+
+      <FormSection title="Contenido" hint="Texto del mensaje. Vacío = el texto que ves de ejemplo.">
+        {canUseDefault && (
+          <button
+            type="button"
+            onClick={() => {
+              if (!hideTitle && defaultTitle) onTitle(defaultTitle);
+              if (defaultDescription) onDescription(defaultDescription.slice(0, LIMITS.description));
+            }}
+            className="lp-btn-ghost lp-btn-sm"
+          >
+            Partir del texto actual
+          </button>
+        )}
         {!hideTitle && (
-          <Field label="Título" subtitle="¿Qué título quieres mostrar? Vacío = default del bot.">
-            <LimitedInput value={title} onChange={onTitle} placeholder="Dejar vacío para default" />
+          <Field label="Título" subtitle="¿Qué título quieres mostrar? Vacío = el del bot.">
+            <LimitedInput value={title} onChange={onTitle} placeholder={defaultTitle || 'Dejar vacío para default'} />
           </Field>
         )}
         <Field
           label={hideTitle ? 'Mensaje' : 'Descripción'}
-          subtitle="¿Qué texto quieres mostrar? Vacío = default del bot."
+          subtitle="¿Qué texto quieres mostrar? Vacío = el del bot."
         >
           <div className="relative rounded-xl border border-[var(--lp-border)] bg-[var(--lp-sunken)] focus-within:border-[var(--lp-border-strong)]">
             <textarea
@@ -152,7 +218,7 @@ export function EmbedForm({
               value={description}
               maxLength={LIMITS.description}
               onChange={(e) => onDescription(e.target.value.slice(0, LIMITS.description))}
-              placeholder="Dejar vacío para default"
+              placeholder={defaultDescription || 'Dejar vacío para default'}
               rows={5}
             />
             <div className="absolute right-2 bottom-2 flex items-center gap-2">
@@ -173,24 +239,36 @@ export function EmbedForm({
         </Field>
       </FormSection>
 
-      <FormSection
-        title={showImageFields ? 'Imagen y color' : 'Apariencia'}
-        hint={showImageFields ? 'URL a la izquierda, color a la derecha. Vacío = imagen de ejemplo.' : appearanceHint}
-      >
-        <div className={`grid gap-4 ${showImageFields ? 'sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end' : ''}`}>
-          {showImageFields && (
-            <Field label="URL de la imagen" subtitle="¿Qué imagen grande quieres debajo del embed?">
-              <ImageUrlInput
-                value={imageUrl}
-                onChange={(v) => onImageUrl(v.trim() ? v.trim() : null)}
-              />
-            </Field>
-          )}
-          <Field label="Color" subtitle="¿De qué color quieres la barra lateral?">
-            <ColorPicker value={color} onChange={onColor} fallback={colorFallback} />
-          </Field>
-        </div>
-      </FormSection>
+      {(!hideColor || showImageFields) && (
+        <FormSection
+          title={showImageFields ? (hideColor ? 'Imagen' : 'Imagen y color') : 'Apariencia'}
+          hint={
+            showImageFields
+              ? hideColor
+                ? 'Vacío = imagen de ejemplo.'
+                : 'URL a la izquierda, color a la derecha. Vacío = imagen de ejemplo.'
+              : appearanceHint
+          }
+        >
+          <div
+            className={`grid gap-4 ${showImageFields && !hideColor ? 'sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end' : ''}`}
+          >
+            {showImageFields && (
+              <Field label="URL de la imagen" subtitle="¿Qué imagen grande quieres debajo del embed?">
+                <ImageUrlInput
+                  value={imageUrl}
+                  onChange={(v) => onImageUrl(v.trim() ? v.trim() : null)}
+                />
+              </Field>
+            )}
+            {!hideColor && (
+              <Field label="Color" subtitle="¿De qué color quieres la barra lateral?">
+                <ColorPicker value={color} onChange={onColor} fallback={colorFallback} />
+              </Field>
+            )}
+          </div>
+        </FormSection>
+      )}
 
       {allowFooter && showFooterText && (
         <FormSection title="Footer" hint="Vacío = texto por defecto del bot.">
@@ -198,7 +276,7 @@ export function EmbedForm({
             value={footerTextValue}
             onChange={onFooterTextValue}
             max={2048}
-            placeholder="Dejar vacío para default"
+            placeholder={defaultFooter || 'Vacío = el texto del bot'}
           />
         </FormSection>
       )}
@@ -211,17 +289,19 @@ function PartToggle({
   hint,
   checked,
   onChange,
+  wide = false,
 }: {
   label: string;
   hint?: string;
   checked: boolean;
   onChange: (v: boolean) => void;
+  wide?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={() => onChange(!checked)}
-      className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3 text-left transition ${
+      className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3 text-left transition ${wide ? 'sm:col-span-2' : ''} ${
         checked
           ? 'border-[var(--lp-border-strong)] bg-lp-raised text-white'
           : 'border-[var(--lp-border)] bg-lp-surface text-[var(--lp-muted)] hover:border-[var(--lp-border-strong)]'

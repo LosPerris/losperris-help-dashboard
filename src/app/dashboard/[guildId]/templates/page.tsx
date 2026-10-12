@@ -1,11 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
   Card,
   Field,
+  HintLink,
   inputClass,
   LimitedInput,
   LimitedTextarea,
@@ -195,18 +195,6 @@ export default function TemplatesPage() {
         description="Biblioteca de embeds reutilizables (anuncios, reglas, etc.). No es lo mismo que Personalización de warn/ban."
       />
 
-      <p className="text-sm text-[var(--lp-text)]">
-        Textos de moderación →{' '}
-        <Link
-          href={`/dashboard/${guildId}/custom`}
-          prefetch={false}
-          className="lp-link"
-        >
-          Personalización
-        </Link>
-        . En Discord: <span className="text-[var(--lp-muted)]">/embed builder</span> para cargar o enviar.
-      </p>
-
       <Card title="Plantillas" description={`${templates.length}/${MAX_EMBED_TEMPLATES} · Edita y guarda con la barra inferior.`}>
         <SearchableDropdown
           label="Plantilla activa"
@@ -253,6 +241,11 @@ export default function TemplatesPage() {
             Eliminar
           </button>
         </div>
+        <HintLink
+          href={`/dashboard/${guildId}/custom`}
+          description="Warn, ban, kick y el resto de textos del bot se editan en"
+          action="Personalización"
+        />
       </Card>
 
       {current && (

@@ -51,7 +51,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`lp-enter-soft relative z-10 flex max-h-[min(90vh,720px)] w-full flex-col overflow-hidden rounded-2xl border border-[var(--lp-border-strong)] bg-[var(--lp-panel)] shadow-2xl shadow-black/50 ${
+        className={`lp-enter-soft relative z-10 flex max-h-[min(90vh,720px)] w-full flex-col overflow-hidden rounded-2xl bg-[var(--lp-panel)] shadow-[var(--lp-float-modal)] ${
           size === 'sm' ? 'max-w-sm' : 'max-w-lg'
         }`}
       >
@@ -78,7 +78,7 @@ export function Modal({
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">{children}</div>
         )}
         {footer && (
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--lp-border)] bg-[var(--lp-sunken)] px-5 py-3">
+          <div className="flex flex-wrap items-center justify-end gap-2 bg-[var(--lp-sunken)]/70 px-5 py-3">
             {footer}
           </div>
         )}

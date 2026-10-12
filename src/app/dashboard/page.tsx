@@ -110,7 +110,7 @@ export default function DashboardGuildsPage() {
                   key={g.id}
                   href={`/dashboard/${g.id}`}
                   prefetch={false}
-                  className="group flex items-center gap-3.5 rounded-[var(--lp-radius-lg)] border border-[var(--lp-border)] bg-[var(--lp-bg-card)] p-3.5 transition hover:border-[var(--lp-accent)]/45 hover:bg-lp-surface"
+                  className="group flex items-center gap-3.5 lp-float lp-float-hover rounded-[var(--lp-radius-lg)] p-3.5"
                 >
                   {g.iconUrl ? (
                     <FadeImg src={g.iconUrl} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />

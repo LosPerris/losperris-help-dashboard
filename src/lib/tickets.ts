@@ -23,6 +23,24 @@ export type PanelConfig = {
 
 export type Panel = { messageId: string; config: PanelConfig };
 
+/** Ticket abierto (tabla `tickets` + claves del bot) o cerrado (`ticket_archives`). */
+export type TicketSummary = {
+  channelId: string;
+  channelName: string | null;
+  subject: string | null;
+  ownerId: string;
+  claimedById: string | null;
+  status: 'open' | 'claimed' | 'paused' | 'closed';
+  openTime: number | null;
+  closeTime: number | null;
+  closedById: string | null;
+  closedByOwner: boolean;
+  closeReason: string | null;
+  rating: number | null;
+};
+
+export type TicketPerson = { name: string; username: string; avatar: string | null };
+
 export function panelKey(messageId: string) {
   return `ticket_panel_${messageId}`;
 }

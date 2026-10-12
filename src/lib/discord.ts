@@ -84,7 +84,11 @@ function createCache<T>(ttlMs: number) {
     return p;
   }
 
-  return { get, set };
+  function invalidate(key: string) {
+    entries.delete(key);
+  }
+
+  return { get, set, invalidate };
 }
 
 const userGuildsCache = createCache<DiscordGuild[]>(USER_GUILDS_TTL);
@@ -264,6 +268,17 @@ export async function deleteChannelMessage(channelId: string, messageId: string)
   await discordFetch(`/channels/${channelId}/messages/${messageId}`, token, true, 2, {
     method: 'DELETE',
   });
+}
+
+/** Borra un canal; si ya no existe (404) no es un error. */
+export async function deleteGuildChannel(guildId: string, channelId: string): Promise<void> {
+  try {
+    await discordFetch(`/channels/${channelId}`, botToken(), true, 2, { method: 'DELETE' });
+  } catch (e: unknown) {
+    if (!(e instanceof DiscordApiError && e.status === 404)) throw e;
+  } finally {
+    channelsCache.invalidate(guildId);
+  }
 }
 
 export async function fetchGuildRoles(guildId: string): Promise<DiscordRole[]> {

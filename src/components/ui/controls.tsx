@@ -161,7 +161,7 @@ export function OptionCard({
           <span
             className={`flex h-5 w-5 items-center justify-center rounded-full border transition ${
               selected
-                ? 'border-[var(--lp-accent)] bg-[var(--lp-accent)] text-[var(--lp-accent-ink)]'
+                ? 'border-[var(--lp-accent)] bg-[var(--lp-accent)] text-white'
                 : 'border-[var(--lp-border-strong)] text-transparent'
             }`}
           >

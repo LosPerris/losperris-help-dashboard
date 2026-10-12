@@ -4,9 +4,11 @@ import { getGuildSettings, getSupabase, patchGuildSettings } from '@/lib/supabas
 import {
   DiscordApiError,
   deleteChannelMessage,
+  deleteGuildChannel,
   fetchChannelMessage,
   fetchGuildChannels,
   fetchGuildInfo,
+  fetchGuildMemberProfile,
   fetchGuildRoles,
   guildIconUrl,
   sendChannelMessage,
@@ -24,11 +26,34 @@ import {
   normalizePanelConfig,
   panelKey,
   validatePanelRefs,
+  type TicketSummary,
 } from '@/lib/tickets';
 
 type Ctx = { params: Promise<{ id: string }> };
 
-const TICKET_COLUMNS = 'ticket_id, channel_id, user_id, created_at, closed_at';
+const TICKET_COLUMNS = 'ticket_id, channel_id, user_id, created_at';
+const ARCHIVE_COLUMNS =
+  'channel_id, channel_name, subject, owner_id, claimed_by_id, closed_by_id, closed_by_is_owner, close_reason, open_time, close_time, rating';
+const LIST_LIMIT = 25;
+const MAX_PEOPLE = 3;
+
+function toMs(raw: unknown): number | null {
+  const n = typeof raw === 'string' ? Number(raw) : (raw as number);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function str(raw: unknown): string | null {
+  return typeof raw === 'string' && raw.trim() ? raw : null;
+}
+
+/** Perfiles para el modal de detalle: pocos ids, cacheados en `fetchGuildMemberProfile`. */
+async function peopleResponse(guildId: string, raw: string) {
+  const ids = [...new Set(raw.split(',').filter(isSnowflake))].slice(0, MAX_PEOPLE);
+  const profiles = await Promise.all(ids.map((uid) => fetchGuildMemberProfile(guildId, uid)));
+  const people: Record<string, { name: string; username: string; avatar: string | null }> = {};
+  for (const p of profiles) if (p) people[p.id] = { name: p.name, username: p.username, avatar: p.avatar };
+  return NextResponse.json({ people }, { headers: { 'Cache-Control': 'private, max-age=300' } });
+}
 
 function badRequest(error: string) {
   return NextResponse.json({ error }, { status: 400 });
@@ -40,25 +65,78 @@ function readConfig(body: unknown): Record<string, unknown> | null {
   return config as Record<string, unknown>;
 }
 
-export async function GET(_req: NextRequest, ctx: Ctx) {
+export async function GET(req: NextRequest, ctx: Ctx) {
   const { id } = await ctx.params;
   const access = await assertGuildAccess(id);
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
 
-  try {
-    const settings = await getGuildSettings(id);
-    const { data: tickets, error } = await getSupabase()
-      .from('tickets')
-      .select(TICKET_COLUMNS)
-      .eq('guild_id', id)
-      .order('created_at', { ascending: false })
-      .limit(50);
+  const peopleParam = req.nextUrl.searchParams.get('people');
+  if (peopleParam != null) return peopleResponse(id, peopleParam);
 
-    if (error) console.error('tickets list', error.message);
+  try {
+    const db = getSupabase();
+    const [settings, open, archived] = await Promise.all([
+      getGuildSettings(id),
+      db
+        .from('tickets')
+        .select(TICKET_COLUMNS)
+        .eq('guild_id', id)
+        .order('created_at', { ascending: false })
+        .limit(LIST_LIMIT),
+      db
+        .from('ticket_archives')
+        .select(ARCHIVE_COLUMNS)
+        .eq('guild_id', id)
+        .order('close_time', { ascending: false })
+        .limit(LIST_LIMIT),
+    ]);
+
+    if (open.error) console.error('tickets list', open.error.message);
+    if (archived.error) console.error('ticket archives list', archived.error.message);
+
+    const openTickets: TicketSummary[] = (open.data || [])
+      .filter((t) => isSnowflake(String(t.channel_id || '')))
+      .map((t) => {
+        const ch = String(t.channel_id);
+        const claimedById = str(settings[`ticket_claimed_${ch}`]);
+        const paused = Boolean(settings[`ticket_paused_${ch}`]);
+        return {
+          channelId: ch,
+          channelName: null,
+          subject: str(settings[`ticket_subject_${ch}`]),
+          ownerId: String(t.user_id),
+          claimedById,
+          status: paused ? 'paused' : claimedById ? 'claimed' : 'open',
+          openTime: toMs(t.created_at),
+          closeTime: null,
+          closedById: null,
+          closedByOwner: false,
+          closeReason: null,
+          rating: null,
+        };
+      });
+
+    const openIds = new Set(openTickets.map((t) => t.channelId));
+    const closedTickets: TicketSummary[] = (archived.data || [])
+      .filter((a) => !openIds.has(String(a.channel_id)))
+      .map((a) => ({
+        channelId: String(a.channel_id),
+        channelName: str(a.channel_name),
+        subject: str(a.subject),
+        ownerId: String(a.owner_id),
+        claimedById: str(a.claimed_by_id),
+        status: 'closed',
+        openTime: toMs(a.open_time),
+        closeTime: toMs(a.close_time),
+        closedById: str(a.closed_by_id),
+        closedByOwner: Boolean(a.closed_by_is_owner),
+        closeReason: str(a.close_reason),
+        rating: typeof a.rating === 'number' ? a.rating : null,
+      }));
 
     return NextResponse.json({
       panels: listPanels(settings),
-      tickets: tickets || [],
+      tickets: [...openTickets, ...closedTickets],
       maxPanels: MAX_PANELS,
     });
   } catch (e: unknown) {
@@ -133,6 +211,65 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   }
 }
 
+/** Cierra un ticket a la fuerza: canal, categoría vacía, fila y claves del bot. */
+export async function DELETE(req: NextRequest, ctx: Ctx) {
+  const { id } = await ctx.params;
+  const access = await assertGuildAccess(id, { revalidate: true });
+  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
+
+  const channelId = req.nextUrl.searchParams.get('channelId');
+  if (!channelId || !isSnowflake(channelId)) return badRequest('channelId required');
+
+  try {
+    const supabase = getSupabase();
+    const { data: ticket, error } = await supabase
+      .from('tickets')
+      .select('ticket_id')
+      .eq('guild_id', id)
+      .eq('channel_id', channelId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!ticket) return NextResponse.json({ error: 'Ese ticket no existe' }, { status: 404 });
+
+    const before = await fetchGuildChannels(id);
+    const parentId = before.find((c) => c.id === channelId)?.parent_id || null;
+
+    try {
+      await deleteGuildChannel(id, channelId);
+    } catch (e: unknown) {
+      if (e instanceof DiscordApiError && e.status === 403) {
+        return badRequest('El bot no tiene permiso para borrar ese canal.');
+      }
+      throw e;
+    }
+
+    if (parentId) {
+      const after = await fetchGuildChannels(id);
+      const parent = after.find((c) => c.id === parentId);
+      const empty = !after.some((c) => c.parent_id === parentId);
+      // Solo las categorías que crea el bot para cada ticket.
+      if (parent && empty && parent.name.startsWith('Ticket de ')) {
+        await deleteGuildChannel(id, parentId).catch(() => {});
+      }
+    }
+
+    const { error: delError } = await supabase.from('tickets').delete().eq('ticket_id', ticket.ticket_id);
+    if (delError) throw new Error(delError.message);
+
+    await patchGuildSettings(id, {
+      [`ticket_chan_${channelId}`]: null,
+      [`ticket_config_${channelId}`]: null,
+      [`ticket_claimed_${channelId}`]: null,
+      [`ticket_subject_${channelId}`]: null,
+      [`ticket_paused_${channelId}`]: null,
+    });
+
+    return NextResponse.json({ ok: true });
+  } catch (e: unknown) {
+    return apiFailure(e, 'tickets delete');
+  }
+}
+
 /** Guarda, vincula (`link`) o quita (`delete`) la config de un panel. */
 export async function PATCH(req: NextRequest, ctx: Ctx) {
   const { id } = await ctx.params;
@@ -143,6 +280,8 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     messageId?: unknown;
     channelId?: unknown;
     delete?: boolean;
+    /** Con `delete`: también borra el mensaje del panel en Discord. */
+    deleteMessage?: boolean;
     link?: boolean;
   } | null;
   const messageId = body?.messageId;
@@ -153,6 +292,22 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
 
   try {
     if (body?.delete) {
+      if (body.deleteMessage) {
+        const panel = listPanels(await getGuildSettings(id)).find((p) => p.messageId === messageId);
+        const panelChannel = panel?.config.canal_panel_id;
+        if (panelChannel && isSnowflake(panelChannel)) {
+          try {
+            await deleteChannelMessage(panelChannel, messageId);
+          } catch (e: unknown) {
+            if (!(e instanceof DiscordApiError && e.status === 404)) {
+              if (e instanceof DiscordApiError && e.status === 403) {
+                return badRequest('El bot no puede borrar ese mensaje. Bórralo a mano o usa Desvincular.');
+              }
+              throw e;
+            }
+          }
+        }
+      }
       await patchGuildSettings(id, { [key]: null, [legacyKey]: null });
       return NextResponse.json({ ok: true });
     }

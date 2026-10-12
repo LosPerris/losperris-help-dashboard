@@ -166,7 +166,7 @@ export default function GuildOverviewPage() {
                 key={m.path}
                 href={`/dashboard/${guildId}/${m.path}`}
                 prefetch={false}
-                className="group flex items-center gap-3.5 rounded-2xl border border-[var(--lp-border)] bg-lp-raised px-4 py-4 transition hover:border-[var(--lp-accent)]/35 hover:bg-lp-raised-hover"
+                className="group flex items-center gap-3.5 lp-float lp-float-hover rounded-2xl px-4 py-4"
               >
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--lp-accent)]/15 text-[var(--lp-accent)] transition group-hover:bg-[var(--lp-accent)]/25">
                   <IconCmp size={18} />

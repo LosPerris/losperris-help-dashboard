@@ -156,7 +156,7 @@ export function Sidebar({
   }
 
   return (
-    <aside className="flex h-full w-[260px] shrink-0 flex-col border-r border-[var(--lp-border)] bg-[var(--lp-bg-sidebar)] text-[var(--lp-text)]">
+    <aside className="flex h-full w-[260px] shrink-0 flex-col bg-[var(--lp-bg-sidebar)] shadow-[1px_0_0_rgba(255,255,255,0.03),8px_0_28px_-14px_rgba(0,0,0,0.9)] text-[var(--lp-text)]">
       <div className="shrink-0 space-y-3 p-3.5">
         <div className="px-0.5 pt-1">
           <BrandLockup href="/dashboard" />
