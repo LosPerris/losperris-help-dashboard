@@ -257,6 +257,7 @@ export default function TicketsPage() {
       {toastNode}
 
       <Card
+        variant="flat"
         title="Paneles"
         description={
           panels.length
@@ -278,43 +279,43 @@ export default function TicketsPage() {
       >
         {panels.length === 0 ? (
           <div className="flex flex-col items-center py-10 text-center sm:py-12">
-            <span className="mb-3 text-[var(--lp-muted)]">
-              <Icons.ticket size={32} />
-            </span>
+            <Icons.ticket size={28} className="mb-3 text-[var(--lp-muted-soft)]" />
             <p className="text-sm font-semibold text-white">Aún no hay paneles</p>
             <p className="mt-1 max-w-sm text-sm text-[var(--lp-muted)]">Usa Crear o Vincular arriba a la derecha.</p>
           </div>
         ) : (
-          <ul className="divide-y divide-white/[0.06]">
+          <ul className="divide-y divide-[var(--lp-border)] border-y border-[var(--lp-border)]">
             {panels.map((p) => (
-              <li key={p.messageId} className="flex items-center gap-3 py-2.5">
+              <li key={p.messageId} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
                 <span
                   className="h-2.5 w-2.5 shrink-0 rounded-full"
                   style={{ background: normalizeHex(p.config.color_embed, DEFAULT_PANEL_COLOR) }}
                 />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium text-white">#{panelLabel(p)}</div>
-                  <div className="truncate font-mono text-[11px] text-[var(--lp-muted)]">{p.messageId}</div>
+                  <div className="truncate font-mono text-[12px] text-[var(--lp-muted-soft)]">{p.messageId}</div>
                 </div>
-                <div className="flex shrink-0 rounded-full bg-[var(--lp-sunken)] p-0.5">
+                </div>
+                <div className="flex shrink-0 flex-wrap items-center gap-1 pl-[1.375rem] sm:pl-0">
                   <button
                     type="button"
                     onClick={() => openConfig(p)}
-                    className="rounded-full px-3 py-1 text-xs font-medium text-[var(--lp-muted)] transition hover:bg-[var(--lp-raised)] hover:text-white"
+                    className="rounded-lg px-2.5 py-1 text-[13px] font-medium text-[var(--lp-muted)] transition hover:bg-[var(--lp-bg-soft)] hover:text-white"
                   >
                     Configuración
                   </button>
                   <button
                     type="button"
                     onClick={() => setPending({ kind: 'unlink', messageId: p.messageId, label: panelLabel(p) })}
-                    className="rounded-full px-3 py-1 text-xs font-medium text-[var(--lp-muted)] transition hover:bg-[var(--lp-raised)] hover:text-white"
+                    className="rounded-lg px-2.5 py-1 text-[13px] font-medium text-[var(--lp-muted)] transition hover:bg-[var(--lp-bg-soft)] hover:text-white"
                   >
                     Desvincular
                   </button>
                   <button
                     type="button"
                     onClick={() => setPending({ kind: 'delete', messageId: p.messageId, label: panelLabel(p) })}
-                    className="rounded-full px-3 py-1 text-xs font-medium text-red-300 transition hover:bg-red-400/10 hover:text-red-200"
+                    className="rounded-lg px-2.5 py-1 text-[13px] font-medium text-red-300 transition hover:bg-[var(--lp-danger-bg)] hover:text-red-200"
                   >
                     Eliminar
                   </button>
@@ -331,6 +332,7 @@ export default function TicketsPage() {
       </Card>
 
       <Card
+        variant="flat"
         title="Tickets"
         description={
           ticketFilter === 'open'
@@ -363,9 +365,7 @@ export default function TicketsPage() {
       >
         {filteredTickets.length === 0 ? (
           <div className="flex flex-col items-center py-8 text-center">
-            <span className="mb-3 text-[var(--lp-muted)]">
-              <Icons.list size={28} />
-            </span>
+            <Icons.list size={26} className="mb-3 text-[var(--lp-muted-soft)]" />
             <p className="text-sm font-semibold text-white">
               {ticketFilter === 'open' ? 'No hay tickets abiertos' : 'Aún no hay tickets cerrados'}
             </p>
@@ -377,20 +377,20 @@ export default function TicketsPage() {
           </div>
         ) : (
           <>
-            <ul className="space-y-1">
+            <ul className="divide-y divide-[var(--lp-border)] border-y border-[var(--lp-border)]">
               {visibleTickets.map((t) => (
                 <li key={t.channelId}>
                   <button
                     type="button"
                     onClick={() => setDetail(t)}
-                    className="flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left transition hover:bg-white/[0.04]"
+                    className="flex w-full items-center gap-3 px-2 py-3 text-left transition hover:bg-[var(--lp-bg-soft)]"
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm text-white">#{ticketLabel(t)}</div>
-                      <div className="truncate text-xs text-[var(--lp-muted)]">{t.subject || 'Sin asunto'}</div>
+                      <div className="truncate text-sm font-medium text-white">#{ticketLabel(t)}</div>
+                      <div className="truncate text-[13px] text-[var(--lp-muted)]">{t.subject || 'Sin asunto'}</div>
                     </div>
                     <TicketStatusBadge status={t.status} />
-                    <span className="hidden w-32 shrink-0 text-right text-[11px] text-[var(--lp-muted)] sm:block">
+                    <span className="hidden w-36 shrink-0 text-right text-[12px] text-[var(--lp-muted-soft)] tabular-nums sm:block">
                       {formatWhen(t.status === 'closed' ? t.closeTime : t.openTime)}
                     </span>
                   </button>
@@ -398,7 +398,7 @@ export default function TicketsPage() {
               ))}
             </ul>
             {filteredTickets.length > TICKETS_PER_PAGE && (
-              <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/[0.06] pt-3">
+              <div className="flex items-center justify-between gap-3 pt-1">
                 <button
                   type="button"
                   disabled={safeTicketPage <= 0}
@@ -407,7 +407,7 @@ export default function TicketsPage() {
                 >
                   Anterior
                 </button>
-                <span className="text-[11px] text-[var(--lp-muted)]">
+                <span className="text-[12px] text-[var(--lp-muted-soft)] tabular-nums">
                   {safeTicketPage + 1} / {ticketPages}
                 </span>
                 <button

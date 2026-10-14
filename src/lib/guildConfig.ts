@@ -41,9 +41,14 @@ export const MESSAGE_STYLE_BOOLEANS = MESSAGE_STYLE_PREFIXES.flatMap((p) => [
   `${p}_timestamp`,
 ]) as unknown as readonly string[];
 
-/** Solo se guarda el enlace (http/https), no el archivo. */
+/** http(s) o {{icon_*}}. Vacío = sin imagen. */
 export const MESSAGE_STYLE_IMAGE_URLS = MESSAGE_STYLE_PREFIXES.map(
   (p) => `${p}_image_url`
+) as unknown as readonly string[];
+
+/** http(s) o {{icon_*}}. Vacío = sin miniatura. */
+export const MESSAGE_STYLE_THUMBNAIL_URLS = MESSAGE_STYLE_PREFIXES.map(
+  (p) => `${p}_thumbnail_url`
 ) as unknown as readonly string[];
 
 /** Texto custom del footer. Vacío = default del bot. */
@@ -51,9 +56,29 @@ export const MESSAGE_STYLE_FOOTERS = MESSAGE_STYLE_PREFIXES.map(
   (p) => `${p}_footer`
 ) as unknown as readonly string[];
 
-/** Nombre del autor del embed. Vacío = nombre del servidor. */
+/** Nombre del autor. Vacío = sin autor. */
 export const MESSAGE_STYLE_AUTHOR_NAMES = MESSAGE_STYLE_PREFIXES.map(
   (p) => `${p}_author_name`
+) as unknown as readonly string[];
+
+/** Link al hacer clic en el autor (http). */
+export const MESSAGE_STYLE_AUTHOR_URLS = MESSAGE_STYLE_PREFIXES.map(
+  (p) => `${p}_author_url`
+) as unknown as readonly string[];
+
+/** Icono del autor: http o {{icon_*}}. */
+export const MESSAGE_STYLE_AUTHOR_ICON_URLS = MESSAGE_STYLE_PREFIXES.map(
+  (p) => `${p}_author_icon_url`
+) as unknown as readonly string[];
+
+/** Icono del footer: http o {{icon_*}}. */
+export const MESSAGE_STYLE_FOOTER_ICON_URLS = MESSAGE_STYLE_PREFIXES.map(
+  (p) => `${p}_footer_icon_url`
+) as unknown as readonly string[];
+
+/** Valor de fecha: `{{timestamp}}` = hora de envío. Vacío = sin fecha. */
+export const MESSAGE_STYLE_TIMESTAMP_VALUES = MESSAGE_STYLE_PREFIXES.map(
+  (p) => `${p}_timestamp_value`
 ) as unknown as readonly string[];
 
 export const BOOLEAN_SETTINGS = [
@@ -159,8 +184,13 @@ export const STRING_SETTINGS = [
   'tts_default_voice',
   ...COLOR_SETTINGS,
   ...MESSAGE_STYLE_IMAGE_URLS,
+  ...MESSAGE_STYLE_THUMBNAIL_URLS,
   ...MESSAGE_STYLE_FOOTERS,
+  ...MESSAGE_STYLE_FOOTER_ICON_URLS,
+  ...MESSAGE_STYLE_TIMESTAMP_VALUES,
   ...MESSAGE_STYLE_AUTHOR_NAMES,
+  ...MESSAGE_STYLE_AUTHOR_URLS,
+  ...MESSAGE_STYLE_AUTHOR_ICON_URLS,
 ] as const;
 
 export const TTS_VOICES = [
@@ -210,7 +240,6 @@ export const EMBED_EDITOR_FIELDS = [
     descKey: 'warn_desc',
     colorKey: 'warn_color',
     label: 'Advertencia',
-    vars: '{{user}}',
   },
   {
     key: 'ban',
@@ -219,7 +248,6 @@ export const EMBED_EDITOR_FIELDS = [
     descKey: 'ban_desc',
     colorKey: 'ban_color',
     label: 'Ban (público)',
-    vars: '{{user}} {{reason}}',
   },
   {
     key: 'ban_dm',
@@ -228,7 +256,6 @@ export const EMBED_EDITOR_FIELDS = [
     descKey: 'ban_dm_desc',
     colorKey: 'ban_dm_color',
     label: 'Ban (DM)',
-    vars: '{{guild}} {{reason}}',
   },
   {
     key: 'kick',
@@ -237,7 +264,6 @@ export const EMBED_EDITOR_FIELDS = [
     descKey: 'kick_desc',
     colorKey: 'kick_color',
     label: 'Kick (público)',
-    vars: '{{user}} {{reason}}',
   },
   {
     key: 'kick_dm',
@@ -246,7 +272,6 @@ export const EMBED_EDITOR_FIELDS = [
     descKey: 'kick_dm_desc',
     colorKey: 'kick_dm_color',
     label: 'Kick (DM)',
-    vars: '{{guild}} {{reason}}',
   },
   {
     key: 'timeout',
@@ -255,7 +280,6 @@ export const EMBED_EDITOR_FIELDS = [
     descKey: 'timeout_desc',
     colorKey: 'timeout_color',
     label: 'Timeout (público)',
-    vars: '{{user}} {{reason}} {{duration}}',
   },
   {
     key: 'timeout_dm',
@@ -264,7 +288,6 @@ export const EMBED_EDITOR_FIELDS = [
     descKey: 'timeout_dm_desc',
     colorKey: 'timeout_dm_color',
     label: 'Timeout (DM)',
-    vars: '{{guild}} {{reason}} {{duration}}',
   },
   {
     key: 'unwarn',
@@ -273,7 +296,6 @@ export const EMBED_EDITOR_FIELDS = [
     descKey: 'unwarn_desc',
     colorKey: 'unwarn_color',
     label: 'Unwarn (público)',
-    vars: '{{user}} {{count}}',
   },
   {
     key: 'unwarn_dm',
@@ -282,7 +304,6 @@ export const EMBED_EDITOR_FIELDS = [
     descKey: 'unwarn_dm_desc',
     colorKey: 'unwarn_dm_color',
     label: 'Unwarn (DM)',
-    vars: '{{guild}} {{count}}',
   },
   {
     key: 'unban',
@@ -291,7 +312,6 @@ export const EMBED_EDITOR_FIELDS = [
     descKey: 'unban_desc',
     colorKey: 'unban_color',
     label: 'Unban',
-    vars: '{{userId}} {{reason}}',
   },
   {
     key: 'auto_ban',
@@ -300,7 +320,6 @@ export const EMBED_EDITOR_FIELDS = [
     descKey: 'auto_ban_dm_desc',
     colorKey: 'auto_ban_dm_color',
     label: 'Auto-ban (DM)',
-    vars: '{{guild}} {{threshold}}',
   },
   {
     key: 'auto_ban_public',
@@ -309,7 +328,6 @@ export const EMBED_EDITOR_FIELDS = [
     descKey: 'auto_ban_public',
     colorKey: 'auto_ban_public_color',
     label: 'Auto-ban (público)',
-    vars: '{{user}} {{threshold}}',
     noTitle: true,
   },
   {
@@ -319,7 +337,6 @@ export const EMBED_EDITOR_FIELDS = [
     descKey: 'verification_desc',
     colorKey: 'verification_color',
     label: 'Verificación (panel)',
-    vars: '{{guild}} {{user}}',
   },
   {
     key: 'ticket_welcome',
@@ -329,7 +346,6 @@ export const EMBED_EDITOR_FIELDS = [
     /** El color sale del panel de tickets. */
     colorKey: '',
     label: 'Ticket (bienvenida)',
-    vars: '{{user}} {{asunto}} {{descripcion}} {{guild}}',
   },
   {
     key: 'ticket_claimed',
@@ -338,7 +354,6 @@ export const EMBED_EDITOR_FIELDS = [
     descKey: 'ticket_claimed_desc',
     colorKey: 'ticket_claimed_color',
     label: 'Ticket (reclamado)',
-    vars: '{{staff}} {{guild}}',
   },
   {
     key: 'ticket_claimed_dm',
@@ -347,7 +362,6 @@ export const EMBED_EDITOR_FIELDS = [
     descKey: 'ticket_claimed_dm_desc',
     colorKey: 'ticket_claimed_dm_color',
     label: 'Ticket (reclamado, DM)',
-    vars: '{{staff}} {{guild}}',
   },
   {
     key: 'ticket_paused',
@@ -356,7 +370,6 @@ export const EMBED_EDITOR_FIELDS = [
     descKey: 'ticket_paused_desc',
     colorKey: 'ticket_paused_color',
     label: 'Ticket (pausado)',
-    vars: '{{staff}} {{guild}}',
   },
   {
     key: 'ticket_resumed',
@@ -365,7 +378,6 @@ export const EMBED_EDITOR_FIELDS = [
     descKey: 'ticket_resumed_desc',
     colorKey: 'ticket_resumed_color',
     label: 'Ticket (reanudado)',
-    vars: '{{staff}} {{guild}}',
   },
   {
     key: 'ticket_closing',
@@ -374,7 +386,6 @@ export const EMBED_EDITOR_FIELDS = [
     descKey: 'ticket_closing_desc',
     colorKey: 'ticket_closing_color',
     label: 'Ticket (cierre)',
-    vars: '{{reason}} {{guild}}',
   },
 ] as const;
 

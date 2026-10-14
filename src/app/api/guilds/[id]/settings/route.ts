@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { assertGuildAccess } from '@/lib/permissions';
+import { writeRateLimit } from '@/lib/rateLimit';
 import { getGuildSettings, patchGuildSettings } from '@/lib/supabase';
 import { withDefaults } from '@/lib/guildConfig';
 import { buildSettingsPatch } from '@/lib/settingsPatch';
@@ -31,8 +32,11 @@ export async function GET(_req: NextRequest, ctx: Ctx) {
 
 export async function PATCH(req: NextRequest, ctx: Ctx) {
   const { id } = await ctx.params;
-  const access = await assertGuildAccess(id);
+  // Escritura: Manage Guild se comprueba de nuevo con Discord (sin la caché de 10 min).
+  const access = await assertGuildAccess(id, { revalidate: true });
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
+  const limited = writeRateLimit(access.user.id, id);
+  if (limited) return limited;
 
   let body: Record<string, unknown>;
   try {

@@ -131,6 +131,35 @@ export const Icons = {
       <path d="M12 2l1.8 5.5L19 9.3l-5.2 1.8L12 17l-1.8-5.9L5 9.3l5.2-1.8L12 2z" />
     </svg>
   ),
+  help: (p: Props) => (
+    <svg {...base(p)}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17h.01" />
+    </svg>
+  ),
+  pencil: (p: Props) => (
+    <svg {...base(p)}>
+      <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z" />
+      <path d="m13.5 6.5 4 4" />
+    </svg>
+  ),
+  reset: (p: Props) => (
+    <svg {...base(p)}>
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path d="M3 3v5h5" />
+    </svg>
+  ),
+  copy: (p: Props) => (
+    <svg {...base(p)}>
+      <rect x="8" y="8" width="12" height="12" rx="2" />
+      <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+    </svg>
+  ),
+  star: (p: Props) => (
+    <svg {...base(p)}>
+      <path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7L12 3z" />
+    </svg>
+  ),
   template: (p: Props) => (
     <svg {...base(p)}>
       <rect x="3" y="3" width="18" height="18" rx="2" />
@@ -151,6 +180,19 @@ export const Icons = {
   x: (p: Props) => (
     <svg {...base(p)}>
       <path d="M18 6 6 18M6 6l12 12" />
+    </svg>
+  ),
+  clock: (p: Props) => (
+    <svg {...base(p)}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </svg>
+  ),
+  image: (p: Props) => (
+    <svg {...base(p)}>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <circle cx="8.5" cy="10" r="1.5" />
+      <path d="m21 15-4.5-4.5L9 18" />
     </svg>
   ),
 };

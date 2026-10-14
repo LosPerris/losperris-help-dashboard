@@ -1,4 +1,5 @@
 import {
+  EMBED_EDITOR_FIELDS,
   BOOLEAN_SETTINGS,
   CHANNEL_SETTINGS,
   COLOR_SETTINGS,
@@ -8,6 +9,7 @@ import {
   TTS_VOICES,
 } from './guildConfig';
 import { isSnowflake } from './snowflake';
+import { ICON_VAR_KEYS, isHttpUrl } from '@/lib/messageVars';
 
 const ALLOWED = new Set<string>([
   ...BOOLEAN_SETTINGS,
@@ -29,21 +31,46 @@ const VOICES = new Set<string>(TTS_VOICES.map((v) => v.id));
 
 const MAX_KEYS = 80;
 
+/**
+ * Campos de contenido de los mensajes del bot. Aquí "" NO significa "por defecto":
+ * se guarda tal cual y el bot no envía nada en ese campo. `null` = volver al valor por defecto.
+ */
+const CONTENT_SUFFIXES = ['_footer', '_author_name', '_image_url', '_thumbnail_url', '_author_icon_url', '_footer_icon_url'];
+const CONTENT_KEYS = new Set<string>(
+  EMBED_EDITOR_FIELDS.flatMap((f) => {
+    const keys: string[] = [f.descKey, ...CONTENT_SUFFIXES.map((s) => `${f.stylePrefix}${s}`)];
+    if ('titleKey' in f && f.titleKey) keys.push(f.titleKey);
+    return keys;
+  })
+);
+
 function textLimit(key: string) {
   if (key.endsWith('_title') || key.endsWith('_author_name')) return 256;
   if (key.endsWith('_desc') || key === 'auto_ban_public') return 4096;
-  if (key.endsWith('_image_url')) return 500;
+  if (
+    key.endsWith('_image_url') ||
+    key.endsWith('_thumbnail_url') ||
+    key.endsWith('_author_icon_url') ||
+    key.endsWith('_footer_icon_url') ||
+    key.endsWith('_author_url') ||
+    key.endsWith('_timestamp_value')
+  )
+    return 500;
   if (/_footer$/.test(key)) return 2048;
   return 200;
 }
 
-function isHttpUrl(value: string) {
-  try {
-    const url = new URL(value.trim());
-    return url.protocol === 'https:' || url.protocol === 'http:';
-  } catch {
-    return false;
-  }
+const ICON_TOKEN = new RegExp(`^\\{\\{(${ICON_VAR_KEYS.join('|')})\\}\\}$`);
+
+/** Al guardar solo se aceptan enlaces https (nada de http:, javascript:, data:…). */
+function isHttpsUrl(raw: string) {
+  return isHttpUrl(raw) && new URL(raw.trim()).protocol === 'https:';
+}
+
+function isMediaUrlValue(raw: string) {
+  const t = raw.trim();
+  if (isHttpsUrl(t)) return true;
+  return ICON_TOKEN.test(t);
 }
 
 export function mergeSettings(current: Record<string, unknown>, patch: Record<string, unknown>) {
@@ -66,13 +93,19 @@ export function buildSettingsPatch(
   for (const [key, value] of Object.entries(body)) {
     if (!ALLOWED.has(key)) continue;
 
+    if (typeof value === 'string' && !value.trim() && CONTENT_KEYS.has(key)) {
+      patch[key] = '';
+      continue;
+    }
+
     if (value === null || value === '' || value === 'default' || value === '-') {
       patch[key] = null;
       continue;
     }
 
     if ((BOOLEAN_SETTINGS as readonly string[]).includes(key) || (LOG_TOGGLES as readonly string[]).includes(key)) {
-      patch[key] = Boolean(value);
+      // "false"/"0" en texto no deben guardarse como true.
+      patch[key] = typeof value === 'string' ? value === 'true' || value === '1' : Boolean(value);
       continue;
     }
 
@@ -128,12 +161,35 @@ export function buildSettingsPatch(
       continue;
     }
 
-    if (key.endsWith('_image_url')) {
+    if (key.endsWith('_author_url')) {
       const raw = value.trim();
-      if (!isHttpUrl(raw) || raw.length > textLimit(key)) {
-        return { error: 'El link de imagen no es válido (debe empezar con https://)' };
+      if (!isHttpsUrl(raw) || raw.length > textLimit(key)) {
+        return { error: 'La URL del autor debe ser https://…' };
       }
       patch[key] = new URL(raw).href;
+      continue;
+    }
+
+    if (key.endsWith('_timestamp_value')) {
+      const raw = value.trim();
+      if (raw.length > textLimit(key)) return { error: `${key} is too long` };
+      // Tolerante: {{timestamp}} / {{now}} / {{fecha}} / ISO. Un valor a medias no bloquea el guardado:
+      // el bot lo trata como "hora de envío" y el editor muestra el aviso en el campo.
+      patch[key] = raw;
+      continue;
+    }
+
+    if (
+      key.endsWith('_image_url') ||
+      key.endsWith('_thumbnail_url') ||
+      key.endsWith('_author_icon_url') ||
+      key.endsWith('_footer_icon_url')
+    ) {
+      const raw = value.trim();
+      if (!isMediaUrlValue(raw) || raw.length > textLimit(key)) {
+        return { error: 'URL no válida: usa un enlace https://… o una variable de imagen ({{icon_server}}, {{icon_banner}}…)' };
+      }
+      patch[key] = isHttpsUrl(raw) ? new URL(raw).href : raw;
       continue;
     }
 

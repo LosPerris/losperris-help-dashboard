@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { COLOR_PRESETS, normalizeHex } from '@/lib/guildConfig';
 import { inputClass } from './inputs';
+import { useSmartPosition } from '@/hooks/useSmartPosition';
+import { usePresence } from '@/hooks/usePresence';
 
 type Hsv = { h: number; s: number; v: number };
 
@@ -66,7 +68,6 @@ export function ColorPicker({
   const root = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const svRef = useRef<HTMLDivElement>(null);
-  const [panelPos, setPanelPos] = useState<{ top: number; left: number } | null>(null);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -83,36 +84,8 @@ export function ColorPicker({
     if (disabled) setOpen(false);
   }, [disabled]);
 
-  useLayoutEffect(() => {
-    if (!open) {
-      setPanelPos(null);
-      return;
-    }
-    function place() {
-      const el = root.current;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const width = 260;
-      const left = Math.min(Math.max(8, r.left), window.innerWidth - width - 8);
-      setPanelPos({ top: r.bottom + 6, left });
-    }
-    place();
-    let frame = 0;
-    const schedule = () => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        place();
-      });
-    };
-    window.addEventListener('resize', schedule);
-    window.addEventListener('scroll', schedule, true);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('resize', schedule);
-      window.removeEventListener('scroll', schedule, true);
-    };
-  }, [open]);
+  const { present, state: popState } = usePresence(open, 110);
+  const panelStyle = useSmartPosition(present, root, panelRef, { preferred: 'down', align: 'start' });
 
   useEffect(() => {
     if (!open) return;
@@ -164,19 +137,19 @@ export function ColorPicker({
   const hueColor = hsvToHex(hsv.h, 1, 1);
 
   return (
-    <div className={`relative space-y-1.5 ${disabled ? 'opacity-40' : ''}`} ref={root}>
-      <div className="flex items-stretch gap-2">
+    <div className={`relative h-11 ${disabled ? 'opacity-40' : ''}`} ref={root}>
+      <div className="flex h-11 items-stretch gap-2">
         <button
           type="button"
           disabled={disabled}
           onClick={() => setOpen((v) => !v)}
-          className="relative w-12 shrink-0 overflow-hidden rounded-[var(--lp-radius)] border border-[var(--lp-border-strong)] shadow-inner"
+          className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-lp-border-strong shadow-inner"
           style={{ background: hex }}
           title="Elegir color"
           aria-expanded={open}
         />
         <input
-          className={`${inputClass} min-w-0 flex-1 font-mono uppercase disabled:cursor-not-allowed`}
+          className={`${inputClass} !h-11 !py-0 min-w-0 flex-1 font-mono uppercase disabled:cursor-not-allowed`}
           disabled={disabled}
           value={draftHex}
           maxLength={7}
@@ -188,12 +161,13 @@ export function ColorPicker({
 
       {open &&
         mounted &&
-        panelPos &&
+        present &&
         createPortal(
           <div
             ref={panelRef}
-            className="lp-enter-soft w-[260px] space-y-3 rounded-[var(--lp-radius-lg)] border border-[var(--lp-border-strong)] bg-[var(--lp-panel)] p-3 shadow-2xl shadow-black/80"
-            style={{ position: 'fixed', top: panelPos.top, left: panelPos.left, zIndex: 80 }}
+            data-state={popState}
+            className="lp-pop w-[260px] space-y-3 rounded-[var(--lp-radius-lg)] border border-[var(--lp-border-strong)] bg-[var(--lp-panel)] p-3 shadow-2xl shadow-black/80"
+            style={{ ...panelStyle, zIndex: 80, overflowY: 'auto' }}
           >
             <div
               ref={svRef}
@@ -270,7 +244,6 @@ export function ColorPicker({
           </div>,
           document.body
         )}
-      <p className="text-[11px] text-[var(--lp-muted)]">Pulsa el cuadro o escribe un hex.</p>
     </div>
   );
 }

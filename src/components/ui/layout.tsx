@@ -25,6 +25,11 @@ export function PageHeader({ title, description }: { title: string; description?
 }
 
 /** Aviso dentro de una tarjeta: icono, frase y el destino en color. */
+/** Enlace dentro de texto: naranja, subrayado siempre visible, foco accesible. */
+export const inlineLinkClass =
+  'font-medium text-[var(--lp-accent)] underline decoration-[var(--lp-accent)]/50 decoration-1 underline-offset-[3px] rounded-sm transition hover:text-[var(--lp-accent-hover)] hover:decoration-[var(--lp-accent-hover)] hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lp-accent)]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--lp-bg)]';
+
+/** Aviso informativo: el contenedor no es clicable; solo el texto del enlace. */
 export function HintLink({
   href,
   description,
@@ -35,11 +40,7 @@ export function HintLink({
   action: string;
 }) {
   return (
-    <Link
-      href={href}
-      prefetch={false}
-      className="flex items-start gap-3 rounded-xl border border-[var(--lp-border)] bg-[var(--lp-sunken)] px-3.5 py-3 text-sm leading-relaxed text-[var(--lp-muted)] transition hover:border-[var(--lp-border-strong)]"
-    >
+    <div className="flex items-start gap-3 rounded-xl border border-[var(--lp-border)] bg-[var(--lp-sunken)] px-3.5 py-3 text-sm leading-relaxed text-[var(--lp-muted)]">
       <span
         className="mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border border-[var(--lp-border-strong)] text-[11px] leading-none text-[var(--lp-muted)]"
         aria-hidden
@@ -47,9 +48,13 @@ export function HintLink({
         i
       </span>
       <span>
-        {description} <span className="font-medium text-[var(--lp-accent)]">{action}</span>.
+        {description}{' '}
+        <Link href={href} prefetch={false} className={inlineLinkClass}>
+          {action}
+        </Link>
+        .
       </span>
-    </Link>
+    </div>
   );
 }
 
@@ -58,14 +63,23 @@ export function Card({
   children,
   description,
   actions,
+  variant = 'default',
 }: {
   title?: string;
+  /** flat: superficie sólida con borde fino, sin sombra ni brillo. */
+  variant?: 'default' | 'flat';
   description?: string;
   actions?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section className="lp-card p-6 md:p-8">
+    <section
+      className={
+        variant === 'flat'
+          ? 'rounded-2xl border border-[var(--lp-border)] bg-lp-card p-5 md:p-6'
+          : 'lp-card p-6 md:p-8'
+      }
+    >
       {(title || description || actions) && (
         <div className="mb-6 md:mb-7">
           <div className="flex items-start justify-between gap-4">
@@ -82,7 +96,7 @@ export function Card({
           <SectionRule className="mt-4" />
         </div>
       )}
-      <div className="space-y-6">{children}</div>
+      <div className="space-y-4">{children}</div>
     </section>
   );
 }
@@ -102,20 +116,24 @@ export function Field({
   inGrid?: boolean;
 }) {
   return (
-    <div className="flex h-full w-full min-w-0 flex-col gap-3">
-      <div className="space-y-1">
+    <div className="flex h-full w-full min-w-0 flex-col gap-1.5">
+      <div className="space-y-0.5">
         <div className="lp-field-label text-[11px] font-semibold tracking-[0.12em] text-[var(--lp-muted)] uppercase">
           {label}
         </div>
-        {(subtitle || inGrid) && (
+        {subtitle ? (
           <p
             className={`text-[13px] leading-snug text-[var(--lp-muted-soft)] ${inGrid ? 'min-h-[2.6rem]' : ''}`}
           >
-            {subtitle || '\u00a0'}
+            {subtitle}
           </p>
-        )}
+        ) : inGrid ? (
+          <p className="min-h-0 text-[13px] leading-snug" aria-hidden>
+            {'\u00a0'}
+          </p>
+        ) : null}
       </div>
-      <div className="mt-auto w-full min-w-0">{children}</div>
+      <div className={inGrid ? 'mt-auto w-full min-w-0' : 'w-full min-w-0'}>{children}</div>
       {hint ? (
         <p className="text-xs leading-snug text-[var(--lp-muted-soft)]">{hint}</p>
       ) : null}

@@ -11,22 +11,22 @@ const PEOPLE_TTL = 5 * 60_000;
 const STATUS: Record<TicketSummary['status'], { label: string; className: string; dot: string }> = {
   open: {
     label: 'Esperando staff',
-    className: 'border-amber-400/30 bg-amber-400/10 text-amber-200',
+    className: 'text-amber-300',
     dot: 'bg-amber-300 animate-pulse',
   },
   claimed: {
     label: 'En atención',
-    className: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200',
+    className: 'text-emerald-300',
     dot: 'bg-emerald-300',
   },
   paused: {
     label: 'Pausado',
-    className: 'border-violet-400/30 bg-violet-400/10 text-violet-200',
+    className: 'text-violet-300',
     dot: 'bg-violet-300',
   },
   closed: {
     label: 'Cerrado',
-    className: 'border-red-400/30 bg-red-400/10 text-red-200',
+    className: 'text-red-300',
     dot: 'bg-red-300',
   },
 };
@@ -35,7 +35,7 @@ export function TicketStatusBadge({ status }: { status: TicketSummary['status'] 
   const s = STATUS[status];
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${s.className}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 text-[12px] font-medium ${s.className}`}
     >
       <span className={`h-1.5 w-1.5 rounded-full motion-reduce:animate-none ${s.dot}`} />
       {s.label}

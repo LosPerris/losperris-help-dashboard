@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { Card, PageHeader } from '@/components/ui';
+import { PageHeader } from '@/components/ui';
 import { SectionLoader } from '@/components/PageLoader';
 import { cachedFetchJson, invalidateClientCache } from '@/lib/clientCache';
 import { Icons } from '@/components/Icons';
@@ -56,12 +56,52 @@ function actionLabel(raw: unknown) {
   return ACTION_LABELS[key] || String(raw || 'Acción');
 }
 
+/** Color sutil por tipo (solo texto/icono). */
+const ACTION_TONE: Record<string, string> = {
+  ban: 'text-red-400',
+  kick: 'text-amber-400',
+  timeout: 'text-sky-400',
+  warn: 'text-[var(--lp-accent)]',
+  unban: 'text-emerald-400',
+  unwarn: 'text-emerald-400',
+};
+
+function actionTone(raw: unknown) {
+  return ACTION_TONE[String(raw || '').toLowerCase()] || 'text-[var(--lp-muted)]';
+}
+
+function fmtRelative(v: unknown) {
+  const d = parseTime(v);
+  if (!d) return '—';
+  const diff = (d.getTime() - Date.now()) / 1000;
+  const abs = Math.abs(diff);
+  const rtf = new Intl.RelativeTimeFormat('es', { numeric: 'auto' });
+  if (abs < 60) return rtf.format(Math.round(diff), 'second');
+  if (abs < 3600) return rtf.format(Math.round(diff / 60), 'minute');
+  if (abs < 86400) return rtf.format(Math.round(diff / 3600), 'hour');
+  if (abs < 86400 * 30) return rtf.format(Math.round(diff / 86400), 'day');
+  return d.toLocaleDateString('es-ES', { dateStyle: 'medium' });
+}
+
+function When({ value }: { value: unknown }) {
+  const d = parseTime(value);
+  return (
+    <time
+      dateTime={d ? d.toISOString() : undefined}
+      title={fmtDate(value)}
+      className="shrink-0 text-[12px] whitespace-nowrap text-[var(--lp-muted-soft)] tabular-nums"
+    >
+      {fmtRelative(value)}
+    </time>
+  );
+}
+
 function Avatar({ person }: { person: { name: string; avatar: string | null } }) {
   if (person.avatar) {
     return <FadeImg src={person.avatar} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />;
   }
   return (
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.12] text-xs font-medium text-[var(--lp-text)]">
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--lp-border)] text-xs font-medium text-[var(--lp-muted)]">
       {person.name.slice(0, 1).toUpperCase()}
     </span>
   );
@@ -69,10 +109,8 @@ function Avatar({ person }: { person: { name: string; avatar: string | null } })
 
 function Empty({ title, hint }: { title: string; hint: string }) {
   return (
-    <div className="flex flex-col items-center py-10 text-center">
-      <span className="mb-3 text-[var(--lp-muted)]">
-        <Icons.clipboard size={28} />
-      </span>
+    <div className="flex flex-col items-center px-4 py-12 text-center">
+      <Icons.clipboard size={26} className="mb-3 text-[var(--lp-muted-soft)]" />
       <p className="text-sm font-semibold text-white">{title}</p>
       <p className="mt-1 max-w-sm text-sm text-[var(--lp-muted)]">{hint}</p>
     </div>
@@ -80,7 +118,13 @@ function Empty({ title, hint }: { title: string; hint: string }) {
 }
 
 function RowList({ children }: { children: React.ReactNode }) {
-  return <ul className="divide-y divide-white/[0.06]">{children}</ul>;
+  return <ul className="divide-y divide-[var(--lp-border)]">{children}</ul>;
+}
+
+const rowCls = 'flex items-start gap-3 px-5 py-3.5 transition hover:bg-[var(--lp-bg-soft)] md:px-6';
+
+function textOf(...vals: unknown[]) {
+  return vals.map((v) => String(v ?? '')).join(' ').toLowerCase();
 }
 
 export default function OpsPage() {
@@ -93,6 +137,7 @@ export default function OpsPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState('warns');
+  const [query, setQuery] = useState('');
 
   const load = useCallback(
     (fresh = false) => {
@@ -125,6 +170,25 @@ export default function OpsPage() {
     load(false);
   }, [load]);
 
+  const q = query.trim().toLowerCase();
+  const filtered = useMemo(() => {
+    const name = (id: unknown) => {
+      const p = personLabel(people, id);
+      return `${p.name} ${p.username}`;
+    };
+    const match = (t: string) => !q || t.includes(q);
+    return {
+      warns: warnings
+        .slice(0, 40)
+        .filter((w) => match(textOf(name(w.user_id), name(w.moderator_id), w.reason))),
+      actions: actions
+        .slice(0, 40)
+        .filter((a) => match(textOf(name(a.user_id), actionLabel(a.type), a.reason))),
+      giveaways: giveaways.slice(0, 20).filter((g) => match(textOf(g.prize))),
+      polls: polls.slice(0, 20).filter((p) => match(textOf(p.question))),
+    };
+  }, [q, warnings, actions, giveaways, polls, people]);
+
   const counts: Record<string, number> = {
     warns: warnings.length,
     actions: actions.length,
@@ -133,8 +197,13 @@ export default function OpsPage() {
   };
 
   const currentTab = TABS.find((t) => t.id === tab)!;
+  const shown = filtered[tab as keyof typeof filtered].length;
 
   if (loading) return <SectionLoader />;
+
+  const noMatch = (
+    <Empty title="Sin resultados" hint={`Nada coincide con «${query.trim()}» en ${currentTab.label.toLowerCase()}.`} />
+  );
 
   return (
     <div className="lp-stagger mx-auto max-w-3xl space-y-6">
@@ -144,10 +213,13 @@ export default function OpsPage() {
       />
 
       {error && (
-        <p className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">{error}</p>
+        <p className="flex items-center gap-2 rounded-xl border border-red-500/30 bg-[var(--lp-danger-bg)] px-4 py-3 text-sm text-red-200">
+          <Icons.alert size={15} className="shrink-0 text-red-400" />
+          {error}
+        </p>
       )}
 
-      <div className="flex flex-wrap gap-2">
+      <div role="tablist" aria-label="Secciones" className="flex flex-wrap gap-2">
         {TABS.map((t) => {
           const Icon = Icons[t.icon];
           const active = tab === t.id;
@@ -155,20 +227,18 @@ export default function OpsPage() {
             <button
               key={t.id}
               type="button"
+              role="tab"
+              aria-selected={active}
               onClick={() => setTab(t.id)}
-              className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm transition ${
+              className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm transition ${
                 active
-                  ? 'border-[var(--lp-accent)]/40 bg-[var(--lp-accent)]/10 text-white'
-                  : 'border-[var(--lp-border)] bg-lp-surface text-[var(--lp-muted)] hover:border-[var(--lp-border-strong)] hover:text-white'
+                  ? 'border-[var(--lp-accent)]/60 text-white'
+                  : 'border-[var(--lp-border)] text-[var(--lp-muted)] hover:border-[var(--lp-border-strong)] hover:text-white'
               }`}
             >
-              <Icon size={14} className={active ? 'text-[var(--lp-accent)]' : 'text-[var(--lp-muted)]'} />
+              <Icon size={15} className={active ? 'text-[var(--lp-accent)]' : 'text-[var(--lp-muted-soft)]'} />
               <span className="font-medium">{t.label}</span>
-              <span
-                className={`rounded-md px-1.5 py-0.5 text-[11px] tabular-nums ${
-                  active ? 'bg-white/[0.12] text-[var(--lp-text)]' : 'bg-white/5 text-[var(--lp-muted)]'
-                }`}
-              >
+              <span className={`text-[12px] tabular-nums ${active ? 'text-[var(--lp-accent)]' : 'text-[var(--lp-muted-soft)]'}`}>
                 {counts[t.id]}
               </span>
             </button>
@@ -176,109 +246,148 @@ export default function OpsPage() {
         })}
       </div>
 
-      <Card
-        title={currentTab.label}
-        description={
-          counts[tab]
-            ? `${counts[tab]} registro${counts[tab] === 1 ? '' : 's'} recientes`
-            : 'Todavía no hay registros en esta sección.'
-        }
-        actions={
-          <button
-            type="button"
-            onClick={() => load(true)}
-            className="lp-btn-text"
-          >
-            Recargar
-          </button>
-        }
-      >
+      <section className="rounded-2xl border border-[var(--lp-border)] bg-lp-card">
+        <header className="flex flex-col gap-3 border-b border-[var(--lp-border)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between md:px-6">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-white">{currentTab.label}</h2>
+            <p className="mt-0.5 text-[13px] text-[var(--lp-muted)]">
+              {counts[tab]
+                ? q
+                  ? `${shown} de ${counts[tab]} registros`
+                  : `${counts[tab]} registro${counts[tab] === 1 ? '' : 's'} recientes`
+                : 'Todavía no hay registros en esta sección.'}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="relative flex-1 sm:w-56 sm:flex-none">
+              <span className="sr-only">Buscar</span>
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Buscar…"
+                className="lp-input w-full"
+              />
+            </label>
+            <button type="button" onClick={() => load(true)} className="lp-btn-text shrink-0">
+              Recargar
+            </button>
+          </div>
+        </header>
+
         {tab === 'warns' &&
-          (warnings.length ? (
+          (!warnings.length ? (
+            <Empty title="Sin advertencias" hint="Cuando alguien reciba un warn, aparecerá aquí." />
+          ) : !filtered.warns.length ? (
+            noMatch
+          ) : (
             <RowList>
-              {warnings.slice(0, 40).map((w, i) => {
+              {filtered.warns.map((w, i) => {
                 const user = personLabel(people, w.user_id);
                 const mod = personLabel(people, w.moderator_id);
                 return (
-                  <li key={String(w.id || i)} className="flex items-center gap-3 py-3">
+                  <li key={String(w.id || i)} className={rowCls}>
                     <Avatar person={user} />
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium text-white">{user.name}</div>
-                      <div className="truncate text-xs text-[var(--lp-muted)]">
-                        {String(w.reason || 'Sin motivo')}
-                        {mod.name !== 'Desconocido' ? ` · por ${mod.name}` : ''}
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="min-w-0 text-sm">
+                          <span className="font-medium text-[var(--lp-accent)]">Warn</span>
+                          <span className="mx-1.5 text-[var(--lp-muted-soft)]">·</span>
+                          <span className="font-medium break-words text-white">{user.name}</span>
+                        </span>
+                        <When value={w.timestamp} />
                       </div>
+                      <p className="mt-0.5 text-[13px] break-words text-[var(--lp-muted)]">
+                        {String(w.reason || 'Sin motivo')}
+                      </p>
+                      {mod.name !== 'Desconocido' && (
+                        <p className="mt-1 text-[12px] text-[var(--lp-muted-soft)]">por {mod.name}</p>
+                      )}
                     </div>
-                    <time className="shrink-0 text-[11px] text-[var(--lp-muted)]">{fmtDate(w.timestamp)}</time>
                   </li>
                 );
               })}
             </RowList>
-          ) : (
-            <Empty title="Sin advertencias" hint="Cuando alguien reciba un warn, aparecerá aquí." />
           ))}
 
         {tab === 'actions' &&
-          (actions.length ? (
+          (!actions.length ? (
+            <Empty title="Sin acciones" hint="Bans, kicks y timeouts del bot se listan aquí." />
+          ) : !filtered.actions.length ? (
+            noMatch
+          ) : (
             <RowList>
-              {actions.slice(0, 40).map((a, i) => {
+              {filtered.actions.map((a, i) => {
                 const user = personLabel(people, a.user_id);
                 return (
-                  <li key={String(a.id || i)} className="flex items-center gap-3 py-3">
+                  <li key={String(a.id || i)} className={rowCls}>
                     <Avatar person={user} />
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm">
-                        <span className="font-medium text-[var(--lp-accent)]">
-                          {actionLabel(a.type)}
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="min-w-0 text-sm">
+                          <span className={`font-medium ${actionTone(a.type)}`}>{actionLabel(a.type)}</span>
+                          <span className="mx-1.5 text-[var(--lp-muted-soft)]">·</span>
+                          <span className="font-medium break-words text-white">{user.name}</span>
                         </span>
-                        <span className="mx-1.5 text-[var(--lp-muted)]">·</span>
-                        <span className="text-white">{user.name}</span>
+                        <When value={a.timestamp} />
                       </div>
-                      <div className="truncate text-xs text-[var(--lp-muted)]">{String(a.reason || 'Sin motivo')}</div>
+                      <p className="mt-0.5 text-[13px] break-words text-[var(--lp-muted)]">
+                        {String(a.reason || 'Sin motivo')}
+                      </p>
                     </div>
-                    <time className="shrink-0 text-[11px] text-[var(--lp-muted)]">{fmtDate(a.timestamp)}</time>
                   </li>
                 );
               })}
             </RowList>
-          ) : (
-            <Empty title="Sin acciones" hint="Bans, kicks y timeouts del bot se listan aquí." />
           ))}
 
         {tab === 'giveaways' &&
-          (giveaways.length ? (
+          (!giveaways.length ? (
+            <Empty title="Sin giveaways" hint="Los sorteos del servidor aparecerán en esta lista." />
+          ) : !filtered.giveaways.length ? (
+            noMatch
+          ) : (
             <RowList>
-              {giveaways.slice(0, 20).map((g, i) => (
-                <li key={String(g.message_id || i)} className="py-3">
-                  <div className="text-sm font-medium text-white">
-                    {String(g.prize || `Giveaway ${i + 1}`)}
-                  </div>
-                  <div className="mt-0.5 text-xs text-[var(--lp-muted)]">
-                    {g.ended ? 'Finalizado' : 'Activo'} · {fmtDate(g.end_time)}
+              {filtered.giveaways.map((g, i) => (
+                <li key={String(g.message_id || i)} className={rowCls}>
+                  <Icons.spark size={16} className="mt-0.5 shrink-0 text-[var(--lp-muted-soft)]" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 text-sm font-medium break-words text-white">
+                        {String(g.prize || `Giveaway ${i + 1}`)}
+                      </span>
+                      <When value={g.end_time} />
+                    </div>
+                    <p className={`mt-0.5 text-[12px] font-medium ${g.ended ? 'text-[var(--lp-muted-soft)]' : 'text-emerald-400'}`}>
+                      {g.ended ? 'Finalizado' : 'Activo'}
+                    </p>
                   </div>
                 </li>
               ))}
             </RowList>
-          ) : (
-            <Empty title="Sin giveaways" hint="Los sorteos del servidor aparecerán en esta lista." />
           ))}
 
         {tab === 'polls' &&
-          (polls.length ? (
+          (!polls.length ? (
+            <Empty title="Sin encuestas" hint="Las polls registradas por el bot se verán aquí." />
+          ) : !filtered.polls.length ? (
+            noMatch
+          ) : (
             <RowList>
-              {polls.slice(0, 20).map((p, i) => (
-                <li key={String(p.message_id || i)} className="py-3">
-                  <div className="text-sm font-medium text-white">
-                    {String(p.question || `Encuesta ${i + 1}`)}
+              {filtered.polls.map((p, i) => (
+                <li key={String(p.message_id || i)} className={rowCls}>
+                  <Icons.list size={16} className="mt-0.5 shrink-0 text-[var(--lp-muted-soft)]" />
+                  <div className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
+                    <span className="min-w-0 text-sm font-medium break-words text-white">
+                      {String(p.question || `Encuesta ${i + 1}`)}
+                    </span>
+                    <When value={p.created_at} />
                   </div>
-                  <div className="mt-0.5 text-xs text-[var(--lp-muted)]">{fmtDate(p.created_at)}</div>
                 </li>
               ))}
             </RowList>
-          ) : (
-            <Empty title="Sin encuestas" hint="Las polls registradas por el bot se verán aquí." />
           ))}
-      </Card>
+      </section>
     </div>
   );
 }

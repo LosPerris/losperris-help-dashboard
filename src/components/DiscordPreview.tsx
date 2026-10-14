@@ -3,6 +3,8 @@
 import { ReactNode } from 'react';
 import { useCurrentGuild } from './GuildContext';
 import { FadeImg } from './FadeImg';
+import { sampleVarMap } from '@/lib/messageVars';
+import { INLINE_MD_RE, parseQuoteBlocks } from '@/lib/discordMarkdown';
 
 export type PreviewField = { name: string; value: string; inline?: boolean };
 
@@ -15,30 +17,49 @@ const SAMPLE = {
   duration: '10m',
 };
 
-function renderMd(text: string) {
+function renderMd(text: string, keyBase = 'm'): ReactNode[] {
   const parts: ReactNode[] = [];
-  const re = /(\*\*[^*]+\*\*|`[^`]+`|<@!?\d+>|@\w+)/g;
+  const re = new RegExp(INLINE_MD_RE.source, 'g');
   let last = 0;
   let m: RegExpExecArray | null;
   let key = 0;
   while ((m = re.exec(text))) {
     if (m.index > last) parts.push(text.slice(last, m.index));
     const token = m[0];
-    if (token.startsWith('**')) {
+    const k = `${keyBase}-${key++}`;
+    if (token.startsWith('***')) {
       parts.push(
-        <strong key={key++} className="font-semibold text-[#dbdee1]">
-          {token.slice(2, -2)}
+        <strong key={k} className="font-semibold text-[#dbdee1] italic">
+          {renderMd(token.slice(3, -3), k)}
         </strong>
+      );
+    } else if (token.startsWith('**')) {
+      parts.push(
+        <strong key={k} className="font-semibold text-[#dbdee1]">
+          {renderMd(token.slice(2, -2), k)}
+        </strong>
+      );
+    } else if (token.startsWith('__')) {
+      parts.push(
+        <u key={k}>{renderMd(token.slice(2, -2), k)}</u>
+      );
+    } else if (token.startsWith('~~')) {
+      parts.push(
+        <s key={k}>{renderMd(token.slice(2, -2), k)}</s>
+      );
+    } else if (token.startsWith('*') || token.startsWith('_')) {
+      parts.push(
+        <em key={k}>{renderMd(token.slice(1, -1), k)}</em>
       );
     } else if (token.startsWith('`')) {
       parts.push(
-        <code key={key++} className="rounded bg-[#1e1f22] px-1 py-0.5 font-mono text-[0.85em] text-[#dbdee1]">
+        <code key={k} className="rounded bg-[#1e1f22] px-1 py-0.5 font-mono text-[0.85em] text-[#dbdee1]">
           {token.slice(1, -1)}
         </code>
       );
     } else {
       parts.push(
-        <span key={key++} className="rounded bg-[#5865f2]/30 px-0.5 text-[#c9cdfb]">
+        <span key={k} className="rounded bg-[#5865f2]/30 px-0.5 text-[#c9cdfb]">
           {token}
         </span>
       );
@@ -49,18 +70,45 @@ function renderMd(text: string) {
   return parts;
 }
 
+/** Descripción con citas de Discord (`> ` y `>>> `) y formato en línea. */
+function renderRich(text: string): ReactNode {
+  return parseQuoteBlocks(text).map((block, bi) => {
+    const lines = block.lines.map((line, i) => (
+      <span key={i}>
+        {i > 0 && '\n'}
+        {renderMd(line, `${bi}-${i}`)}
+      </span>
+    ));
+    return block.quote ? (
+      <div key={bi} className="flex gap-0">
+        <div className="mr-2 w-1 shrink-0 rounded-sm bg-[#4e5058]" />
+        <div className="min-w-0 flex-1">{lines}</div>
+      </div>
+    ) : (
+      <div key={bi}>{lines}</div>
+    );
+  });
+}
+
 function substitute(text: string, guildName?: string, vars?: Record<string, string>) {
-  let out = text;
-  const map = { ...SAMPLE, ...vars };
-  out = out.replace(/\{\{user\}\}/gi, '@usuario');
-  out = out.replace(/\{\{guild\}\}/gi, guildName || 'Servidor');
-  out = out.replace(/\{\{reason\}\}/gi, map.reason);
-  out = out.replace(/\{\{count\}\}/gi, map.count);
-  out = out.replace(/\{\{threshold\}\}/gi, '3');
-  out = out.replace(/\{\{duration\}\}/gi, map.duration);
-  out = out.replace(/\{\{userId\}\}/gi, map.userId);
-  out = out.replace(/\{\{(\w+)\}\}/g, (_, k) => `{${k}}`);
-  return out;
+  const map: Record<string, string> = {
+    ...SAMPLE,
+    ...sampleVarMap(guildName || 'Servidor'),
+    user: '@usuario',
+    guild: guildName || 'Servidor',
+    threshold: '3',
+    moderator: vars?.moderator || vars?.mod || SAMPLE.mod,
+    mod: vars?.moderator || vars?.mod || SAMPLE.mod,
+    staff: '@Staff',
+    asunto: 'Problema con un rol',
+    descripcion: 'No me aparece el rol después de verificarme.',
+    ...vars,
+  };
+  // Desconocido → se deja `{{clave}}` (no rompe el texto).
+  return text.replace(/\{\{(\w+)\}\}/gi, (match, key: string) => {
+    const k = String(key);
+    return map[k] ?? map[k.toLowerCase()] ?? match;
+  });
 }
 
 function GuildIcon({
@@ -90,6 +138,32 @@ function GuildIcon({
   );
 }
 
+/** Avatar del bot como en Discord (mismo origen que la vista previa). */
+export function PreviewBotAvatar({ size = 40 }: { size?: number }) {
+  return (
+    <div
+      className="relative mt-0.5 shrink-0 overflow-hidden rounded-full bg-[#1e1f22]"
+      style={{ width: size, height: size }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/icon.png" alt="" className="h-full w-full object-cover" />
+    </div>
+  );
+}
+
+/** Nombre del bot + insignia APP + hora, como en Discord. */
+export function PreviewBotName({ botName = 'LosPerris Help', time = 'Hoy a las 12:00' }: { botName?: string; time?: string }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 leading-none">
+      <span className="text-[15px] font-medium text-white">{botName}</span>
+      <span className="inline-flex items-center rounded-[3px] bg-[#5865f2] px-1 py-px text-[10px] font-bold tracking-wide text-white uppercase">
+        App
+      </span>
+      <span className="text-xs text-[#949ba4]">{time}</span>
+    </div>
+  );
+}
+
 export function DiscordMessagePreview({
   title,
   description,
@@ -106,6 +180,8 @@ export function DiscordMessagePreview({
   buttonLabel,
   showAuthor = false,
   authorName,
+  authorIconUrl,
+  footerIconUrl,
   showTimestamp = false,
 }: {
   title: string;
@@ -123,13 +199,23 @@ export function DiscordMessagePreview({
   buttonLabel?: string;
   showAuthor?: boolean;
   authorName?: string;
+  authorIconUrl?: string | null;
+  footerIconUrl?: string | null;
   showTimestamp?: boolean;
 }) {
   const guild = useCurrentGuild();
   const guildName = guild?.name || 'Servidor';
   const guildIcon = guild?.iconUrl || null;
   const thumbSrc = thumbnailUrl || guildIcon;
-  const descLines = substitute(description || 'Descripción del embed', guildName).split('\n');
+  // undefined = el que llama no lo controla (icono del servidor); null/"" = sin icono, como en Discord.
+  const authorIcon = authorIconUrl === undefined ? guildIcon : authorIconUrl;
+  const footIcon = footerIconUrl === undefined ? guildIcon : footerIconUrl;
+  // Como Discord: el footer necesita texto; el icono solo aparece junto al texto.
+  const footerTextShown = showFooterText ? (footer || '').trim() : '';
+  const footerIconShown = Boolean(footerTextShown) && showFooterIcon && Boolean(footIcon);
+  const descText = substitute(description || '', guildName);
+  const authorShown = showAuthor && Boolean(authorName?.trim());
+  const plainEmpty = !title?.trim() && !descText.trim() && !(fields && fields.length);
 
   return (
     <div className="overflow-hidden rounded-xl border border-[var(--lp-border)] bg-[#313338]">
@@ -140,33 +226,20 @@ export function DiscordMessagePreview({
         </span>
       </div>
       <div className="flex gap-3 p-4">
-        <div className="relative mt-0.5 h-10 w-10 shrink-0 overflow-hidden rounded-full bg-[#1e1f22]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icon.png" alt="" className="h-full w-full object-cover" />
-        </div>
+        <PreviewBotAvatar />
 
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5 leading-none">
-            <span className="text-[15px] font-medium text-white">{botName}</span>
-            <span className="inline-flex items-center rounded-[3px] bg-[#5865f2] px-1 py-px text-[10px] font-bold tracking-wide text-white uppercase">
-              App
-            </span>
-            <span className="text-xs text-[#949ba4]">Hoy a las 12:00</span>
-          </div>
+          <PreviewBotName botName={botName} />
 
           {!asEmbed ? (
             <div className="mt-1.5 max-w-[520px] space-y-1 text-[15px] leading-[1.375] break-words whitespace-pre-wrap text-[#dbdee1]">
               {title?.trim() && (
                 <div className="font-semibold text-white">{substitute(title, guildName)}</div>
               )}
-              <div>
-                {descLines.map((line, i) => (
-                  <span key={i}>
-                    {i > 0 && '\n'}
-                    {renderMd(line)}
-                  </span>
-                ))}
-              </div>
+              {descText.trim() && <div>{renderRich(descText)}</div>}
+              {plainEmpty && (
+                <div className="text-[13px] text-[#949ba4] italic">Sin contenido: este mensaje no se enviará.</div>
+              )}
               {fields &&
                 fields.length > 0 &&
                 fields.map((f, i) =>
@@ -184,23 +257,20 @@ export function DiscordMessagePreview({
                 <div className="min-w-0 flex-1 p-3 pr-4">
                   <div className="flex gap-4">
                     <div className="min-w-0 flex-1 space-y-2">
-                      {showAuthor && (
+                      {authorShown && (
                         <div className="flex items-center gap-2">
-                          <GuildIcon src={guildIcon} name={guildName} size={20} rounded="full" />
-                          <span className="truncate text-[13px] font-semibold text-white">
-                            {authorName?.trim() || guildName}
-                          </span>
+                          {authorIcon && <GuildIcon src={authorIcon} name={authorName || ''} size={20} rounded="full" />}
+                          <span className="truncate text-[13px] font-semibold text-white">{authorName?.trim()}</span>
                         </div>
                       )}
-                      <div className="text-[15px] font-semibold text-white">{substitute(title || 'Título', guildName)}</div>
-                      <div className="text-[13.5px] leading-[1.375] break-words whitespace-pre-wrap text-[#dbdee1]">
-                        {descLines.map((line, i) => (
-                          <span key={i}>
-                            {i > 0 && '\n'}
-                            {renderMd(line)}
-                          </span>
-                        ))}
-                      </div>
+                      {title?.trim() && (
+                        <div className="text-[15px] font-semibold text-white">{substitute(title, guildName)}</div>
+                      )}
+                      {descText.trim() && (
+                        <div className="text-[13.5px] leading-[1.375] break-words whitespace-pre-wrap text-[#dbdee1]">
+                          {renderRich(descText)}
+                        </div>
+                      )}
 
                       {fields && fields.length > 0 && (
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -232,13 +302,13 @@ export function DiscordMessagePreview({
                       <FadeImg src={imageUrl} alt="" className="max-h-56 w-full object-cover" />
                     </div>
                   )}
-                  {(showFooterText || showFooterIcon || showTimestamp) && (
+                  {(footerTextShown || showTimestamp) && (
                     <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[#949ba4]">
-                      {showFooterIcon && (
-                        <GuildIcon src={guildIcon} name={guildName} size={16} rounded="full" />
+                      {footerIconShown && (
+                        <GuildIcon src={footIcon} name={guildName} size={16} rounded="full" />
                       )}
-                      {showFooterText && <span>{footer?.trim() || 'Pie del mensaje'}</span>}
-                      {showFooterText && showTimestamp && <span className="opacity-60">•</span>}
+                      {footerTextShown && <span>{footerTextShown}</span>}
+                      {footerTextShown && showTimestamp && <span className="opacity-60">•</span>}
                       {showTimestamp && <span>Hoy a las 12:00</span>}
                     </div>
                   )}
@@ -265,14 +335,14 @@ export function moderationPreviewFields(kind: string): PreviewField[] {
   switch (kind) {
     case 'warn':
       return [
-        { name: 'Usuario', value: `${SAMPLE.user}\n\`${SAMPLE.userId}\`\n@usuario`, inline: true },
+        { name: 'Usuario', value: `${SAMPLE.user}\n@usuario`, inline: true },
         { name: 'Moderador', value: `${SAMPLE.mod}\n@moderador`, inline: true },
         { name: 'Motivo', value: SAMPLE.reason, inline: true },
         { name: 'Advertencias', value: `\`${SAMPLE.count}\``, inline: true },
       ];
     case 'unwarn':
       return [
-        { name: 'Usuario', value: `${SAMPLE.user}\n\`${SAMPLE.userId}\``, inline: true },
+        { name: 'Usuario', value: `${SAMPLE.user}\n@usuario`, inline: true },
         { name: 'Moderador', value: SAMPLE.mod, inline: true },
         { name: 'Restantes', value: `\`${SAMPLE.count}\``, inline: true },
         { name: 'Motivo', value: SAMPLE.reason, inline: true },
@@ -282,7 +352,7 @@ export function moderationPreviewFields(kind: string): PreviewField[] {
     case 'timeout':
     case 'unban':
       return [
-        { name: 'Usuario', value: `${SAMPLE.user}\n\`${SAMPLE.userId}\``, inline: true },
+        { name: 'Usuario', value: `${SAMPLE.user}\n@usuario`, inline: true },
         { name: 'Moderador', value: `${SAMPLE.mod}\n@moderador`, inline: true },
         { name: 'Motivo', value: SAMPLE.reason, inline: false },
       ];

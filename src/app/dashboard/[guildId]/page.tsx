@@ -3,7 +3,6 @@
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useChannels, useGuildSettings, useRoles } from '@/hooks/useGuildSettings';
-import { Card, SectionRule } from '@/components/ui';
 import { SectionLoader } from '@/components/PageLoader';
 import { Icons } from '@/components/Icons';
 import { FadeImg } from '@/components/FadeImg';
@@ -65,7 +64,7 @@ export default function GuildOverviewPage() {
     },
     {
       label: 'Antispam',
-      value: antispamOn ? 'Activo' : 'Off',
+      value: antispamOn ? 'Activo' : 'Apagado',
       hint: antispamOn ? 'Protección encendida' : 'Desactivado',
       icon: 'zap',
     },
@@ -77,44 +76,44 @@ export default function GuildOverviewPage() {
     },
   ];
 
+  const keyRows = [
+    { label: 'Warns públicos', value: warnsPublic ? 'Sí' : 'No', href: 'warn' },
+    { label: 'Auto-ban', value: autoBan ? `A los ${autoBanAt} warns` : 'Desactivado', href: 'warn' },
+    { label: 'Antispam', value: antispamOn ? 'Activo' : 'Desactivado', href: 'antispam' },
+    { label: 'Idioma', value: lang === 'ES' ? 'Español' : 'English', href: 'general' },
+  ];
+
+  // Superficie sólida, sin degradados ni brillos (solo borde y fondo del tema).
+  const surface = 'rounded-2xl border border-[var(--lp-border)] bg-lp-card';
+
   return (
-    <div className="mx-auto max-w-5xl space-y-8">
-      <section className="lp-card px-6 py-6 md:px-8 md:py-8">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex min-w-0 items-start gap-4">
+    <div className="mx-auto max-w-5xl space-y-6 md:space-y-8">
+      <section className={`${surface} p-5 md:p-7`}>
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 items-center gap-4">
             {guildIcon ? (
-              <FadeImg
-                src={guildIcon}
-                alt=""
-                className="h-16 w-16 shrink-0 rounded-2xl object-cover ring-1 ring-white/15"
-              />
+              <FadeImg src={guildIcon} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover md:h-16 md:w-16" />
             ) : (
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[var(--lp-sunken)] text-xl font-semibold text-[var(--lp-muted)] ring-1 ring-[var(--lp-border)]">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-[var(--lp-border)] text-xl font-semibold text-[var(--lp-muted)] md:h-16 md:w-16">
                 {guildName.slice(0, 1)}
               </div>
             )}
             <div className="min-w-0">
-              <p className="text-[12px] font-semibold tracking-[0.06em] text-[var(--lp-muted)] uppercase">
-                Panel del servidor
-              </p>
-              <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight text-white md:text-[1.85rem]">
+              <p className="text-[12px] font-medium text-[var(--lp-muted)]">Panel del servidor</p>
+              <h1 className="mt-0.5 truncate text-2xl font-semibold tracking-tight text-white md:text-[1.75rem]">
                 {guildName}
               </h1>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <span className="rounded-lg border border-[var(--lp-border)] bg-lp-surface px-2.5 py-1 text-xs text-[var(--lp-muted)]">
-                  Idioma {lang}
-                </span>
-                <span className="rounded-lg border border-[var(--lp-border)] bg-lp-surface px-2.5 py-1 text-xs text-[var(--lp-muted)]">
-                  Warns {warnsPublic ? 'públicos' : 'privados'}
-                </span>
-                <span className="rounded-lg border border-[var(--lp-border)] bg-lp-surface px-2.5 py-1 text-xs text-[var(--lp-muted)]">
-                  Auto-ban {autoBan ? `@ ${autoBanAt}` : 'off'}
-                </span>
-              </div>
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[var(--lp-muted)]">
+                <span>Idioma {lang}</span>
+                <span aria-hidden className="text-[var(--lp-border-strong)]">·</span>
+                <span>Warns {warnsPublic ? 'públicos' : 'privados'}</span>
+                <span aria-hidden className="text-[var(--lp-border-strong)]">·</span>
+                <span>Auto-ban {autoBan ? `a los ${autoBanAt}` : 'desactivado'}</span>
+              </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2 lg:justify-end">
+          <nav aria-label="Accesos rápidos" className="flex flex-wrap gap-2 lg:justify-end">
             {SHORTCUTS.map((s) => {
               const IconCmp = Icons[s.icon];
               return (
@@ -122,41 +121,37 @@ export default function GuildOverviewPage() {
                   key={s.path}
                   href={`/dashboard/${guildId}/${s.path}`}
                   prefetch={false}
-                  className="inline-flex items-center gap-2 rounded-xl border border-[var(--lp-border)] bg-lp-surface px-3 py-2 text-sm text-[var(--lp-muted)] transition hover:border-[var(--lp-accent)]/40 hover:text-white"
+                  className="inline-flex items-center gap-2 rounded-xl border border-[var(--lp-border)] px-3 py-2 text-sm text-zinc-300 transition hover:border-[var(--lp-accent)]/50 hover:text-white"
                 >
-                  <IconCmp size={14} className="text-[var(--lp-accent)]" />
+                  <IconCmp size={15} className="text-[var(--lp-accent)]" />
                   {s.label}
                 </Link>
               );
             })}
-          </div>
-        </div>
-        <SectionRule className="mt-6" />
-        <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {stats.map((stat) => {
-            const IconCmp = Icons[stat.icon];
-            return (
-              <div
-                key={stat.label}
-                className="rounded-xl border border-[var(--lp-border)] bg-lp-surface px-3.5 py-3"
-              >
-                <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--lp-muted)]">
-                  <IconCmp size={12} className="text-[var(--lp-accent)]" />
-                  {stat.label}
-                </div>
-                <div className="mt-1.5 text-xl font-semibold tracking-tight text-white">{stat.value}</div>
-                <div className="mt-0.5 text-[11px] text-[var(--lp-muted)]">{stat.hint}</div>
-              </div>
-            );
-          })}
+          </nav>
         </div>
       </section>
 
+      <section aria-label="Resumen" className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+        {stats.map((stat) => {
+          const IconCmp = Icons[stat.icon];
+          return (
+            <div key={stat.label} className={`${surface} px-4 py-4`}>
+              <div className="flex items-center gap-2 text-[13px] text-[var(--lp-muted)]">
+                <IconCmp size={15} className="shrink-0 text-[var(--lp-accent)]" />
+                {stat.label}
+              </div>
+              <div className="mt-2 text-2xl font-semibold tracking-tight text-white tabular-nums">{stat.value}</div>
+              <div className="mt-1 text-[12px] leading-snug text-[var(--lp-muted)]">{stat.hint}</div>
+            </div>
+          );
+        })}
+      </section>
+
       <section>
-        <div className="mb-4">
-          <h2 className="text-lg font-semibold tracking-tight text-white">Módulos</h2>
-          <p className="mt-1 text-sm text-[var(--lp-muted)]">Accesos rápidos a lo más usado.</p>
-          <SectionRule className="mt-3" />
+        <div className="mb-3 flex items-baseline justify-between gap-3">
+          <h2 className="text-base font-semibold text-white md:text-lg">Módulos</h2>
+          <p className="text-[13px] text-[var(--lp-muted)]">Lo más usado</p>
         </div>
         <div className="lp-stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {MODULES.map((m) => {
@@ -166,14 +161,12 @@ export default function GuildOverviewPage() {
                 key={m.path}
                 href={`/dashboard/${guildId}/${m.path}`}
                 prefetch={false}
-                className="group flex items-center gap-3.5 lp-float lp-float-hover rounded-2xl px-4 py-4"
+                className={`group flex items-center gap-3.5 ${surface} px-4 py-4 transition hover:border-[var(--lp-accent)]/50`}
               >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--lp-accent)]/15 text-[var(--lp-accent)] transition group-hover:bg-[var(--lp-accent)]/25">
-                  <IconCmp size={18} />
-                </span>
+                <IconCmp size={20} className="shrink-0 text-[var(--lp-accent)]" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-white">{m.label}</span>
-                  <span className="mt-0.5 block text-xs text-[var(--lp-muted)]">{m.hint}</span>
+                  <span className="mt-0.5 block text-[13px] text-[var(--lp-muted)]">{m.hint}</span>
                 </span>
                 <Icons.arrowRight
                   size={16}
@@ -185,45 +178,30 @@ export default function GuildOverviewPage() {
         </div>
       </section>
 
-      <Card title="Configuración clave" description="Resumen de moderación y protección.">
-        <div className="lp-stagger grid gap-3 sm:grid-cols-2">
-          {[
-            {
-              label: 'Warns públicos',
-              value: warnsPublic ? 'Sí' : 'No',
-              href: 'warn',
-            },
-            {
-              label: 'Auto-ban',
-              value: autoBan ? `Umbral ${autoBanAt}` : 'Desactivado',
-              href: 'warn',
-            },
-            {
-              label: 'Antispam',
-              value: antispamOn ? 'Activo' : 'Off',
-              href: 'antispam',
-            },
-            {
-              label: 'Idioma',
-              value: lang === 'ES' ? 'Español' : 'English',
-              href: 'general',
-            },
-          ].map((row) => (
-            <Link
-              key={row.label}
-              href={`/dashboard/${guildId}/${row.href}`}
-              prefetch={false}
-              className="flex items-center justify-between gap-3 rounded-xl border border-[var(--lp-border)] bg-lp-surface px-4 py-3.5 transition hover:border-[var(--lp-border-strong)]"
-            >
-              <div>
-                <div className="text-xs text-[var(--lp-muted)]">{row.label}</div>
-                <div className="mt-1 text-sm font-medium text-white">{row.value}</div>
-              </div>
-              <Icons.arrowRight size={14} className="text-[var(--lp-muted)]" />
-            </Link>
+      <section className={`${surface} p-5 md:p-6`}>
+        <h2 className="text-base font-semibold text-white md:text-lg">Configuración clave</h2>
+        <p className="mt-1 text-[13px] text-[var(--lp-muted)]">Moderación y protección de un vistazo.</p>
+        <ul className="mt-4 divide-y divide-[var(--lp-border)] border-t border-[var(--lp-border)]">
+          {keyRows.map((row) => (
+            <li key={row.label}>
+              <Link
+                href={`/dashboard/${guildId}/${row.href}`}
+                prefetch={false}
+                className="group flex items-center justify-between gap-3 py-3 text-sm transition"
+              >
+                <span className="text-[var(--lp-muted)]">{row.label}</span>
+                <span className="flex items-center gap-2 font-medium text-white">
+                  {row.value}
+                  <Icons.arrowRight
+                    size={14}
+                    className="text-[var(--lp-muted)] transition group-hover:translate-x-0.5 group-hover:text-[var(--lp-accent)]"
+                  />
+                </span>
+              </Link>
+            </li>
           ))}
-        </div>
-      </Card>
+        </ul>
+      </section>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useEffect, useId, type ReactNode } from 'react';
 import { Icons } from './Icons';
 import { SectionRule } from './ui';
+import { usePresence } from '@/hooks/usePresence';
 
 export function Modal({
   open,
@@ -19,9 +20,10 @@ export function Modal({
   onClose: () => void;
   children?: ReactNode;
   footer?: ReactNode;
-  size?: 'sm' | 'md';
+  size?: 'sm' | 'md' | 'lg';
 }) {
   const titleId = useId();
+  const { present, state } = usePresence(open, 150);
 
   useEffect(() => {
     if (!open) return;
@@ -37,22 +39,24 @@ export function Modal({
     };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!present) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center sm:p-6">
       <button
         type="button"
         aria-label="Cerrar"
-        className="lp-enter-fade absolute inset-0 bg-black/70 backdrop-blur-[2px]"
+        data-state={state}
+        className="lp-backdrop absolute inset-0 bg-black/70 backdrop-blur-[2px]"
         onClick={onClose}
       />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`lp-enter-soft relative z-10 flex max-h-[min(90vh,720px)] w-full flex-col overflow-hidden rounded-2xl bg-[var(--lp-panel)] shadow-[var(--lp-float-modal)] ${
-          size === 'sm' ? 'max-w-sm' : 'max-w-lg'
+        data-state={state}
+        className={`lp-dialog lp-sheet relative z-10 flex max-h-[min(90vh,720px)] w-full flex-col overflow-hidden rounded-2xl bg-[var(--lp-panel)] shadow-[var(--lp-float-modal)] ${
+          size === 'sm' ? 'max-w-sm' : size === 'lg' ? 'max-w-[680px]' : 'max-w-lg'
         }`}
       >
         <div className="px-5 pt-4 pb-3">

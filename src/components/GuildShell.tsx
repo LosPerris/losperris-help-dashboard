@@ -87,7 +87,7 @@ export function GuildShell({ children }: { children: React.ReactNode }) {
 
   return (
     <GuildProvider guild={guildCtx} loading={guildsLoading}>
-    <div className="flex h-dvh overflow-hidden bg-transparent">
+    <div data-app-shell className="flex h-dvh overflow-hidden bg-transparent">
       {open && (
         <button
           type="button"

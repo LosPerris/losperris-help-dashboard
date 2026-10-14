@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { assertGuildAccess } from '@/lib/permissions';
+import { writeRateLimit } from '@/lib/rateLimit';
 import { getGuildSettings, patchGuildSettings } from '@/lib/supabase';
 import { apiFailure } from '@/lib/apiError';
 import { jsonPrivate } from '@/lib/httpCache';
@@ -27,6 +28,8 @@ export async function PUT(req: NextRequest, ctx: Ctx) {
   const { id } = await ctx.params;
   const access = await assertGuildAccess(id, { revalidate: true });
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
+  const limited = writeRateLimit(access.user.id, id);
+  if (limited) return limited;
 
   const body = await req.json().catch(() => null);
   if (!body || !Array.isArray(body.templates)) {

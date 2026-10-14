@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { assertGuildAccess } from '@/lib/permissions';
+import { writeRateLimit } from '@/lib/rateLimit';
 import { getGuildSettings, getSupabase, patchGuildSettings } from '@/lib/supabase';
 import {
   DiscordApiError,
@@ -149,6 +150,8 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   const { id } = await ctx.params;
   const access = await assertGuildAccess(id, { revalidate: true });
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
+  const limited = writeRateLimit(access.user.id, id);
+  if (limited) return limited;
 
   const body = await req.json().catch(() => null);
   const channelId = (body as { channelId?: unknown } | null)?.channelId;
@@ -216,6 +219,8 @@ export async function DELETE(req: NextRequest, ctx: Ctx) {
   const { id } = await ctx.params;
   const access = await assertGuildAccess(id, { revalidate: true });
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
+  const limited = writeRateLimit(access.user.id, id);
+  if (limited) return limited;
 
   const channelId = req.nextUrl.searchParams.get('channelId');
   if (!channelId || !isSnowflake(channelId)) return badRequest('channelId required');
@@ -275,6 +280,8 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
   const { id } = await ctx.params;
   const access = await assertGuildAccess(id, { revalidate: true });
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
+  const limited = writeRateLimit(access.user.id, id);
+  if (limited) return limited;
 
   const body = (await req.json().catch(() => null)) as {
     messageId?: unknown;

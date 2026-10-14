@@ -2,50 +2,70 @@
 
 import { useEffect, useState } from 'react';
 import { inputClass } from './inputs';
+import { Icons } from '@/components/Icons';
+import { ICON_VAR_KEYS, isHttpUrl, resolveMediaUrl, type IconUrlMap } from '@/lib/messageVars';
 
-function resolvePreviewSrc(raw: string, fallback: string) {
-  try {
-    const url = new URL(raw.trim());
-    if (url.protocol === 'https:' || url.protocol === 'http:') return url.href;
-  } catch {
-    /* fallback below */
+function isIconVar(raw: string) {
+  const m = /^\{\{(icon_\w+)\}\}$/i.exec(raw.trim());
+  return Boolean(m && ICON_VAR_KEYS.includes(m[1].toLowerCase()));
+}
+
+function resolvePreviewSrc(raw: string, fallback: string, icons?: IconUrlMap | null) {
+  const t = raw.trim();
+  if (!t) return fallback;
+  if (isIconVar(t)) {
+    // Solo la URL de esa variable — no sustituir icon_user por el del servidor
+    return resolveMediaUrl(t, icons || {}) || '';
   }
+  if (isHttpUrl(t)) return t;
   return fallback;
 }
 
-/** Misma fila que ColorPicker: cuadrado + input + hint. */
+/** Misma fila que ColorPicker: cuadrado + input. */
 export function ImageUrlInput({
   value,
   onChange,
   fallbackSrc = '/back.png',
-  placeholder = 'https://… (vacío = ejemplo)',
+  placeholder = 'URL o variable',
+  icons = null,
+  onFocusField,
+  defaultValue,
+  onReset,
 }: {
+  /** Valor por defecto del bot; si difiere y hay `onReset`, aparece el icono para volver a él. */
+  defaultValue?: string;
+  onReset?: () => void;
   value: string;
   onChange: (v: string) => void;
   fallbackSrc?: string;
   placeholder?: string;
+  icons?: IconUrlMap | null;
+  onFocusField?: (el: HTMLInputElement) => void;
 }) {
-  const previewSrc = resolvePreviewSrc(value, fallbackSrc);
-  const invalid = Boolean(value.trim()) && previewSrc === fallbackSrc;
+  const previewSrc = resolvePreviewSrc(value, fallbackSrc, icons);
+  const invalid = Boolean(value.trim()) && !isHttpUrl(value) && !isIconVar(value);
   const [broken, setBroken] = useState(false);
 
   useEffect(() => {
     setBroken(false);
   }, [previewSrc]);
 
+  const showImg = Boolean(previewSrc) && !broken;
+  const canReset = Boolean(onReset) && defaultValue !== undefined && value !== defaultValue;
+
   return (
-    <div className="relative space-y-1.5">
-      <div className="flex items-stretch gap-2">
+    <div className="relative h-11">
+      <div className="relative flex h-11 items-stretch gap-2">
         <span
-          className="relative flex w-12 shrink-0 items-center justify-center overflow-hidden rounded-[var(--lp-radius)] border border-[var(--lp-border-strong)] bg-lp-surface shadow-inner"
-          title="Vista de la imagen"
+          className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-lp-border-strong bg-lp-surface shadow-inner"
+          title="Vista previa"
           aria-hidden
         >
-          {!broken ? (
+          {showImg ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={previewSrc} alt="" className="h-full w-full object-cover" onError={() => setBroken(true)} />
           ) : (
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="text-[var(--lp-accent)]">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="text-lp-accent">
               <rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" strokeWidth="1.7" />
               <circle cx="9" cy="10" r="1.6" fill="currentColor" />
               <path
@@ -59,21 +79,35 @@ export function ImageUrlInput({
           )}
         </span>
         <input
-          type="url"
-          className={`${inputClass} min-w-0 flex-1 ${invalid ? 'border-red-500/60' : ''}`}
+          type="text"
+          className={`${inputClass} !h-11 !py-0 min-w-0 flex-1 ${invalid ? 'border-red-500/60' : ''}`}
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          onFocus={(e) => onFocusField?.(e.target)}
+          onSelect={(e) => onFocusField?.(e.currentTarget)}
+          onKeyUp={(e) => onFocusField?.(e.currentTarget)}
+          onClick={(e) => onFocusField?.(e.currentTarget)}
           placeholder={placeholder}
           spellCheck={false}
           aria-label="Link de imagen"
           aria-invalid={invalid}
+          style={canReset ? { paddingRight: 36 } : undefined}
         />
+        {canReset ? (
+          <button
+            type="button"
+            onClick={onReset}
+            title={defaultValue ? `Recuperar la original (${defaultValue})` : 'Quitar la imagen (como venía)'}
+            aria-label="Recuperar la imagen original"
+            className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1 text-[var(--lp-muted)] transition hover:bg-white/[0.08] hover:text-white"
+          >
+            <Icons.reset size={14} />
+          </button>
+        ) : null}
       </div>
-      <p className={`text-[11px] ${invalid ? 'text-red-300' : 'text-[var(--lp-muted)]'}`}>
-        {invalid
-          ? 'Link no válido: debe empezar con https://'
-          : 'Se guarda el enlace, no el archivo. Vacío = imagen de ejemplo.'}
-      </p>
+      {invalid ? (
+        <p className="absolute top-full left-0 mt-1 text-xs text-red-300">Usa https://… o una variable</p>
+      ) : null}
     </div>
   );
 }

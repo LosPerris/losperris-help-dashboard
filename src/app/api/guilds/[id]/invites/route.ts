@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { assertGuildAccess } from '@/lib/permissions';
+import { writeRateLimit } from '@/lib/rateLimit';
 import { isDashboardOwner } from '@/lib/owner';
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -28,6 +29,8 @@ export async function POST(_req: NextRequest, ctx: Ctx) {
   const { id } = await ctx.params;
   const access = await assertGuildAccess(id);
   if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
+  const limited = writeRateLimit(access.user.id, id);
+  if (limited) return limited;
   if (!isDashboardOwner(access.user.id)) {
     return NextResponse.json({ error: 'Solo el dueño del bot puede crear este enlace' }, { status: 403 });
   }

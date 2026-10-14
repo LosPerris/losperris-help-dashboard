@@ -50,7 +50,7 @@ export function SaveBar({
   if (!dirty && !message && !saving) return null;
 
   const borderColor =
-    tone === 'error' ? '#ed4245' : tone === 'success' && !dirty ? '#3ba55d' : 'var(--lp-accent)';
+    tone === 'error' ? 'var(--lp-danger)' : tone === 'success' && !dirty ? 'var(--lp-success)' : 'var(--lp-accent)';
   const textClass =
     tone === 'error'
       ? 'text-red-300'
