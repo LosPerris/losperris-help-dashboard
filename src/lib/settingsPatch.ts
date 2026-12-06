@@ -146,6 +146,32 @@ export function buildSettingsPatch(
       continue;
     }
 
+    if (key === 'transcript_theme') {
+      const allowed = new Set(['dark', 'light', 'midnight', 'amoled', 'discord', 'brand']);
+      if (typeof value !== 'string' || !allowed.has(value)) {
+        return { error: 'Tema de transcript inválido' };
+      }
+      // Normalizar legacy
+      patch[key] = value === 'discord' ? 'dark' : value === 'brand' ? 'midnight' : value;
+      continue;
+    }
+
+    if (key === 'transcript_density') {
+      if (value !== 'compact' && value !== 'comfortable' && value !== 'spacious') {
+        return { error: 'Espaciado de transcript inválido' };
+      }
+      patch[key] = value;
+      continue;
+    }
+
+    if (key === 'transcript_font') {
+      if (value !== 'sm' && value !== 'md' && value !== 'lg') {
+        return { error: 'Tamaño de texto inválido' };
+      }
+      patch[key] = value;
+      continue;
+    }
+
     if (COLOR_SET.has(key)) {
       const raw = String(value).trim().replace(/^#/, '');
       if (!/^[0-9a-fA-F]{6}$/.test(raw)) return { error: `Invalid color for ${key}` };

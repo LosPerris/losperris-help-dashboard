@@ -198,6 +198,20 @@ export function TicketDetailsModal({
                   <span className="text-[var(--lp-muted)]">Sin valorar</span>
                 )}
               </Row>
+              <Row label="Transcript">
+                {ticket.transcriptUrl ? (
+                  <a
+                    href={ticket.transcriptUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-[var(--lp-accent)] hover:underline"
+                  >
+                    Ver transcript
+                  </a>
+                ) : (
+                  <span className="text-[var(--lp-muted)]">No disponible</span>
+                )}
+              </Row>
             </>
           ) : null}
           {duration && <Row label={isOpen ? 'Abierto hace' : 'Duración'}>{duration}</Row>}

@@ -98,6 +98,16 @@ export const BOOLEAN_SETTINGS = [
   'antispam_enabled',
   'autorole_enabled',
   'autorole_skip_bots',
+  'transcript_show_avatars',
+  'transcript_show_timestamps',
+  'transcript_show_ids',
+  'transcript_show_embeds',
+  'transcript_show_attachments',
+  'transcript_show_reactions',
+  'transcript_show_stats',
+  'transcript_group_messages',
+  'transcript_compact',
+  'transcript_save_images',
   ...MESSAGE_STYLE_BOOLEANS,
 ] as const;
 
@@ -125,6 +135,7 @@ export const CHANNEL_SETTINGS = [
 ] as const;
 
 export const COLOR_SETTINGS = [
+  'transcript_accent',
   'warn_color',
   'ban_color',
   'ban_dm_color',
@@ -182,6 +193,12 @@ export const STRING_SETTINGS = [
   'verification_message_id',
   'autorole_role',
   'tts_default_voice',
+  /** Tema HTML de transcripts: dark | light | midnight | amoled (+ legacy discord/brand) */
+  'transcript_theme',
+  'transcript_density',
+  'transcript_font',
+  'transcript_footer',
+  'transcript_title',
   ...COLOR_SETTINGS,
   ...MESSAGE_STYLE_IMAGE_URLS,
   ...MESSAGE_STYLE_THUMBNAIL_URLS,
@@ -427,6 +444,22 @@ export const DEFAULTS: Record<string, unknown> = {
   guild_language: 'es',
   verification_provider: 'cloudflare',
   tts_default_voice: 'es-MX-DaliaNeural',
+  transcript_theme: 'dark',
+  transcript_accent: '#5865f2',
+  transcript_density: 'comfortable',
+  transcript_font: 'md',
+  transcript_show_avatars: true,
+  transcript_show_timestamps: true,
+  transcript_show_ids: false,
+  transcript_show_embeds: true,
+  transcript_show_attachments: true,
+  transcript_show_reactions: true,
+  transcript_show_stats: true,
+  transcript_group_messages: true,
+  transcript_compact: false,
+  transcript_save_images: false,
+  transcript_footer: 'LosPerris Help · {number} mensaje{s}',
+  transcript_title: '',
   ...EMBED_COLOR_DEFAULTS,
   ...Object.fromEntries(
     MESSAGE_STYLE_BOOLEANS.map((k) => {

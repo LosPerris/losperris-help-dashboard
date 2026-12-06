@@ -17,6 +17,12 @@ export type PanelConfig = {
   canal_logs?: string | null;
   color_embed?: string;
   pedir_valoracion?: boolean;
+  /** Generar transcript HTML propio al cerrar (default true). */
+  transcript_enabled?: boolean;
+  /** Enviar transcript al canal de logs (default true). */
+  transcript_to_logs?: boolean;
+  /** Enviar transcript por DM al dueño (default true). */
+  transcript_dm_owner?: boolean;
   canal_panel_id?: string;
   canal_panel_nombre?: string;
 };
@@ -37,6 +43,7 @@ export type TicketSummary = {
   closedByOwner: boolean;
   closeReason: string | null;
   rating: number | null;
+  transcriptUrl?: string | null;
 };
 
 export type TicketPerson = { name: string; username: string; avatar: string | null };
@@ -101,6 +108,9 @@ export function normalizePanelConfig(
     canal_logs: optionalId(input.canal_logs),
     color_embed: hex,
     pedir_valoracion: Boolean(input.pedir_valoracion),
+    transcript_enabled: input.transcript_enabled !== false,
+    transcript_to_logs: input.transcript_to_logs !== false,
+    transcript_dm_owner: input.transcript_dm_owner !== false,
     canal_panel_id: channel?.id || optionalId(input.canal_panel_id) || undefined,
     canal_panel_nombre: channel?.name || optionalId(input.canal_panel_nombre) || undefined,
   };

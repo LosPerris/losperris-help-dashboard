@@ -8,19 +8,24 @@ export function Toggle({
   label,
   hint,
   compact = false,
+  disabled = false,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
   label: string;
   hint?: string;
   compact?: boolean;
+  disabled?: boolean;
 }) {
   if (compact) {
     return (
       <button
         type="button"
-        onClick={() => onChange(!checked)}
+        disabled={disabled}
+        onClick={() => !disabled && onChange(!checked)}
         className={`flex min-h-[88px] flex-col justify-between rounded-2xl border p-3.5 text-left transition ${
+          disabled ? 'cursor-not-allowed opacity-40' : ''
+        } ${
           checked
             ? 'border-[var(--lp-border-strong)] bg-lp-raised'
             : 'border-[var(--lp-border)] bg-lp-surface hover:border-[var(--lp-border-strong)]'
@@ -49,7 +54,13 @@ export function Toggle({
   }
 
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-[var(--lp-border)] bg-lp-surface px-4 py-3 hover:border-[var(--lp-border-strong)]">
+    <label
+      className={`flex items-center justify-between gap-4 rounded-xl border border-[var(--lp-border)] bg-lp-surface px-4 py-3 ${
+        disabled
+          ? 'cursor-not-allowed opacity-40'
+          : 'cursor-pointer hover:border-[var(--lp-border-strong)]'
+      }`}
+    >
       <div>
         <div className="text-[11px] font-semibold tracking-[0.12em] text-[var(--lp-muted)] uppercase">{label}</div>
         {hint && <div className="mt-1 text-[13px] leading-snug text-[var(--lp-muted-soft)]">{hint}</div>}
@@ -58,7 +69,8 @@ export function Toggle({
         type="button"
         role="switch"
         aria-checked={checked}
-        onClick={() => onChange(!checked)}
+        disabled={disabled}
+        onClick={() => !disabled && onChange(!checked)}
         className={`relative h-7 w-12 shrink-0 rounded-full transition ${checked ? 'bg-[var(--lp-accent)]' : 'bg-[var(--lp-muted-soft)]'}`}
       >
         <span

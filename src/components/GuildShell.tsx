@@ -19,6 +19,7 @@ const TITLES: Record<string, string> = {
   logs: 'Logs',
   custom: 'Personalización',
   tickets: 'Tickets',
+  transcripts: 'Transcripts',
   verification: 'Verificación',
   autorole: 'Autorol',
   confessions: 'Confesiones',

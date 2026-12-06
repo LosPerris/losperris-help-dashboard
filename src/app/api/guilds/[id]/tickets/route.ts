@@ -34,7 +34,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 const TICKET_COLUMNS = 'ticket_id, channel_id, user_id, created_at';
 const ARCHIVE_COLUMNS =
-  'channel_id, channel_name, subject, owner_id, claimed_by_id, closed_by_id, closed_by_is_owner, close_reason, open_time, close_time, rating';
+  'channel_id, channel_name, subject, owner_id, claimed_by_id, closed_by_id, closed_by_is_owner, close_reason, open_time, close_time, rating, transcript_url';
 const LIST_LIMIT = 25;
 const MAX_PEOPLE = 3;
 
@@ -114,6 +114,7 @@ export async function GET(req: NextRequest, ctx: Ctx) {
           closedByOwner: false,
           closeReason: null,
           rating: null,
+          transcriptUrl: null,
         };
       });
 
@@ -133,6 +134,7 @@ export async function GET(req: NextRequest, ctx: Ctx) {
         closedByOwner: Boolean(a.closed_by_is_owner),
         closeReason: str(a.close_reason),
         rating: typeof a.rating === 'number' ? a.rating : null,
+        transcriptUrl: str(a.transcript_url),
       }));
 
     return NextResponse.json({

@@ -11,40 +11,52 @@ import { FadeImg } from './FadeImg';
 type GuildOpt = { id: string; name: string; iconUrl: string | null };
 type NavItem = { href: string; label: string; icon: keyof typeof Icons; ownerOnly?: boolean };
 
+/** Categorías del panel: overview → acción → módulos. */
 const SECTIONS: { id: string; title: string; items: NavItem[] }[] = [
   {
-    id: 'principal',
-    title: 'Principal',
+    id: 'servidor',
+    title: 'Servidor',
     items: [
       { href: '', label: 'Inicio', icon: 'home' },
       { href: '/general', label: 'Ajustes', icon: 'settings' },
+      { href: '/custom', label: 'Embeds y textos', icon: 'spark' },
+      { href: '/templates', label: 'Plantillas', icon: 'template' },
       { href: '/ops', label: 'Auditoría', icon: 'list' },
-      { href: '/custom', label: 'Personalización', icon: 'spark' },
-      { href: '/invites', label: 'Invitar bot', icon: 'link', ownerOnly: true },
     ],
   },
   {
     id: 'moderacion',
     title: 'Moderación',
     items: [
-      { href: '/moderation', label: 'Moderación', icon: 'badge' },
+      { href: '/moderation', label: 'Sanciones', icon: 'badge' },
       { href: '/warn', label: 'Advertencias', icon: 'alert' },
       { href: '/antispam', label: 'Anti-spam', icon: 'ban' },
       { href: '/logs', label: 'Logs', icon: 'clipboard' },
     ],
   },
   {
-    id: 'modulos',
-    title: 'Módulos',
+    id: 'soporte',
+    title: 'Soporte',
     items: [
       { href: '/tickets', label: 'Tickets', icon: 'ticket' },
+      { href: '/transcripts', label: 'Transcripts', icon: 'folder' },
       { href: '/verification', label: 'Verificación', icon: 'lock' },
-      { href: '/autorole', label: 'Autorol', icon: 'badge' },
-      { href: '/confessions', label: 'Confesiones', icon: 'chat' },
-      { href: '/tts', label: 'TTS', icon: 'volume' },
-      { href: '/tempvoice', label: 'Temp voice', icon: 'mic' },
-      { href: '/templates', label: 'Plantillas', icon: 'template' },
     ],
+  },
+  {
+    id: 'comunidad',
+    title: 'Comunidad',
+    items: [
+      { href: '/autorole', label: 'Autorol', icon: 'users' },
+      { href: '/confessions', label: 'Confesiones', icon: 'chat' },
+      { href: '/tempvoice', label: 'Temp voice', icon: 'mic' },
+      { href: '/tts', label: 'TTS', icon: 'volume' },
+    ],
+  },
+  {
+    id: 'owner',
+    title: 'Owner',
+    items: [{ href: '/invites', label: 'Invitar bot', icon: 'link', ownerOnly: true }],
   },
 ];
 
@@ -129,7 +141,7 @@ export function Sidebar({
       SECTIONS.map((section) => ({
         ...section,
         items: section.items.filter((item) => !item.ownerOnly || isOwner),
-      })),
+      })).filter((section) => section.items.length > 0),
     [isOwner]
   );
 
@@ -170,7 +182,7 @@ export function Sidebar({
           </span>
           <input
             className="w-full rounded-[var(--lp-radius)] border border-[var(--lp-border)] bg-[var(--lp-sunken)] py-2 pr-14 pl-8 text-[13px] text-white outline-none placeholder:text-[var(--lp-muted-soft)] focus:border-[var(--lp-accent)]/45"
-            placeholder="Buscar módulos..."
+            placeholder="Buscar…"
             value={query || ''}
             onChange={(e) => onQuery?.(e.target.value)}
           />
@@ -196,12 +208,16 @@ export function Sidebar({
                   <span className="h-px w-2.5 bg-[var(--lp-accent)]/50" />
                   {section.title}
                 </span>
-                <span className={`text-[var(--lp-muted)] transition-transform duration-200 ${isOpen ? 'rotate-0' : '-rotate-90'}`}>
+                <span
+                  className={`text-[var(--lp-muted)] transition-transform duration-200 ${isOpen ? 'rotate-0' : '-rotate-90'}`}
+                >
                   <Icons.chevronDown size={13} />
                 </span>
               </button>
 
-              <div className={`grid transition-[grid-template-rows] duration-200 ease-out ${isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
+              <div
+                className={`grid transition-[grid-template-rows] duration-200 ease-out ${isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
+              >
                 <div className="overflow-hidden">
                   <div className="space-y-0.5 pb-1">
                     {items.map((item) => {

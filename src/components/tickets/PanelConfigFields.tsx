@@ -12,6 +12,9 @@ export const EMPTY_PANEL_DRAFT: PanelConfig = {
   canal_logs: null,
   color_embed: DEFAULT_PANEL_COLOR,
   pedir_valoracion: false,
+  transcript_enabled: true,
+  transcript_to_logs: true,
+  transcript_dm_owner: true,
 };
 
 /** Staff, logs, color y valoración: lo mismo en el editor y en el modal. */
@@ -63,6 +66,26 @@ export function PanelConfigFields({
         hint="El usuario valora la atención cuando se cierra el ticket."
         checked={Boolean(value.pedir_valoracion)}
         onChange={(v) => onChange((d) => ({ ...d, pedir_valoracion: v }))}
+      />
+      <Toggle
+        label="Generar transcript al cerrar"
+        hint="HTML propio. Se guardan solo los últimos 10 por servidor."
+        checked={value.transcript_enabled !== false}
+        onChange={(v) => onChange((d) => ({ ...d, transcript_enabled: v }))}
+      />
+      <Toggle
+        label="Transcript en canal de logs"
+        hint="Envía el enlace y un .txt al canal de logs del panel."
+        checked={value.transcript_to_logs !== false}
+        onChange={(v) => onChange((d) => ({ ...d, transcript_to_logs: v }))}
+        disabled={value.transcript_enabled === false}
+      />
+      <Toggle
+        label="Transcript por DM al usuario"
+        hint="El dueño del ticket recibe el enlace al cerrar."
+        checked={value.transcript_dm_owner !== false}
+        onChange={(v) => onChange((d) => ({ ...d, transcript_dm_owner: v }))}
+        disabled={value.transcript_enabled === false}
       />
     </>
   );
