@@ -1,11 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
+import { proxyTranscriptHtml } from '@/lib/transcriptProxy';
 
 type Ctx = { params: Promise<{ guildId: string; channelId: string }> };
 
-/** Compat: /t/... → /transcripts/... */
-export async function GET(req: NextRequest, ctx: Ctx) {
+/** Compat legado: /t/... (misma respuesta que /transcripts/...) */
+export async function GET(_req: NextRequest, ctx: Ctx) {
   const { guildId, channelId } = await ctx.params;
-  const url = new URL(req.url);
-  url.pathname = `/transcripts/${guildId}/${channelId}`;
-  return NextResponse.redirect(url, 308);
+  return proxyTranscriptHtml(guildId, channelId);
 }
