@@ -29,19 +29,22 @@ function requireSessionSecret() {
   return password;
 }
 
-export const sessionOptions: SessionOptions = {
-  password: requireSessionSecret(),
-  cookieName: 'lospherris_dashboard',
-  cookieOptions: {
-    secure: process.env.NODE_ENV === 'production',
-    httpOnly: true,
-    sameSite: 'lax',
-    maxAge: 60 * 60 * 24,
-  },
-};
+/** Lazy: no validar SESSION_SECRET al importar (rompe el build de Vercel). */
+export function getSessionOptions(): SessionOptions {
+  return {
+    password: requireSessionSecret(),
+    cookieName: 'lospherris_dashboard',
+    cookieOptions: {
+      secure: process.env.NODE_ENV === 'production',
+      httpOnly: true,
+      sameSite: 'lax',
+      maxAge: 60 * 60 * 24,
+    },
+  };
+}
 
 export async function getSession() {
-  return getIronSession<SessionData>(await cookies(), sessionOptions);
+  return getIronSession<SessionData>(await cookies(), getSessionOptions());
 }
 
 export function randomState() {
