@@ -11,11 +11,7 @@ function storagePublicUrl(guildId: string, channelId: string) {
   return `${base}/storage/v1/object/public/${BUCKET}/${guildId}/${channelId}.html`;
 }
 
-/**
- * Enlace público del transcript (sin login).
- * https://helpbot.losperris.dev/t/{guildId}/{channelId}
- * Sirve el HTML desde Supabase Storage manteniendo el dominio del dashboard.
- */
+/** Transcript público (sin login): /t/{guildId}/{channelId} → HTML en Storage. */
 export async function GET(_req: NextRequest, ctx: Ctx) {
   const { guildId, channelId } = await ctx.params;
   if (!isSnowflake(guildId) || !isSnowflake(channelId)) {

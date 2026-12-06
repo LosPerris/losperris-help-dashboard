@@ -1,6 +1,6 @@
-/** Same owner as the bot (OWNER_ID). Only this Discord user can generate the bot invite. */
-export const DASHBOARD_OWNER_ID = process.env.OWNER_ID || '704153706500980746';
+/** Discord user id from OWNER_ID. Empty = nadie es owner (seguro para forks). */
+export const DASHBOARD_OWNER_ID = (process.env.OWNER_ID || '').trim();
 
-export function isDashboardOwner(userId?: string | null) {
-  return Boolean(userId && userId === DASHBOARD_OWNER_ID);
+export function isDashboardOwner(userId: string | null | undefined): boolean {
+  return Boolean(DASHBOARD_OWNER_ID && userId && userId === DASHBOARD_OWNER_ID);
 }

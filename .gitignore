@@ -21,6 +21,8 @@
 # misc
 .DS_Store
 *.pem
+*.p12
+*.key
 
 # debug
 npm-debug.log*
@@ -28,13 +30,16 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files
+# env / secrets (nunca subir)
 .env
-.env*.local
-
-# vercel
+.env.*
+!.env.example
+*.local
 .vercel
 
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# locks accidentales
+pnpm-lock.yaml
