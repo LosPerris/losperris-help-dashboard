@@ -7,15 +7,19 @@ const inflight = new Map<string, Promise<unknown>>();
 
 /** In-browser GET cache: avoids a new Vercel invocation on every page change. */
 export async function cachedFetchJson<T>(url: string, ttlMs: number): Promise<T> {
-  const hit = cache.get(url);
-  if (hit && hit.expires > Date.now()) return hit.data as T;
+  if (ttlMs > 0) {
+    const hit = cache.get(url);
+    if (hit && hit.expires > Date.now()) return hit.data as T;
+  } else {
+    cache.delete(url);
+  }
 
   const pending = inflight.get(url);
   if (pending) return pending as Promise<T>;
 
-  const request = fetchJson<T>(url)
+  const request = fetchJson<T>(url, { cache: 'no-store', credentials: 'include' })
     .then((data) => {
-      cache.set(url, { data, expires: Date.now() + ttlMs });
+      if (ttlMs > 0) cache.set(url, { data, expires: Date.now() + ttlMs });
       return data;
     })
     .finally(() => inflight.delete(url));

@@ -102,13 +102,14 @@ export default function TicketsPage() {
 
   const ticketsUrl = `/api/guilds/${guildId}/tickets`;
 
-  const load = useCallback(async (fresh = false) => {
+  const load = useCallback(async (fresh = true) => {
     setLoading(true);
     try {
+      // Siempre frescos: un panel creado con /ticket panel no debe quedar oculto por caché.
       if (fresh) invalidateClientCache(ticketsUrl);
       const d = await cachedFetchJson<{ panels?: Panel[]; tickets?: TicketSummary[]; maxPanels?: number }>(
         ticketsUrl,
-        TICKETS_TTL
+        fresh ? 0 : TICKETS_TTL
       );
       const nextPanels: Panel[] = d.panels || [];
       setPanels(nextPanels);
@@ -127,7 +128,7 @@ export default function TicketsPage() {
   }, [ticketsUrl, showToast]);
 
   useEffect(() => {
-    load();
+    void load(true);
   }, [load]);
 
   useEffect(() => {
@@ -265,23 +266,35 @@ export default function TicketsPage() {
             : 'Publica o vincula un panel para que los miembros abran tickets.'
         }
         actions={
-          canAddMore && (
-            <>
-              <button type="button" onClick={() => openModal('link')} className="lp-btn-text">
-                Vincular
-              </button>
-              <button type="button" onClick={() => openModal('create')} className="lp-btn-primary lp-btn-sm">
-                Crear
-              </button>
-            </>
-          )
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => void load(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--lp-border)] px-2.5 py-1.5 text-xs text-[var(--lp-muted)] transition hover:border-[var(--lp-border-strong)] hover:text-white"
+            >
+              <Icons.reset size={12} />
+              Actualizar
+            </button>
+            {canAddMore && (
+              <>
+                <button type="button" onClick={() => openModal('link')} className="lp-btn-text">
+                  Vincular
+                </button>
+                <button type="button" onClick={() => openModal('create')} className="lp-btn-primary lp-btn-sm">
+                  Crear
+                </button>
+              </>
+            )}
+          </div>
         }
       >
         {panels.length === 0 ? (
           <div className="flex flex-col items-center py-10 text-center sm:py-12">
             <Icons.ticket size={28} className="mb-3 text-[var(--lp-muted-soft)]" />
             <p className="text-sm font-semibold text-white">Aún no hay paneles</p>
-            <p className="mt-1 max-w-sm text-sm text-[var(--lp-muted)]">Usa Crear o Vincular arriba a la derecha.</p>
+            <p className="mt-1 max-w-sm text-sm text-[var(--lp-muted)]">
+              Usa Crear, o Vincular si lo publicaste a mano / con el comando. Si acabas de crearlo, pulsa Actualizar.
+            </p>
           </div>
         ) : (
           <ul className="divide-y divide-[var(--lp-border)] border-y border-[var(--lp-border)]">
