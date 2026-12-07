@@ -52,7 +52,6 @@ export default function ModerationPage() {
               const items = [
                 <Toggle
                   key={action.publicKey}
-                  compact
                   label={`${action.title} en el canal`}
                   hint="Anuncio público."
                   checked={Boolean(settings[action.publicKey])}
@@ -63,7 +62,6 @@ export default function ModerationPage() {
                 items.push(
                   <Toggle
                     key={action.dmKey}
-                    compact
                     label={`DM de ${action.title.toLowerCase()}`}
                     hint="Mensaje privado al usuario."
                     checked={Boolean(settings[action.dmKey])}

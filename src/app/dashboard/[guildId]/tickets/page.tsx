@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useChannels, useRoles } from '@/hooks/useGuildSettings';
-import { Card, Field, HintLink, PageHeader, inputClass } from '@/components/ui';
+import { Card, Field, HintLink, PageHeader, Segmented, inputClass } from '@/components/ui';
 import { ChannelSelect } from '@/components/ChannelSelect';
 import { SectionLoader } from '@/components/PageLoader';
 import { Icons } from '@/components/Icons';
@@ -362,27 +362,18 @@ export default function TicketsPage() {
             : 'Últimos tickets cerrados, con motivo y valoración.'
         }
         actions={
-          <div role="tablist" className="flex rounded-full border border-[var(--lp-border)] bg-[var(--lp-sunken)] p-0.5">
-            {(['open', 'closed'] as const).map((f) => (
-              <button
-                key={f}
-                type="button"
-                role="tab"
-                aria-selected={ticketFilter === f}
-                onClick={() => {
-                  setTicketFilter(f);
-                  setTicketPage(0);
-                }}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                  ticketFilter === f
-                    ? 'bg-[var(--lp-raised)] text-white shadow-sm'
-                    : 'text-[var(--lp-muted)] hover:text-white'
-                }`}
-              >
-                {f === 'open' ? `Abiertos${openCount ? ` · ${openCount}` : ''}` : 'Cerrados'}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            ariaLabel="Estado de los tickets"
+            value={ticketFilter}
+            onChange={(f) => {
+              setTicketFilter(f);
+              setTicketPage(0);
+            }}
+            options={[
+              { id: 'open', label: `Abiertos${openCount ? ` · ${openCount}` : ''}` },
+              { id: 'closed', label: 'Cerrados' },
+            ]}
+          />
         }
       >
         {filteredTickets.length === 0 ? (

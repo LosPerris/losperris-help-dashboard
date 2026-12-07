@@ -88,7 +88,6 @@ export default function LogsPage() {
               return (
                 <Toggle
                   key={key}
-                  compact
                   label={meta.label}
                   hint={meta.hint}
                   checked={settings[key] !== false}

@@ -1,83 +1,53 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 export function Toggle({
   checked,
   onChange,
   label,
   hint,
-  compact = false,
   disabled = false,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
   label: string;
   hint?: string;
-  compact?: boolean;
   disabled?: boolean;
 }) {
-  if (compact) {
-    return (
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => !disabled && onChange(!checked)}
-        className={`flex min-h-[88px] flex-col justify-between rounded-2xl border p-3.5 text-left transition ${
-          disabled ? 'cursor-not-allowed opacity-40' : ''
-        } ${
-          checked
-            ? 'border-[var(--lp-border-strong)] bg-lp-raised'
-            : 'border-[var(--lp-border)] bg-lp-surface hover:border-[var(--lp-border-strong)]'
-        }`}
-      >
-        <div>
-          <div className={`text-sm font-medium ${checked ? 'text-white' : 'text-[var(--lp-text)]'}`}>{label}</div>
-          {hint && <div className="mt-1 text-[12px] leading-snug text-[var(--lp-muted)]">{hint}</div>}
-        </div>
-        <div className="mt-3 flex items-center justify-between">
-          <span className={`text-[12px] font-medium ${checked ? 'text-white' : 'text-[var(--lp-muted)]'}`}>
-            {checked ? 'Activo' : 'Off'}
-          </span>
-          <span
-            role="switch"
-            aria-checked={checked}
-            className={`relative h-6 w-10 shrink-0 rounded-full transition ${checked ? 'bg-[var(--lp-accent)]' : 'bg-[var(--lp-muted-soft)]'}`}
-          >
-            <span
-              className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white transition ${checked ? 'translate-x-4' : ''}`}
-            />
-          </span>
-        </div>
-      </button>
-    );
-  }
-
   return (
-    <label
-      className={`flex items-center justify-between gap-4 rounded-xl border border-[var(--lp-border)] bg-lp-surface px-4 py-3 ${
-        disabled
-          ? 'cursor-not-allowed opacity-40'
-          : 'cursor-pointer hover:border-[var(--lp-border-strong)]'
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={() => !disabled && onChange(!checked)}
+      className={`flex min-h-[88px] flex-col justify-between rounded-2xl border p-3.5 text-left transition ${
+        disabled ? 'cursor-not-allowed opacity-40' : ''
+      } ${
+        checked
+          ? 'border-[var(--lp-border-strong)] bg-lp-raised'
+          : 'border-[var(--lp-border)] bg-lp-surface hover:border-[var(--lp-border-strong)]'
       }`}
     >
       <div>
-        <div className="text-[11px] font-semibold tracking-[0.12em] text-[var(--lp-muted)] uppercase">{label}</div>
-        {hint && <div className="mt-1 text-[13px] leading-snug text-[var(--lp-muted-soft)]">{hint}</div>}
+        <div className={`text-sm font-medium ${checked ? 'text-white' : 'text-[var(--lp-text)]'}`}>{label}</div>
+        {hint && <div className="mt-1 text-[12px] leading-snug text-[var(--lp-muted)]">{hint}</div>}
       </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        disabled={disabled}
-        onClick={() => !disabled && onChange(!checked)}
-        className={`relative h-7 w-12 shrink-0 rounded-full transition ${checked ? 'bg-[var(--lp-accent)]' : 'bg-[var(--lp-muted-soft)]'}`}
-      >
+      <div className="mt-3 flex items-center justify-between">
+        <span className={`text-[12px] font-medium ${checked ? 'text-white' : 'text-[var(--lp-muted)]'}`}>
+          {checked ? 'Activo' : 'Off'}
+        </span>
         <span
-          className={`absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white transition ${checked ? 'translate-x-5' : ''}`}
-        />
-      </button>
-    </label>
+          className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-200 ${checked ? 'bg-[var(--lp-accent)]' : 'bg-[var(--lp-muted-soft)]'}`}
+        >
+          <span
+            data-on={checked ? 'true' : 'false'}
+            className="lp-switch-knob absolute top-0.5 h-5 w-5 rounded-full bg-white shadow-sm"
+          />
+        </span>
+      </div>
+    </button>
   );
 }
 
@@ -85,7 +55,73 @@ export function ToggleGrid({ children }: { children: ReactNode }) {
   return <div className="lp-stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{children}</div>;
 }
 
-/** Segmented control: Texto simple / Embed personalizado (estilo Nekotina). */
+export function Segmented<T extends string>({
+  value,
+  onChange,
+  options,
+  ariaLabel,
+  fill = false,
+}: {
+  value: T;
+  onChange: (value: T) => void;
+  options: { id: T; label: string }[];
+  ariaLabel: string;
+  /** Ocupa el ancho y usa botones más altos. El fondo sigue deslizándose. */
+  fill?: boolean;
+}) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState({ left: 2, width: 0 });
+  const labelKey = options.map((o) => o.label).join('|');
+
+  useLayoutEffect(() => {
+    const track = trackRef.current;
+    const active = track?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!track || !active) return;
+    const tr = track.getBoundingClientRect();
+    const ar = active.getBoundingClientRect();
+    setBox({ left: ar.left - tr.left, width: ar.width });
+  }, [value, labelKey]);
+
+  return (
+    <div
+      ref={trackRef}
+      role="tablist"
+      aria-label={ariaLabel}
+      className={
+        fill
+          ? 'relative flex w-full rounded-2xl border border-[var(--lp-border)] bg-[var(--lp-sunken)] p-1.5'
+          : 'relative inline-flex rounded-full border border-[var(--lp-border)] bg-[var(--lp-sunken)] p-0.5'
+      }
+    >
+      <span
+        aria-hidden
+        className={`lp-segment-pill pointer-events-none absolute bg-[var(--lp-raised)] shadow-sm ${
+          fill ? 'top-1.5 bottom-1.5 rounded-[0.7rem]' : 'top-0.5 bottom-0.5 rounded-full'
+        }`}
+        style={{ left: box.left, width: box.width }}
+      />
+      {options.map((option) => {
+        const selected = option.id === value;
+        return (
+          <button
+            key={option.id}
+            type="button"
+            role="tab"
+            aria-selected={selected}
+            onClick={() => onChange(option.id)}
+            className={`relative z-[1] font-medium transition-colors duration-300 ${
+              fill ? 'flex-1 rounded-[0.7rem] px-3 py-2.5 text-center text-sm' : 'rounded-full px-3 py-1 text-xs'
+            } ${selected ? 'text-white' : 'text-[var(--lp-muted)] hover:text-white'}`}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Texto simple / Embed personalizado. Misma pastilla que el resto. */
 export function MessageFormatTabs({
   asEmbed,
   onAsEmbed,
@@ -95,37 +131,18 @@ export function MessageFormatTabs({
   onAsEmbed: (v: boolean) => void;
   className?: string;
 }) {
-  const tabClass = (active: boolean) =>
-    `flex-1 rounded-[0.7rem] px-3 py-2.5 text-center text-sm font-medium transition-colors duration-200 ${
-      active
-        ? 'border border-[var(--lp-border-strong)] bg-[var(--lp-raised)] text-white shadow-sm shadow-black/30'
-        : 'border border-transparent text-[var(--lp-muted-soft)] hover:text-[var(--lp-muted)]'
-    }`;
-
   return (
-    <div
-      role="radiogroup"
-      aria-label="Estilo del mensaje"
-      className={`flex gap-1 rounded-2xl bg-[var(--lp-sunken)] p-1.5 ${className}`}
-    >
-      <button
-        type="button"
-        role="radio"
-        aria-checked={!asEmbed}
-        onClick={() => onAsEmbed(false)}
-        className={tabClass(!asEmbed)}
-      >
-        Texto simple
-      </button>
-      <button
-        type="button"
-        role="radio"
-        aria-checked={asEmbed}
-        onClick={() => onAsEmbed(true)}
-        className={tabClass(asEmbed)}
-      >
-        Embed personalizado
-      </button>
+    <div className={className}>
+      <Segmented
+        fill
+        ariaLabel="Estilo del mensaje"
+        value={asEmbed ? 'embed' : 'text'}
+        onChange={(id) => onAsEmbed(id === 'embed')}
+        options={[
+          { id: 'text', label: 'Texto simple' },
+          { id: 'embed', label: 'Embed personalizado' },
+        ]}
+      />
     </div>
   );
 }

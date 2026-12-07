@@ -102,7 +102,6 @@ export default function TranscriptsPage() {
         <Field label="Archivo">
           <ToggleGrid>
             <Toggle
-              compact
               label="Guardar imágenes en el HTML"
               hint="Más pesado, pero no depende del CDN de Discord."
               checked={saveImages}

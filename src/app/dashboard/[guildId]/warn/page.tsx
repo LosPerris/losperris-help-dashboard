@@ -65,28 +65,24 @@ export default function WarnPage() {
         <Field label="Avisos activos" subtitle="¿Qué avisos quieres activar?">
           <ToggleGrid>
             <Toggle
-              compact
               label="Anunciar advertencia"
               hint="La publica en el canal de arriba."
               checked={Boolean(settings.warn_public)}
               onChange={(v) => set('warn_public', v)}
             />
             <Toggle
-              compact
               label="DM al advertir"
               hint="Le escribe al usuario advertido."
               checked={Boolean(settings.warn_dm)}
               onChange={(v) => set('warn_dm', v)}
             />
             <Toggle
-              compact
               label="Anunciar al quitar"
               hint="Publica cuando se retira una advertencia."
               checked={Boolean(settings.unwarn_public)}
               onChange={(v) => set('unwarn_public', v)}
             />
             <Toggle
-              compact
               label="DM al quitar"
               hint="Le escribe al usuario."
               checked={Boolean(settings.unwarn_dm)}
