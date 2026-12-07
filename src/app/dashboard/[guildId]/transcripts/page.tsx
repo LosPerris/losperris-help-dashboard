@@ -30,12 +30,17 @@ export default function TranscriptsPage() {
   const [listError, setListError] = useState<string | null>(null);
 
   const loadList = useCallback(async () => {
+    if (!guildId) return;
     setListLoading(true);
     setListError(null);
     try {
-      const data = await fetchJson<{ transcripts: TranscriptItem[] }>(`/api/guilds/${guildId}/transcripts`);
-      setItems(data.transcripts || []);
+      const data = await fetchJson<{ transcripts: TranscriptItem[] }>(
+        `/api/guilds/${guildId}/transcripts`,
+        { credentials: 'include', cache: 'no-store' }
+      );
+      setItems(Array.isArray(data.transcripts) ? data.transcripts : []);
     } catch (e) {
+      setItems([]);
       setListError(e instanceof Error ? e.message : 'Error al cargar');
     } finally {
       setListLoading(false);
@@ -61,11 +66,76 @@ export default function TranscriptsPage() {
     <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
         title="Transcripts"
-        description="HTML completo estilo Discord al cerrar un ticket (markdown, embeds, replies, botones, adjuntos…). Se guardan los últimos 10."
+        description="HTML al cerrar un ticket. Se guardan los últimos 10 de este servidor."
       />
 
-      <Card title="Opciones" description="El diseño del HTML lo genera discord-html-transcripts-v2, igual que el cliente de Discord.">
-        <Field label="Opciones de archivo">
+      <Card
+        title="Últimos transcripts"
+        description={
+          listLoading
+            ? 'Cargando historial…'
+            : sorted.length
+              ? `${sorted.length} guardado${sorted.length === 1 ? '' : 's'} (máx. 10).`
+              : 'Todavía no hay ninguno en este servidor.'
+        }
+        actions={
+          <button
+            type="button"
+            onClick={() => void loadList()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--lp-border)] px-2.5 py-1.5 text-xs text-[var(--lp-muted)] transition hover:border-[var(--lp-border-strong)] hover:text-white"
+          >
+            <Icons.reset size={12} />
+            Actualizar
+          </button>
+        }
+      >
+        {listLoading ? (
+          <p className="text-sm text-[var(--lp-muted)]">Cargando…</p>
+        ) : listError ? (
+          <p className="text-sm text-red-300">{listError}</p>
+        ) : sorted.length === 0 ? (
+          <p className="text-sm text-[var(--lp-muted)]">
+            Aún no hay transcripts. Se crean al cerrar un ticket con transcripts activos.
+          </p>
+        ) : (
+          <ul className="divide-y divide-[var(--lp-border)] overflow-hidden rounded-xl border border-[var(--lp-border)]">
+            {sorted.map((t) => (
+              <li
+                key={t.id}
+                className="flex flex-wrap items-center justify-between gap-3 bg-[var(--lp-sunken)] px-4 py-3"
+              >
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-medium text-white">
+                    {t.title || t.channelName || t.channelId}
+                  </div>
+                  <div className="mt-0.5 truncate text-xs text-[var(--lp-muted)]">
+                    {t.channelName ? `#${t.channelName}` : `#${t.channelId}`}
+                    {' · '}
+                    {t.createdAt ? new Date(t.createdAt).toLocaleString() : '—'}
+                    {' · '}
+                    {t.messageCount} msgs · {t.participantCount} personas
+                  </div>
+                </div>
+                {t.url ? (
+                  <a
+                    href={t.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="shrink-0 rounded-lg border border-[var(--lp-border)] px-3 py-1.5 text-xs font-medium text-[var(--lp-accent)] transition hover:border-[var(--lp-accent)] hover:bg-[var(--lp-accent)]/10"
+                  >
+                    Abrir HTML
+                  </a>
+                ) : (
+                  <span className="text-xs text-[var(--lp-muted)]">Sin enlace</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card title="Opciones" description="Afectan a los transcripts nuevos al cerrar un ticket.">
+        <Field label="Archivo">
           <ToggleGrid>
             <Toggle
               compact
@@ -88,60 +158,6 @@ export default function TranscriptsPage() {
             className="w-full rounded-xl border border-[var(--lp-border)] bg-[var(--lp-sunken)] px-3 py-2.5 text-sm text-white outline-none placeholder:text-[var(--lp-muted)] focus:border-[var(--lp-accent)]"
           />
         </Field>
-      </Card>
-
-      <Card
-        title="Últimos transcripts"
-        description="Los 10 más recientes. Ábrelos para ver el HTML completo."
-        actions={
-          <button
-            type="button"
-            onClick={() => void loadList()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--lp-border)] px-2.5 py-1.5 text-xs text-[var(--lp-muted)] transition hover:border-[var(--lp-border-strong)] hover:text-white"
-          >
-            <Icons.reset size={12} />
-            Actualizar
-          </button>
-        }
-      >
-        {listLoading ? (
-          <p className="text-sm text-[var(--lp-muted)]">Cargando…</p>
-        ) : listError ? (
-          <p className="text-sm text-red-300">{listError}</p>
-        ) : sorted.length === 0 ? (
-          <p className="text-sm text-[var(--lp-muted)]">Aún no hay transcripts. Se crean al cerrar un ticket.</p>
-        ) : (
-          <ul className="divide-y divide-[var(--lp-border)] overflow-hidden rounded-xl border border-[var(--lp-border)]">
-            {sorted.map((t) => (
-              <li
-                key={t.id}
-                className="flex flex-wrap items-center justify-between gap-3 bg-[var(--lp-sunken)] px-4 py-3"
-              >
-                <div className="min-w-0">
-                  <div className="truncate text-sm font-medium text-white">
-                    #{t.channelName || t.channelId || 'ticket'}
-                  </div>
-                  <div className="mt-0.5 text-xs text-[var(--lp-muted)]">
-                    {t.createdAt ? new Date(t.createdAt).toLocaleString() : '—'} · {t.messageCount} msgs ·{' '}
-                    {t.participantCount} personas
-                  </div>
-                </div>
-                {t.url ? (
-                  <a
-                    href={t.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="shrink-0 rounded-lg border border-[var(--lp-border)] px-3 py-1.5 text-xs font-medium text-[var(--lp-accent)] transition hover:border-[var(--lp-accent)] hover:bg-[var(--lp-accent)]/10"
-                  >
-                    Abrir HTML
-                  </a>
-                ) : (
-                  <span className="text-xs text-[var(--lp-muted)]">Sin enlace</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
       </Card>
 
       <SaveBar
