@@ -6,6 +6,7 @@ import { Sidebar } from './Sidebar';
 import { Icons } from './Icons';
 import { cachedFetchJson } from '@/lib/clientCache';
 import { GuildProvider } from './GuildContext';
+import { SectionLoader } from './PageLoader';
 import { UserMenu } from './UserMenu';
 type Guild = { id: string; name: string; iconUrl: string | null };
 type Me = { user: { username: string; avatarUrl?: string | null; isOwner?: boolean } | null };
@@ -38,7 +39,31 @@ export function GuildShell({ children }: { children: React.ReactNode }) {
   const [guildsLoading, setGuildsLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [desktop, setDesktop] = useState(true);
   const [me, setMe] = useState<Me['user']>(null);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPendingHref(null);
+  }, [pathname]);
+
+  useEffect(() => {
+    setCollapsed(window.localStorage.getItem('lp-sidebar-collapsed') === '1');
+    const mq = window.matchMedia('(min-width: 768px)');
+    const apply = () => setDesktop(mq.matches);
+    apply();
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, []);
+
+  function toggleCollapsed() {
+    setCollapsed((prev) => {
+      const next = !prev;
+      window.localStorage.setItem('lp-sidebar-collapsed', next ? '1' : '0');
+      return next;
+    });
+  }
 
   useEffect(() => {
     let cancel = false;
@@ -80,8 +105,10 @@ export function GuildShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   const current = guilds.find((g) => g.id === guildId);
-  const segment = pathname.split(`/dashboard/${guildId}`)[1]?.replace(/^\//, '').split('/')[0] || '';
+  const shownPath = pendingHref ?? pathname;
+  const segment = shownPath.split(`/dashboard/${guildId}`)[1]?.replace(/^\//, '').split('/')[0] || '';
   const title = TITLES[segment] || 'Dashboard';
+  const navigating = pendingHref != null && pendingHref !== pathname;
   const guildCtx = current
     ? { id: current.id, name: current.name, iconUrl: current.iconUrl }
     : { id: guildId, name: 'Servidor', iconUrl: null };
@@ -111,6 +138,9 @@ export function GuildShell({ children }: { children: React.ReactNode }) {
           query={query}
           onQuery={setQuery}
           isOwner={Boolean(me?.isOwner)}
+          collapsed={collapsed && desktop}
+          pendingHref={pendingHref}
+          onNavigate={setPendingHref}
         />
       </div>
 
@@ -122,6 +152,16 @@ export function GuildShell({ children }: { children: React.ReactNode }) {
               className="inline-flex items-center justify-center rounded-[var(--lp-radius)] border border-[var(--lp-border)] p-1.5 text-[var(--lp-muted)] md:hidden"
               onClick={() => setOpen((v) => !v)}
               aria-label="Abrir menú"
+            >
+              <Icons.menu size={18} />
+            </button>
+            <button
+              type="button"
+              className="hidden items-center justify-center rounded-[var(--lp-radius)] border border-[var(--lp-border)] p-1.5 text-[var(--lp-muted)] hover:text-white md:inline-flex"
+              onClick={toggleCollapsed}
+              aria-pressed={collapsed}
+              aria-label={collapsed ? 'Expandir menú' : 'Colapsar menú'}
+              title={collapsed ? 'Expandir menú' : 'Colapsar menú'}
             >
               <Icons.menu size={18} />
             </button>
@@ -139,7 +179,7 @@ export function GuildShell({ children }: { children: React.ReactNode }) {
           key={pathname}
           className="lp-enter-fade lp-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 md:p-8"
         >
-          {children}
+          {navigating ? <SectionLoader /> : children}
         </main>
       </div>
     </div>

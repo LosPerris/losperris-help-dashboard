@@ -78,11 +78,13 @@ function GuildPicker({
   guildName,
   guildIcon,
   guilds,
+  iconOnly = false,
 }: {
   guildId: string;
   guildName?: string;
   guildIcon?: string | null;
   guilds: GuildOpt[];
+  iconOnly?: boolean;
 }) {
   const router = useRouter();
 
@@ -99,11 +101,16 @@ function GuildPicker({
       bare
       value={guildId}
       display={guildName || 'Servidor'}
-      displaySecondary="Cambiar servidor"
+      displaySecondary={iconOnly ? undefined : 'Cambiar servidor'}
+      iconOnly={iconOnly}
       leading={leading}
       placeholder="Servidor"
       searchPlaceholder="Buscar servidor…"
-      triggerClassName="flex w-full items-center gap-2.5 rounded-[var(--lp-radius)] border border-[var(--lp-border)] bg-[var(--lp-sunken)] px-2.5 py-2 text-left transition hover:border-[var(--lp-border-strong)] hover:bg-[var(--lp-surface)]"
+      triggerClassName={
+        iconOnly
+          ? 'flex w-full items-center justify-center rounded-[var(--lp-radius)] border border-[var(--lp-border)] bg-[var(--lp-sunken)] p-1.5 transition hover:border-[var(--lp-border-strong)]'
+          : 'flex w-full items-center gap-2.5 rounded-[var(--lp-radius)] border border-[var(--lp-border)] bg-[var(--lp-sunken)] px-2.5 py-2 text-left transition hover:border-[var(--lp-border-strong)] hover:bg-[var(--lp-surface)]'
+      }
       onChange={(id) => {
         if (id !== guildId) router.push(`/dashboard/${id}`);
       }}
@@ -130,6 +137,9 @@ export function Sidebar({
   query,
   onQuery,
   isOwner = false,
+  collapsed = false,
+  pendingHref = null,
+  onNavigate,
 }: {
   guildId: string;
   guildName?: string;
@@ -138,6 +148,9 @@ export function Sidebar({
   query?: string;
   onQuery?: (v: string) => void;
   isOwner?: boolean;
+  collapsed?: boolean;
+  pendingHref?: string | null;
+  onNavigate?: (href: string) => void;
 }) {
   const pathname = usePathname();
   const base = `/dashboard/${guildId}`;
@@ -174,14 +187,31 @@ export function Sidebar({
   }
 
   return (
-    <aside className="flex h-full w-[260px] shrink-0 flex-col bg-[var(--lp-bg-sidebar)] shadow-[1px_0_0_rgba(255,255,255,0.03),8px_0_28px_-14px_rgba(0,0,0,0.9)] text-[var(--lp-text)]">
-      <div className="shrink-0 space-y-3 p-3.5">
-        <div className="px-0.5 pt-1">
-          <BrandLockup href="/dashboard" />
+    <aside
+      className={`flex h-full shrink-0 flex-col bg-[var(--lp-bg-sidebar)] shadow-[1px_0_0_rgba(255,255,255,0.03),8px_0_28px_-14px_rgba(0,0,0,0.9)] text-[var(--lp-text)] transition-[width] duration-200 ${
+        collapsed ? 'w-[72px]' : 'w-[260px]'
+      }`}
+    >
+      <div className={`shrink-0 space-y-3 ${collapsed ? 'p-2' : 'p-3.5'}`}>
+        <div className={`pt-1 ${collapsed ? 'flex justify-center' : 'px-0.5'}`}>
+          {collapsed ? (
+            <Link href="/dashboard" prefetch={false} aria-label="LosPerris Help" className="inline-flex">
+              <BrandMark size={28} />
+            </Link>
+          ) : (
+            <BrandLockup href="/dashboard" />
+          )}
         </div>
 
-        <GuildPicker guildId={guildId} guildName={guildName} guildIcon={guildIcon} guilds={guilds} />
+        <GuildPicker
+          guildId={guildId}
+          guildName={guildName}
+          guildIcon={guildIcon}
+          guilds={guilds}
+          iconOnly={collapsed}
+        />
 
+        {!collapsed && (
         <div className="relative">
           <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[var(--lp-muted)]">
             <Icons.search size={14} />
@@ -196,15 +226,17 @@ export function Sidebar({
             ⌘K
           </kbd>
         </div>
+        )}
       </div>
 
       <nav className="lp-scroll min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain px-2.5 pb-2">
         {sections.map((section) => {
           const items = section.items.filter((i) => !q || i.label.toLowerCase().includes(q));
           if (!items.length) return null;
-          const isOpen = openSections[section.id] !== false;
+          const isOpen = collapsed || openSections[section.id] !== false;
           return (
             <div key={section.id} className="pt-3">
+              {!collapsed && (
               <button
                 type="button"
                 onClick={() => toggleSection(section.id)}
@@ -220,6 +252,7 @@ export function Sidebar({
                   <Icons.chevronDown size={13} />
                 </span>
               </button>
+              )}
 
               <div
                 className={`grid transition-[grid-template-rows] duration-200 ease-out ${isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
@@ -228,18 +261,22 @@ export function Sidebar({
                   <div className="space-y-0.5 pb-1">
                     {items.map((item) => {
                       const href = `${base}${item.href}`;
-                      const active = item.href === '' ? pathname === base : pathname.startsWith(href);
+                      const current = pendingHref ?? pathname;
+                      const active = item.href === '' ? current === base : current.startsWith(href);
                       const IconCmp = Icons[item.icon];
                       return (
                         <Link
                           key={item.href || 'home'}
                           href={href}
-                          prefetch={false}
-                          className={`flex items-center gap-2.5 rounded-[var(--lp-radius)] px-2.5 py-2 text-[13px] transition ${
+                          onClick={() => onNavigate?.(href)}
+                          className={`flex items-center gap-2.5 rounded-[var(--lp-radius)] py-2 text-[13px] transition ${
+                            collapsed ? 'justify-center px-2' : 'px-2.5'
+                          } ${
                             active
                               ? 'bg-[var(--lp-nav-active)] font-medium text-white'
                               : 'text-[var(--lp-muted)] hover:bg-white/[0.06] hover:text-white'
                           }`}
+                          title={item.label}
                         >
                           <span
                             className={`flex h-4 w-4 items-center justify-center ${
@@ -248,7 +285,7 @@ export function Sidebar({
                           >
                             <IconCmp size={16} />
                           </span>
-                          <span className="flex-1 truncate">{item.label}</span>
+                          <span className={`flex-1 truncate ${collapsed ? 'sr-only' : ''}`}>{item.label}</span>
                         </Link>
                       );
                     })}
@@ -260,15 +297,17 @@ export function Sidebar({
         })}
       </nav>
 
-      <div className="shrink-0 border-t border-[var(--lp-border)] px-3.5 py-3.5">
-        <div className="flex items-center gap-2.5">
+      <div className="shrink-0 border-t border-[var(--lp-border)] px-3 py-3.5">
+        <div className={`flex items-center gap-2.5 ${collapsed ? 'justify-center' : ''}`}>
           <BrandMark size={18} />
+          {!collapsed && (
           <div className="min-w-0 leading-tight">
             <div className="truncate text-[11px] font-medium text-[var(--lp-text)]">
               LosPerris <span className="text-[var(--lp-accent)]">Help</span>
             </div>
             <div className="mt-0.5 text-[10px] text-[var(--lp-muted)]">Panel · {new Date().getFullYear()}</div>
           </div>
+          )}
         </div>
       </div>
     </aside>

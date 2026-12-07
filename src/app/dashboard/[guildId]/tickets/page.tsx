@@ -448,6 +448,7 @@ export default function TicketsPage() {
 
       <Modal
         open={configOpen}
+        size="lg"
         onClose={() => {
           if (!saving) setConfigOpen(false);
         }}
@@ -484,6 +485,7 @@ export default function TicketsPage() {
 
       <Modal
         open={modalMode != null}
+        size="lg"
         onClose={closeModal}
         title={isCreate ? 'Crear panel' : 'Vincular panel'}
         description={

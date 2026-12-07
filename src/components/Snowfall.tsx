@@ -4,7 +4,18 @@ import { useEffect, useRef, useState } from 'react';
 
 const STORAGE_KEY = 'lp-snow';
 
-type Flake = { x: number; y: number; r: number; s: number; d: number; a: number };
+type Flake = { x: number; y: number; r: number; s: number; vx: number; a: number };
+
+function makeFlake(w: number, h: number, anywhere: boolean): Flake {
+  return {
+    x: Math.random() * w,
+    y: anywhere ? Math.random() * h : -8 - Math.random() * h * 0.25,
+    r: 0.4 + Math.random() * 2.8,
+    s: 0.2 + Math.random() * 1.8,
+    vx: (Math.random() - 0.5) * 0.8,
+    a: 0.25 + Math.random() * 0.6,
+  };
+}
 
 function SnowCanvas() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -16,7 +27,6 @@ function SnowCanvas() {
     if (!ctx) return;
 
     let flakes: Flake[] = [];
-    let frame = 0;
     let raf = 0;
 
     function resize() {
@@ -24,15 +34,8 @@ function SnowCanvas() {
       canvas!.width = Math.floor(window.innerWidth * dpr);
       canvas!.height = Math.floor(window.innerHeight * dpr);
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = Math.min(140, Math.round(window.innerWidth / 12));
-      flakes = Array.from({ length: count }, () => ({
-        x: Math.random() * window.innerWidth,
-        y: Math.random() * window.innerHeight,
-        r: 0.6 + Math.random() * 2.2,
-        s: 0.35 + Math.random() * 1.1,
-        d: (Math.random() - 0.5) * 0.6,
-        a: 0.35 + Math.random() * 0.5,
-      }));
+      const count = 40 + Math.floor(Math.random() * 90);
+      flakes = Array.from({ length: count }, () => makeFlake(window.innerWidth, window.innerHeight, true));
     }
 
     function draw() {
@@ -40,12 +43,11 @@ function SnowCanvas() {
       const h = window.innerHeight;
       ctx!.clearRect(0, 0, w, h);
       for (const f of flakes) {
+        if (Math.random() < 0.02) f.vx += (Math.random() - 0.5) * 0.35;
+        f.vx *= 0.99;
         f.y += f.s;
-        f.x += Math.sin(frame * 0.008 + f.y * 0.01) * 0.35 + f.d * 0.15;
-        if (f.y > h + 4) {
-          f.y = -4;
-          f.x = Math.random() * w;
-        }
+        f.x += f.vx;
+        if (f.y > h + 6) Object.assign(f, makeFlake(w, h, false));
         if (f.x > w + 4) f.x = -4;
         if (f.x < -4) f.x = w + 4;
         ctx!.beginPath();
@@ -53,7 +55,6 @@ function SnowCanvas() {
         ctx!.arc(f.x, f.y, f.r, 0, Math.PI * 2);
         ctx!.fill();
       }
-      frame += 1;
       raf = requestAnimationFrame(draw);
     }
 

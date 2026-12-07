@@ -111,6 +111,7 @@ export function SearchableDropdown({
   value,
   display,
   displaySecondary,
+  iconOnly = false,
   leading,
   placeholder,
   searchPlaceholder = 'Buscar…',
@@ -128,6 +129,7 @@ export function SearchableDropdown({
   value: string;
   display: string;
   displaySecondary?: string;
+  iconOnly?: boolean;
   leading?: ReactNode;
   placeholder: string;
   searchPlaceholder?: string;
@@ -270,6 +272,7 @@ export function SearchableDropdown({
         className={`${triggerClassName || triggerClass} ${open ? 'border-[var(--lp-accent)]/55' : ''}`}
       >
         {leading && <span className="shrink-0 text-[var(--lp-muted)]">{leading}</span>}
+        {!iconOnly && (
         <span className="min-w-0 flex-1">
           <span
             className={`block truncate ${value ? 'text-white' : 'text-[var(--lp-muted-soft)]'} ${displaySecondary ? 'text-[13px] font-semibold' : ''}`}
@@ -280,10 +283,13 @@ export function SearchableDropdown({
             <span className="block truncate text-[11px] text-[var(--lp-muted)]">{displaySecondary}</span>
           )}
         </span>
+        )}
+        {!iconOnly && (
         <Icons.chevronDown
           size={14}
           className={`shrink-0 text-[var(--lp-muted)] transition ${open ? 'rotate-180' : ''}`}
         />
+        )}
       </button>
       {panel}
     </div>
