@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Card, Field, Toggle, ToggleGrid, SaveBar, PageHeader } from '@/components/ui';
+import { ConfirmDialog } from '@/components/Modal';
 import { SectionLoader } from '@/components/PageLoader';
 import { fetchJson } from '@/lib/fetchJson';
 import { useGuildSettings } from '@/hooks/useGuildSettings';
@@ -28,6 +29,8 @@ export default function TranscriptsPage() {
   const [items, setItems] = useState<TranscriptItem[]>([]);
   const [listLoading, setListLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
+  const [pending, setPending] = useState<TranscriptItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadList = useCallback(async () => {
     if (!guildId) return;
@@ -50,6 +53,26 @@ export default function TranscriptsPage() {
   useEffect(() => {
     void loadList();
   }, [loadList]);
+
+  async function removePending() {
+    if (!pending) return;
+    setDeleting(true);
+    setListError(null);
+    try {
+      const res = await fetch(`/api/guilds/${guildId}/transcripts?id=${pending.id}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(body.error || 'No se pudo borrar');
+      setItems((prev) => prev.filter((t) => t.id !== pending.id));
+      setPending(null);
+    } catch (e) {
+      setListError(e instanceof Error ? e.message : 'No se pudo borrar');
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   const footer = String(settings.transcript_footer || '');
   const saveImages = Boolean(settings.transcript_save_images);
@@ -143,24 +166,44 @@ export default function TranscriptsPage() {
                       {when} · {t.messageCount} msgs · {t.participantCount} personas
                     </div>
                   </div>
-                  {t.url ? (
-                    <a
-                      href={t.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="shrink-0 rounded-lg border border-[var(--lp-border)] px-3 py-1.5 text-xs font-medium text-white transition hover:border-[var(--lp-accent)] hover:text-[var(--lp-accent)]"
+                  <div className="flex shrink-0 items-center gap-2">
+                    {t.url ? (
+                      <a
+                        href={t.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-lg border border-[var(--lp-border)] px-3 py-1.5 text-xs font-medium text-white transition hover:border-[var(--lp-accent)] hover:text-[var(--lp-accent)]"
+                      >
+                        Abrir
+                      </a>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => setPending(t)}
+                      className="rounded-lg border border-[var(--lp-border)] px-3 py-1.5 text-xs font-medium text-[var(--lp-muted)] transition hover:border-red-400/60 hover:text-red-300"
                     >
-                      Abrir
-                    </a>
-                  ) : (
-                    <span className="shrink-0 text-xs text-[var(--lp-muted)]">Sin enlace</span>
-                  )}
+                      Borrar
+                    </button>
+                  </div>
                 </li>
               );
             })}
           </ul>
         )}
       </Card>
+
+      <ConfirmDialog
+        open={pending != null}
+        title="¿Borrar este transcript?"
+        description="Se elimina el HTML y el enlace. El ticket cerrado sigue en el historial, sin transcript."
+        confirmLabel="Borrar"
+        danger
+        busy={deleting}
+        onConfirm={() => void removePending()}
+        onClose={() => {
+          if (!deleting) setPending(null);
+        }}
+      />
 
       <SaveBar
         dirty={dirty}

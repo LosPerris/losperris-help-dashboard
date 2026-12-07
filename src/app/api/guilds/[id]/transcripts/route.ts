@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { assertGuildAccess } from '@/lib/permissions';
+import { writeRateLimit } from '@/lib/rateLimit';
 import { getSupabase } from '@/lib/supabase';
 import { apiFailure } from '@/lib/apiError';
 import { isSnowflake } from '@/lib/snowflake';
+
+const BUCKET = 'ticket-transcripts';
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -74,5 +77,62 @@ export async function GET(_req: NextRequest, ctx: Ctx) {
     return NextResponse.json({ transcripts, max: MAX });
   } catch (e: unknown) {
     return apiFailure(e, 'transcripts get');
+  }
+}
+
+/** Borra un transcript: archivo, fila y el enlace del ticket cerrado. */
+export async function DELETE(req: NextRequest, ctx: Ctx) {
+  try {
+    const { id } = await ctx.params;
+    if (!isSnowflake(id)) return NextResponse.json({ error: 'Invalid guild' }, { status: 400 });
+
+    const access = await assertGuildAccess(id, { revalidate: true });
+    if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
+    const limited = writeRateLimit(access.user.id, id);
+    if (limited) return limited;
+
+    const transcriptId = Number(req.nextUrl.searchParams.get('id'));
+    if (!Number.isFinite(transcriptId) || transcriptId < 1) {
+      return NextResponse.json({ error: 'id requerido' }, { status: 400 });
+    }
+
+    const db = getSupabase();
+    const { data, error } = await db
+      .from('transcripts')
+      .select('id, channel_id, full_path')
+      .eq('guild_id', id)
+      .eq('id', transcriptId)
+      .maybeSingle();
+
+    if (error) {
+      console.error('transcript delete read', error.message);
+      return NextResponse.json({ error: 'No se pudo borrar' }, { status: 500 });
+    }
+    if (!data) return NextResponse.json({ error: 'No existe' }, { status: 404 });
+
+    const path = typeof data.full_path === 'string' ? data.full_path : '';
+    if (path) {
+      const { error: rmErr } = await db.storage.from(BUCKET).remove([path]);
+      if (rmErr) console.error('transcript storage remove', rmErr.message);
+    }
+
+    const { error: delErr } = await db.from('transcripts').delete().eq('id', transcriptId).eq('guild_id', id);
+    if (delErr) {
+      console.error('transcript delete', delErr.message);
+      return NextResponse.json({ error: 'No se pudo borrar' }, { status: 500 });
+    }
+
+    const channelId = String(data.channel_id || '');
+    if (isSnowflake(channelId)) {
+      await db
+        .from('ticket_archives')
+        .update({ transcript_url: null })
+        .eq('guild_id', id)
+        .eq('channel_id', channelId);
+    }
+
+    return NextResponse.json({ ok: true });
+  } catch (e: unknown) {
+    return apiFailure(e, 'transcripts delete');
   }
 }
