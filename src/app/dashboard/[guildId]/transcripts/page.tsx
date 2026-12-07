@@ -88,8 +88,14 @@ export default function TranscriptsPage() {
   return (
     <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
+        kicker="Soporte"
         title="Transcripts"
-        description="HTML al cerrar un ticket. Se guardan los últimos 10 de este servidor."
+        description="HTML al cerrar un ticket. Se conservan los últimos 10 de este servidor; el más viejo se borra solo."
+        stats={[
+          { label: 'Guardados', value: listLoading ? '…' : `${sorted.length} / 10` },
+          { label: 'Imágenes', value: saveImages ? 'Dentro del HTML' : 'Enlace a Discord' },
+          { label: 'Pie', value: footer.trim() ? 'Personalizado' : 'Por defecto' },
+        ]}
       />
 
       <Card title="Opciones" description="Afectan a los transcripts nuevos al cerrar un ticket.">
@@ -157,13 +163,23 @@ export default function TranscriptsPage() {
               return (
                 <li
                   key={t.id}
-                  className="flex items-center justify-between gap-4 bg-[var(--lp-sunken)] px-4 py-3.5"
+                  className="flex flex-col gap-3 bg-[var(--lp-sunken)] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-medium text-white">#{channel}</div>
-                    <div className="mt-1 truncate text-xs text-[var(--lp-muted)]">
-                      {subject ? `${subject} · ` : ''}
-                      {when} · {t.messageCount} msgs · {t.participantCount} personas
+                    <div className="truncate text-sm font-semibold text-[var(--lp-text)]">#{channel}</div>
+                    {subject ? (
+                      <div className="mt-0.5 truncate text-[13px] text-[var(--lp-muted)]">{subject}</div>
+                    ) : null}
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      <span className="rounded-md border border-[var(--lp-border)] px-2 py-0.5 text-[11px] text-[var(--lp-muted)]">
+                        {when}
+                      </span>
+                      <span className="rounded-md border border-[var(--lp-border)] px-2 py-0.5 text-[11px] text-[var(--lp-muted)]">
+                        {t.messageCount} mensajes
+                      </span>
+                      <span className="rounded-md border border-[var(--lp-border)] px-2 py-0.5 text-[11px] text-[var(--lp-muted)]">
+                        {t.participantCount} personas
+                      </span>
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">

@@ -18,6 +18,7 @@ export default function TempVoicePage() {
   return (
     <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
+        kicker="Voz"
         title="Temp voice"
         description="Salas de voz temporales: al entrar al canal trigger se crea una sala en la categoría."
       />

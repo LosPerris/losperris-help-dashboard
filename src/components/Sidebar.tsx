@@ -19,9 +19,15 @@ const SECTIONS: { id: string; title: string; items: NavItem[] }[] = [
     items: [
       { href: '', label: 'Inicio', icon: 'home' },
       { href: '/general', label: 'Ajustes', icon: 'settings' },
+      { href: '/ops', label: 'Auditoría', icon: 'list' },
+    ],
+  },
+  {
+    id: 'mensajes',
+    title: 'Mensajes',
+    items: [
       { href: '/custom', label: 'Embeds y textos', icon: 'spark' },
       { href: '/templates', label: 'Plantillas', icon: 'template' },
-      { href: '/ops', label: 'Auditoría', icon: 'list' },
     ],
   },
   {

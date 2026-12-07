@@ -17,6 +17,7 @@ export default function GeneralPage() {
   return (
     <div className="lp-stagger mx-auto max-w-2xl space-y-6">
       <PageHeader
+        kicker="Servidor"
         title="Ajustes"
         description="Idioma, prefijo de comandos y opciones globales del servidor."
       />

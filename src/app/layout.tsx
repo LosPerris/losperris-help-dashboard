@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Outfit, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
+import { Snowfall } from '@/components/Snowfall';
 
 const outfit = Outfit({
   variable: '--font-display',
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="es">
       <body className={`${outfit.variable} ${jetbrains.variable} font-sans antialiased`}>
         {children}
+        <Snowfall />
       </body>
     </html>
   );

@@ -1,29 +1,29 @@
 @import "tailwindcss";
 
 :root {
-  /* Capas más separadas: el fondo queda más oscuro que cards/sidebar. */
-  --lp-bg: #030304;
-  --lp-bg-elevated: #09090b;
-  --lp-bg-card: #101013;
-  --lp-bg-soft: #15151a;
-  --lp-bg-sidebar: #0a0a0c;
+  /* Paleta: negro, gris, naranja, durazno, crema. */
+  --lp-bg: #0d0d0d;
+  --lp-bg-elevated: #1a1a1a;
+  --lp-bg-card: #262626;
+  --lp-bg-soft: #2e2e2e;
+  --lp-bg-sidebar: #141414;
   /* Superficies dentro de cards: chips/inputs, popovers/modales, pie de modal */
-  --lp-surface: #141418;
-  --lp-raised: #1a1a1f;
-  --lp-raised-hover: #24242a;
-  --lp-sunken: #070709;
-  --lp-panel: #111115;
-  --lp-border: rgba(255, 255, 255, 0.1);
-  --lp-border-strong: rgba(255, 255, 255, 0.18);
-  --lp-text: #f4f4f6;
-  --lp-muted: #c2c2cc;
-  --lp-muted-soft: #9696a3;
-  --lp-accent: #ff7010;
-  --lp-accent-soft: rgba(255, 112, 16, 0.14);
-  --lp-accent-hover: #ff8838;
-  --lp-accent-active: #e8600a;
-  --lp-accent-ink: #160800;
-  --lp-nav-active: rgba(255, 112, 16, 0.14);
+  --lp-surface: #1f1f1f;
+  --lp-raised: #303030;
+  --lp-raised-hover: #3a3a3a;
+  --lp-sunken: #121212;
+  --lp-panel: #1c1c1c;
+  --lp-border: rgba(251, 239, 227, 0.1);
+  --lp-border-strong: rgba(251, 239, 227, 0.18);
+  --lp-text: #fbefe3;
+  --lp-muted: #c9b8a8;
+  --lp-muted-soft: #9a8b7c;
+  --lp-accent: #f28c28;
+  --lp-accent-soft: rgba(242, 140, 40, 0.16);
+  --lp-accent-hover: #f6b26b;
+  --lp-accent-active: #d97416;
+  --lp-accent-ink: #1a0e04;
+  --lp-nav-active: rgba(242, 140, 40, 0.16);
   /* Estados */
   --lp-danger: #ed4245;
   --lp-success: #3ba55d;

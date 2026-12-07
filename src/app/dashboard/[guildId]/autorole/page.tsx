@@ -28,6 +28,7 @@ export default function AutorolePage() {
   return (
     <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
+        kicker="Comunidad"
         title="Autorol"
         description="Da un rol al entrar, solo si se cumplen las condiciones."
       />

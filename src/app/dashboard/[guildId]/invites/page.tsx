@@ -62,6 +62,7 @@ export default function InvitesPage() {
   return (
     <div className="lp-stagger mx-auto max-w-2xl space-y-6">
       <PageHeader
+        kicker="Dueño"
         title="Invitar el bot"
         description="Enlace para añadir LosPerris Help a un servidor. No invita personas a este servidor."
       />

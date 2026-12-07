@@ -356,6 +356,7 @@ export default function EmbedsPage() {
   return (
     <div className="lp-stagger mx-auto max-w-[1124px] space-y-6">
       <PageHeader
+        kicker="Mensajes"
         title="Embeds y textos"
         description="Textos y formato de avisos de moderación, del panel de verificación y de la bienvenida de tickets. Canales y comportamiento se configuran en cada módulo."
       />

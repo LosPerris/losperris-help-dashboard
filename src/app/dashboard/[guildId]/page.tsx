@@ -99,7 +99,7 @@ export default function GuildOverviewPage() {
               </div>
             )}
             <div className="min-w-0">
-              <p className="text-[12px] font-medium text-[var(--lp-muted)]">Panel del servidor</p>
+              <p className="text-[11px] font-semibold tracking-[0.16em] text-[var(--lp-accent)] uppercase">Panel del servidor</p>
               <h1 className="mt-0.5 truncate text-2xl font-semibold tracking-tight text-white md:text-[1.75rem]">
                 {guildName}
               </h1>

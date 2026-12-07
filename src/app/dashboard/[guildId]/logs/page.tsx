@@ -45,6 +45,7 @@ export default function LogsPage() {
   return (
     <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
+        kicker="Moderación"
         title="Logs"
         description="Canales solo para el staff. Aquí se guarda el historial; los anuncios públicos van en Moderación o Advertencias."
       />

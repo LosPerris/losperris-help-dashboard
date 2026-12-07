@@ -254,7 +254,16 @@ export default function TicketsPage() {
 
   return (
     <div className="lp-stagger mx-auto max-w-3xl space-y-6">
-      <PageHeader title="Tickets" description="Paneles de soporte: staff, logs, color y valoración." />
+      <PageHeader
+        kicker="Soporte"
+        title="Tickets"
+        description="Paneles de soporte: staff, logs, color y valoración. Los paneles del comando /ticket panel aparecen aquí."
+        stats={[
+          { label: 'Paneles', value: loading ? '…' : `${panels.length} / ${maxPanels}` },
+          { label: 'Abiertos', value: loading ? '…' : String(openCount) },
+          { label: 'Cerrados', value: loading ? '…' : String(tickets.length - openCount) },
+        ]}
+      />
       {toastNode}
 
       <Card
@@ -270,14 +279,14 @@ export default function TicketsPage() {
             <button
               type="button"
               onClick={() => void load(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--lp-border)] px-2.5 py-1.5 text-xs text-[var(--lp-muted)] transition hover:border-[var(--lp-border-strong)] hover:text-white"
+              className="lp-btn-ghost lp-btn-sm"
             >
-              <Icons.reset size={12} />
+              <Icons.reset size={13} />
               Actualizar
             </button>
             {canAddMore && (
               <>
-                <button type="button" onClick={() => openModal('link')} className="lp-btn-text">
+                <button type="button" onClick={() => openModal('link')} className="lp-btn-ghost lp-btn-sm">
                   Vincular
                 </button>
                 <button type="button" onClick={() => openModal('create')} className="lp-btn-primary lp-btn-sm">

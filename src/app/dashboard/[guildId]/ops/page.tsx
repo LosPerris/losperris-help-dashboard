@@ -208,6 +208,7 @@ export default function OpsPage() {
   return (
     <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
+        kicker="Moderación"
         title="Auditoría"
         description="Historial reciente de advertencias, moderación, giveaways y encuestas."
       />
@@ -258,19 +259,25 @@ export default function OpsPage() {
                 : 'Todavía no hay registros en esta sección.'}
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <label className="relative flex-1 sm:w-56 sm:flex-none">
+          <div className="flex w-full overflow-hidden rounded-xl border border-[var(--lp-border)] bg-[var(--lp-sunken)] sm:w-72">
+            <label className="min-w-0 flex-1">
               <span className="sr-only">Buscar</span>
               <input
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Buscar…"
-                className="lp-input w-full"
+                className="w-full bg-transparent px-3 py-2 text-sm text-[var(--lp-text)] outline-none placeholder:text-[var(--lp-muted-soft)]"
               />
             </label>
-            <button type="button" onClick={() => load(true)} className="lp-btn-text shrink-0">
-              Recargar
+            <button
+              type="button"
+              onClick={() => load(true)}
+              aria-label="Recargar"
+              title="Recargar"
+              className="inline-flex items-center border-l border-[var(--lp-border)] px-3 text-[var(--lp-muted)] transition hover:bg-[var(--lp-bg-soft)] hover:text-[var(--lp-text)]"
+            >
+              <Icons.reset size={14} />
             </button>
           </div>
         </header>

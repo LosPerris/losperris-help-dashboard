@@ -12,12 +12,38 @@ export function SectionRule({ className = '' }: { className?: string }) {
   );
 }
 
-export function PageHeader({ title, description }: { title: string; description?: string }) {
+export function PageHeader({
+  title,
+  description,
+  kicker,
+  stats,
+}: {
+  title: string;
+  description?: string;
+  kicker?: string;
+  stats?: { label: string; value: string }[];
+}) {
   return (
     <div className="lp-enter mb-7">
-      <h1 className="text-[1.65rem] font-semibold tracking-[-0.02em] text-white md:text-[1.85rem]">{title}</h1>
+      {kicker && (
+        <p className="mb-2 text-[11px] font-semibold tracking-[0.16em] text-[var(--lp-accent)] uppercase">{kicker}</p>
+      )}
+      <h1 className="text-[1.65rem] font-semibold tracking-[-0.02em] text-[var(--lp-text)] md:text-[1.85rem]">{title}</h1>
       {description && (
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[var(--lp-muted)] md:text-[15px]">{description}</p>
+      )}
+      {stats && stats.length > 0 && (
+        <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {stats.map((s) => (
+            <div
+              key={s.label}
+              className="rounded-xl border border-[var(--lp-border)] bg-[var(--lp-sunken)] px-3 py-2.5"
+            >
+              <dt className="text-[11px] font-medium tracking-wide text-[var(--lp-muted-soft)] uppercase">{s.label}</dt>
+              <dd className="mt-0.5 truncate text-sm font-semibold text-[var(--lp-text)]">{s.value}</dd>
+            </div>
+          ))}
+        </dl>
       )}
       <SectionRule className="mt-4" />
     </div>

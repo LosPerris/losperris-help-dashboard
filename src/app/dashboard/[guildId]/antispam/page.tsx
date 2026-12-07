@@ -27,6 +27,7 @@ export default function AntispamPage() {
   return (
     <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
+        kicker="Protección"
         title="Anti-spam"
         description="Detecta flood de mensajes y aplica mute automático tras varios avisos."
       />

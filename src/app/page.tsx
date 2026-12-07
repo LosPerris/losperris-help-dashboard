@@ -36,7 +36,11 @@ export default function Home() {
             Entrar con Discord
           </a>
           <p className="mt-3 max-w-sm text-xs leading-relaxed text-[var(--lp-muted)]">
-            Discord pide identificarte y ver tus servidores. No hay invitación pública.
+            Discord pide identificarte y ver tus servidores. No hay invitación pública.{' '}
+            <a href="/legal" className="text-[var(--lp-accent)] underline underline-offset-2">
+              Privacidad y términos
+            </a>
+            .
           </p>
         </section>
 

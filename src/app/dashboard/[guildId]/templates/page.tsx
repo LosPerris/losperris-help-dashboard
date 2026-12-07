@@ -191,6 +191,7 @@ export default function TemplatesPage() {
   return (
     <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
+        kicker="Mensajes"
         title="Plantillas"
         description="Biblioteca de embeds reutilizables (anuncios, reglas, etc.). No es lo mismo que Personalización de warn/ban."
       />

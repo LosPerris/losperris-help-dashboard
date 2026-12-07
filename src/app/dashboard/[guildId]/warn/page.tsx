@@ -39,6 +39,7 @@ export default function WarnPage() {
   return (
     <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
+        kicker="Moderación"
         title="Advertencias"
         description="Canal, avisos públicos/privados y ban automático al llegar al límite."
       />

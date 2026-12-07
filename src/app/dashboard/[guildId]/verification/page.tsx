@@ -34,6 +34,7 @@ export default function VerificationPage() {
   return (
     <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
+        kicker="Comunidad"
         title="Verificación"
         description="Canal, roles y captcha del panel de verificación."
       />

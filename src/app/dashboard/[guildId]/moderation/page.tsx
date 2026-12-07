@@ -26,6 +26,7 @@ export default function ModerationPage() {
   return (
     <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
+        kicker="Moderación"
         title="Moderación"
         description="Ban, kick, timeout y unban. Cada acción tiene su anuncio en el canal y, si aplica, un mensaje privado."
       />

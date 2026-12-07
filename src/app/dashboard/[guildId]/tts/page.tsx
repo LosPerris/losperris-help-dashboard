@@ -23,6 +23,7 @@ export default function TtsPage() {
   return (
     <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
+        kicker="Voz"
         title="TTS"
         description="El bot lee en voz los mensajes del canal de texto cuando alguien usa /tts join."
       />
