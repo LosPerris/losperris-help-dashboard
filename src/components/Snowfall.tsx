@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useT } from '@/components/I18nProvider';
 
 const STORAGE_KEY = 'lp-snow';
 
@@ -85,6 +86,7 @@ function SnowCanvas() {
 
 /** Efecto de temporada. El estado vive solo en este navegador. */
 export function Snowfall() {
+  const t = useT();
   const [on, setOn] = useState(false);
 
   useEffect(() => {
@@ -106,15 +108,15 @@ export function Snowfall() {
         type="button"
         onClick={toggle}
         aria-pressed={on}
-        title={on ? 'Quitar la nieve' : 'Nieve'}
-        className={`fixed right-4 bottom-4 z-[80] inline-flex h-10 w-10 items-center justify-center rounded-full border text-sm shadow-[var(--lp-float)] transition ${
+        title={on ? t('snow.on') : t('snow.label')}
+        className={`fixed bottom-4 left-4 z-[80] inline-flex h-10 w-10 items-center justify-center rounded-full border text-sm shadow-[var(--lp-float)] transition md:left-auto md:right-4 ${
           on
             ? 'border-[var(--lp-accent)] bg-[var(--lp-accent)] text-[var(--lp-accent-ink)]'
             : 'border-[var(--lp-border-strong)] bg-[var(--lp-bg-card)] text-[var(--lp-text)] hover:border-[var(--lp-accent)]'
         }`}
       >
         <span aria-hidden>❄</span>
-        <span className="sr-only">{on ? 'Quitar la nieve' : 'Activar la nieve'}</span>
+        <span className="sr-only">{on ? t('snow.on') : t('snow.off')}</span>
       </button>
     </>
   );

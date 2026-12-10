@@ -7,68 +7,85 @@ import { BrandLockup, BrandMark } from './Brand';
 import { Icons } from './Icons';
 import { SearchableDropdown } from './Dropdown';
 import { FadeImg } from './FadeImg';
+import { useT } from './I18nProvider';
 
 type GuildOpt = { id: string; name: string; iconUrl: string | null };
-type NavItem = { href: string; label: string; icon: keyof typeof Icons; ownerOnly?: boolean };
+type NavItem = {
+  href: string;
+  labelKey: string;
+  icon: keyof typeof Icons;
+  ownerOnly?: boolean;
+  absolute?: boolean;
+  /** Abre en pestaña/ventana nueva (p. ej. changelog público). */
+  newWindow?: boolean;
+};
+
+type NavSection = { id: string; titleKey: string; items: NavItem[] };
 
 /** Categorías del panel: overview → acción → módulos. */
-const SECTIONS: { id: string; title: string; items: NavItem[] }[] = [
+const SECTIONS: NavSection[] = [
   {
     id: 'servidor',
-    title: 'Servidor',
+    titleKey: 'nav.server',
     items: [
-      { href: '', label: 'Inicio', icon: 'home' },
-      { href: '/general', label: 'Ajustes', icon: 'settings' },
-      { href: '/ops', label: 'Auditoría', icon: 'list' },
+      { href: '', labelKey: 'nav.home', icon: 'home' },
+      { href: '/general', labelKey: 'nav.settings', icon: 'settings' },
+      { href: '/ops', labelKey: 'nav.audit', icon: 'list' },
+      { href: '/changelog', labelKey: 'nav.changelog', icon: 'clipboard', absolute: true, newWindow: true },
     ],
   },
   {
     id: 'mensajes',
-    title: 'Mensajes',
+    titleKey: 'nav.messages',
     items: [
-      { href: '/custom', label: 'Embeds y textos', icon: 'spark' },
-      { href: '/templates', label: 'Plantillas', icon: 'template' },
+      { href: '/custom', labelKey: 'nav.embeds', icon: 'spark' },
+      { href: '/templates', labelKey: 'nav.templates', icon: 'template' },
     ],
   },
   {
     id: 'moderacion',
-    title: 'Moderación',
+    titleKey: 'nav.moderation',
     items: [
-      { href: '/moderation', label: 'Sanciones', icon: 'badge' },
-      { href: '/warn', label: 'Advertencias', icon: 'alert' },
-      { href: '/antispam', label: 'Anti-spam', icon: 'ban' },
-      { href: '/logs', label: 'Logs', icon: 'clipboard' },
+      { href: '/moderation', labelKey: 'nav.sanctions', icon: 'badge' },
+      { href: '/warn', labelKey: 'nav.warns', icon: 'alert' },
+      { href: '/antispam', labelKey: 'nav.antispam', icon: 'ban' },
+      { href: '/logs', labelKey: 'nav.logs', icon: 'clipboard' },
     ],
   },
   {
     id: 'soporte',
-    title: 'Soporte',
+    titleKey: 'nav.support',
     items: [
-      { href: '/tickets', label: 'Tickets', icon: 'ticket' },
-      { href: '/transcripts', label: 'Transcripts', icon: 'folder' },
-      { href: '/verification', label: 'Verificación', icon: 'lock' },
+      { href: '/tickets', labelKey: 'nav.tickets', icon: 'ticket' },
+      { href: '/transcripts', labelKey: 'nav.transcripts', icon: 'folder' },
+      { href: '/verification', labelKey: 'nav.verification', icon: 'lock' },
     ],
   },
   {
     id: 'comunidad',
-    title: 'Comunidad',
+    titleKey: 'nav.community',
     items: [
-      { href: '/autorole', label: 'Autorol', icon: 'users' },
-      { href: '/confessions', label: 'Confesiones', icon: 'chat' },
-      { href: '/tempvoice', label: 'Temp voice', icon: 'mic' },
-      { href: '/tts', label: 'TTS', icon: 'volume' },
+      { href: '/autorole', labelKey: 'nav.autorole', icon: 'users' },
+      { href: '/confessions', labelKey: 'nav.confessions', icon: 'chat' },
+      { href: '/tempvoice', labelKey: 'nav.tempvoice', icon: 'mic' },
+      { href: '/tts', labelKey: 'nav.tts', icon: 'volume' },
     ],
   },
   {
     id: 'owner',
-    title: 'Owner',
-    items: [{ href: '/invites', label: 'Invitar bot', icon: 'link', ownerOnly: true }],
+    titleKey: 'nav.owner',
+    items: [{ href: '/invites', labelKey: 'nav.invite', icon: 'link', ownerOnly: true }],
   },
 ];
 
-function sectionHasActive(section: (typeof SECTIONS)[number], pathname: string, base: string) {
+function itemHref(base: string, item: NavItem) {
+  return item.absolute ? item.href : `${base}${item.href}`;
+}
+
+function sectionHasActive(section: NavSection, pathname: string, base: string) {
   return section.items.some((item) => {
-    const href = `${base}${item.href}`;
+    const href = itemHref(base, item);
+    if (item.absolute) return pathname === href || pathname.startsWith(`${href}/`);
     return item.href === '' ? pathname === base : pathname.startsWith(href);
   });
 }
@@ -87,6 +104,7 @@ function GuildPicker({
   iconOnly?: boolean;
 }) {
   const router = useRouter();
+  const t = useT();
 
   const leading = guildIcon ? (
     <FadeImg src={guildIcon} alt="" className="h-8 w-8 rounded-lg object-cover ring-2 ring-[var(--lp-border-strong)]" />
@@ -100,12 +118,12 @@ function GuildPicker({
     <SearchableDropdown
       bare
       value={guildId}
-      display={guildName || 'Servidor'}
-      displaySecondary={iconOnly ? undefined : 'Cambiar servidor'}
+      display={guildName || t('common.server')}
+      displaySecondary={iconOnly ? undefined : t('common.changeServer')}
       iconOnly={iconOnly}
       leading={leading}
-      placeholder="Servidor"
-      searchPlaceholder="Buscar servidor…"
+      placeholder={t('common.server')}
+      searchPlaceholder={t('common.search')}
       triggerClassName={
         iconOnly
           ? 'flex w-full items-center justify-center rounded-[var(--lp-radius)] border border-[var(--lp-border)] bg-[var(--lp-sunken)] p-1.5 transition hover:border-[var(--lp-border-strong)]'
@@ -153,19 +171,23 @@ export function Sidebar({
   onNavigate?: (href: string) => void;
 }) {
   const pathname = usePathname();
+  const t = useT();
   const base = `/dashboard/${guildId}`;
   const q = (query || '').toLowerCase().trim();
   const sections = useMemo(
     () =>
       SECTIONS.map((section) => ({
         ...section,
-        items: section.items.filter((item) => !item.ownerOnly || isOwner),
+        title: t(section.titleKey),
+        items: section.items
+          .filter((item) => !item.ownerOnly || isOwner)
+          .map((item) => ({ ...item, label: t(item.labelKey) })),
       })).filter((section) => section.items.length > 0),
-    [isOwner]
+    [isOwner, t],
   );
 
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(sections.map((s) => [s.id, true]))
+    Object.fromEntries(SECTIONS.map((s) => [s.id, true])),
   );
 
   useEffect(() => {
@@ -212,20 +234,21 @@ export function Sidebar({
         />
 
         {!collapsed && (
-        <div className="relative">
-          <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[var(--lp-muted)]">
-            <Icons.search size={14} />
-          </span>
-          <input
-            className="w-full rounded-[var(--lp-radius)] border border-[var(--lp-border)] bg-[var(--lp-sunken)] py-2 pr-14 pl-8 text-[13px] text-white outline-none placeholder:text-[var(--lp-muted-soft)] focus:border-[var(--lp-accent)]/45"
-            placeholder="Buscar…"
-            value={query || ''}
-            onChange={(e) => onQuery?.(e.target.value)}
-          />
-          <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded-md border border-[var(--lp-border)] bg-[var(--lp-surface)] px-1.5 py-0.5 text-[10px] text-[var(--lp-muted)]">
-            ⌘K
-          </kbd>
-        </div>
+          <div className="relative">
+            <span className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[var(--lp-muted)]">
+              <Icons.search size={14} />
+            </span>
+            <input
+              data-lp-module-search
+              className="w-full rounded-[var(--lp-radius)] border border-[var(--lp-border)] bg-[var(--lp-sunken)] py-2 pr-14 pl-8 text-[13px] text-white outline-none placeholder:text-[var(--lp-muted-soft)] focus:border-[var(--lp-accent)]/45"
+              placeholder={t('common.search')}
+              value={query || ''}
+              onChange={(e) => onQuery?.(e.target.value)}
+            />
+            <kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded-md border border-[var(--lp-border)] bg-[var(--lp-surface)] px-1.5 py-0.5 text-[10px] text-[var(--lp-muted)]">
+              ⌘K
+            </kbd>
+          </div>
         )}
       </div>
 
@@ -237,21 +260,21 @@ export function Sidebar({
           return (
             <div key={section.id} className="pt-3">
               {!collapsed && (
-              <button
-                type="button"
-                onClick={() => toggleSection(section.id)}
-                className="mb-1 flex w-full items-center justify-between px-2.5 py-1 text-left"
-              >
-                <span className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.12em] text-[var(--lp-muted)] uppercase">
-                  <span className="h-px w-2.5 bg-[var(--lp-accent)]/50" />
-                  {section.title}
-                </span>
-                <span
-                  className={`text-[var(--lp-muted)] transition-transform duration-200 ${isOpen ? 'rotate-0' : '-rotate-90'}`}
+                <button
+                  type="button"
+                  onClick={() => toggleSection(section.id)}
+                  className="mb-1 flex w-full items-center justify-between px-2.5 py-1 text-left"
                 >
-                  <Icons.chevronDown size={13} />
-                </span>
-              </button>
+                  <span className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.12em] text-[var(--lp-muted)] uppercase">
+                    <span className="h-px w-2.5 bg-[var(--lp-accent)]/50" />
+                    {section.title}
+                  </span>
+                  <span
+                    className={`text-[var(--lp-muted)] transition-transform duration-200 ${isOpen ? 'rotate-0' : '-rotate-90'}`}
+                  >
+                    <Icons.chevronDown size={13} />
+                  </span>
+                </button>
               )}
 
               <div
@@ -260,24 +283,25 @@ export function Sidebar({
                 <div className="overflow-hidden">
                   <div className="space-y-0.5 pb-1">
                     {items.map((item) => {
-                      const href = `${base}${item.href}`;
+                      const href = itemHref(base, item);
                       const current = pendingHref ?? pathname;
-                      const active = item.href === '' ? current === base : current.startsWith(href);
+                      const active = item.newWindow
+                        ? false
+                        : item.absolute
+                          ? current === href || current.startsWith(`${href}/`)
+                          : item.href === ''
+                            ? current === base
+                            : current.startsWith(href);
                       const IconCmp = Icons[item.icon];
-                      return (
-                        <Link
-                          key={item.href || 'home'}
-                          href={href}
-                          onClick={() => onNavigate?.(href)}
-                          className={`flex items-center gap-2.5 rounded-[var(--lp-radius)] py-2 text-[13px] transition ${
-                            collapsed ? 'justify-center px-2' : 'px-2.5'
-                          } ${
-                            active
-                              ? 'bg-[var(--lp-nav-active)] font-medium text-white'
-                              : 'text-[var(--lp-muted)] hover:bg-white/[0.06] hover:text-white'
-                          }`}
-                          title={item.label}
-                        >
+                      const className = `flex items-center gap-2.5 rounded-[var(--lp-radius)] py-2 text-[13px] transition ${
+                        collapsed ? 'justify-center px-2' : 'px-2.5'
+                      } ${
+                        active
+                          ? 'bg-[var(--lp-nav-active)] font-medium text-white'
+                          : 'text-[var(--lp-muted)] hover:bg-white/[0.06] hover:text-white'
+                      }`;
+                      const body = (
+                        <>
                           <span
                             className={`flex h-4 w-4 items-center justify-center ${
                               active ? 'text-[var(--lp-accent)]' : 'text-[var(--lp-muted-soft)]'
@@ -286,6 +310,36 @@ export function Sidebar({
                             <IconCmp size={16} />
                           </span>
                           <span className={`flex-1 truncate ${collapsed ? 'sr-only' : ''}`}>{item.label}</span>
+                          {item.newWindow && !collapsed ? (
+                            <span className="text-[var(--lp-muted-soft)]">
+                              <Icons.external size={12} />
+                            </span>
+                          ) : null}
+                        </>
+                      );
+                      if (item.newWindow) {
+                        return (
+                          <a
+                            key={item.href || 'home'}
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={className}
+                            title={item.label}
+                          >
+                            {body}
+                          </a>
+                        );
+                      }
+                      return (
+                        <Link
+                          key={item.href || 'home'}
+                          href={href}
+                          onClick={() => onNavigate?.(href)}
+                          className={className}
+                          title={item.label}
+                        >
+                          {body}
                         </Link>
                       );
                     })}
@@ -301,12 +355,12 @@ export function Sidebar({
         <div className={`flex items-center gap-2.5 ${collapsed ? 'justify-center' : ''}`}>
           <BrandMark size={18} />
           {!collapsed && (
-          <div className="min-w-0 leading-tight">
-            <div className="truncate text-[11px] font-medium text-[var(--lp-text)]">
-              LosPerris <span className="text-[var(--lp-accent)]">Help</span>
+            <div className="min-w-0 leading-tight">
+              <div className="truncate text-[11px] font-medium text-[var(--lp-text)]">
+                LosPerris <span className="text-[var(--lp-accent)]">Help</span>
+              </div>
+              <div className="mt-0.5 text-[10px] text-[var(--lp-muted)]">Panel · {new Date().getFullYear()}</div>
             </div>
-            <div className="mt-0.5 text-[10px] text-[var(--lp-muted)]">Panel · {new Date().getFullYear()}</div>
-          </div>
           )}
         </div>
       </div>

@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { Card, Field, Toggle, ToggleGrid, SaveBar, PageHeader } from '@/components/ui';
+import { Card, Field, HintLink, Toggle, ToggleGrid, SaveBar, PageHeader } from '@/components/ui';
 import { ConfirmDialog } from '@/components/Modal';
 import { SectionLoader } from '@/components/PageLoader';
 import { fetchJson } from '@/lib/fetchJson';
 import { useGuildSettings } from '@/hooks/useGuildSettings';
 import { Icons } from '@/components/Icons';
+import { useLocale, useT } from '@/components/I18nProvider';
 
 type TranscriptItem = {
   id: number;
@@ -26,6 +27,9 @@ export default function TranscriptsPage() {
   const { guildId } = useParams() as { guildId: string };
   const { settings, set, loading, saving, dirty, message, clearMessage, save, reset, error } =
     useGuildSettings(guildId);
+  const t = useT();
+  const locale = useLocale();
+  const dateLocale = locale === 'en' ? 'en-US' : 'es';
   const [items, setItems] = useState<TranscriptItem[]>([]);
   const [listLoading, setListLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
@@ -44,11 +48,11 @@ export default function TranscriptsPage() {
       setItems(Array.isArray(data.transcripts) ? data.transcripts : []);
     } catch (e) {
       setItems([]);
-      setListError(e instanceof Error ? e.message : 'Error al cargar');
+      setListError(e instanceof Error ? e.message : t('transcripts.loadError'));
     } finally {
       setListLoading(false);
     }
-  }, [guildId]);
+  }, [guildId, t]);
 
   useEffect(() => {
     void loadList();
@@ -64,11 +68,11 @@ export default function TranscriptsPage() {
         credentials: 'include',
       });
       const body = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) throw new Error(body.error || 'No se pudo borrar');
-      setItems((prev) => prev.filter((t) => t.id !== pending.id));
+      if (!res.ok) throw new Error(body.error || t('transcripts.deleteError'));
+      setItems((prev) => prev.filter((item) => item.id !== pending.id));
       setPending(null);
     } catch (e) {
-      setListError(e instanceof Error ? e.message : 'No se pudo borrar');
+      setListError(e instanceof Error ? e.message : t('transcripts.deleteError'));
     } finally {
       setDeleting(false);
     }
@@ -88,35 +92,43 @@ export default function TranscriptsPage() {
   return (
     <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
-        kicker="Soporte"
-        title="Transcripts"
-        description="HTML al cerrar un ticket. Se conservan los últimos 10 de este servidor; el más viejo se borra solo."
+        kicker={t('transcripts.kicker')}
+        title={t('transcripts.title')}
+        description={t('transcripts.description')}
         stats={[
-          { label: 'Guardados', value: listLoading ? '…' : `${sorted.length} / 10` },
-          { label: 'Imágenes', value: saveImages ? 'Dentro del HTML' : 'Enlace a Discord' },
-          { label: 'Pie', value: footer.trim() ? 'Personalizado' : 'Por defecto' },
+          { label: t('transcripts.saved'), value: listLoading ? '…' : `${sorted.length} / 10` },
+          {
+            label: t('transcripts.images'),
+            value: saveImages ? t('transcripts.imagesInHtml') : t('transcripts.imagesDiscord'),
+          },
+          {
+            label: t('transcripts.footer'),
+            value: footer.trim() ? t('transcripts.footerCustom') : t('transcripts.footerDefault'),
+          },
         ]}
       />
 
-      <Card title="Opciones" description="Afectan a los transcripts nuevos al cerrar un ticket.">
-        <Field label="Archivo">
+      <Card title={t('transcripts.options')} description={t('transcripts.optionsDesc')}>
+        <HintLink
+          href={`/dashboard/${guildId}/tickets`}
+          description={t('transcripts.ticketsHint')}
+          action={t('transcripts.ticketsAction')}
+        />
+        <Field label={t('transcripts.file')}>
           <ToggleGrid>
             <Toggle
-              label="Guardar imágenes en el HTML"
-              hint="Más pesado, pero no depende del CDN de Discord."
+              label={t('transcripts.saveImages')}
+              hint={t('transcripts.saveImagesHint')}
               checked={saveImages}
               onChange={(v) => set('transcript_save_images', v)}
             />
           </ToggleGrid>
         </Field>
-        <Field
-          label="Pie de página"
-          subtitle="Usa {number} y {s} para el conteo (ej. Exportado {number} mensaje{s})."
-        >
+        <Field label={t('transcripts.footerLabel')} subtitle={t('transcripts.footerHint')}>
           <input
             value={footer}
             onChange={(e) => set('transcript_footer', e.target.value)}
-            placeholder="LosPerris Help · {number} mensaje{s}"
+            placeholder={t('transcripts.footerPlaceholder')}
             maxLength={120}
             className="w-full rounded-xl border border-[var(--lp-border)] bg-[var(--lp-sunken)] px-3 py-2.5 text-sm text-white outline-none placeholder:text-[var(--lp-muted)] focus:border-[var(--lp-accent)]"
           />
@@ -124,13 +136,13 @@ export default function TranscriptsPage() {
       </Card>
 
       <Card
-        title="Últimos transcripts"
+        title={t('transcripts.history')}
         description={
           listLoading
-            ? 'Cargando historial…'
+            ? t('transcripts.historyLoading')
             : sorted.length
-              ? `${sorted.length} de 10.`
-              : 'Todavía no hay ninguno en este servidor.'
+              ? t('transcripts.historyCount', { n: sorted.length })
+              : t('transcripts.historyEmpty')
         }
         actions={
           <button
@@ -139,29 +151,30 @@ export default function TranscriptsPage() {
             className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--lp-border)] px-2.5 py-1.5 text-xs text-[var(--lp-muted)] transition hover:border-[var(--lp-border-strong)] hover:text-white"
           >
             <Icons.reset size={12} />
-            Actualizar
+            {t('common.refresh')}
           </button>
         }
       >
         {listLoading ? (
-          <p className="text-sm text-[var(--lp-muted)]">Cargando…</p>
+          <p className="text-sm text-[var(--lp-muted)]">{t('common.loading')}</p>
         ) : listError ? (
           <p className="text-sm text-red-300">{listError}</p>
         ) : sorted.length === 0 ? (
-          <p className="text-sm text-[var(--lp-muted)]">
-            Aún no hay transcripts. Se crean al cerrar un ticket con transcripts activos.
-          </p>
+          <p className="text-sm text-[var(--lp-muted)]">{t('transcripts.empty')}</p>
         ) : (
           <ul className="divide-y divide-[var(--lp-border)] overflow-hidden rounded-xl border border-[var(--lp-border)]">
-            {sorted.map((t) => {
-              const channel = (t.channelName || t.channelId || 'ticket').replace(/^#/, '');
-              const subject = t.title && t.title !== t.channelName ? t.title : null;
-              const when = t.createdAt
-                ? new Date(t.createdAt).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' })
+            {sorted.map((item) => {
+              const channel = (item.channelName || item.channelId || 'ticket').replace(/^#/, '');
+              const subject = item.title && item.title !== item.channelName ? item.title : null;
+              const when = item.createdAt
+                ? new Date(item.createdAt).toLocaleString(dateLocale, {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  })
                 : '—';
               return (
                 <li
-                  key={t.id}
+                  key={item.id}
                   className="flex flex-col gap-3 bg-[var(--lp-sunken)] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0">
@@ -174,30 +187,30 @@ export default function TranscriptsPage() {
                         {when}
                       </span>
                       <span className="rounded-md border border-[var(--lp-border)] px-2 py-0.5 text-[11px] text-[var(--lp-muted)]">
-                        {t.messageCount} mensajes
+                        {t('transcripts.messages', { n: item.messageCount })}
                       </span>
                       <span className="rounded-md border border-[var(--lp-border)] px-2 py-0.5 text-[11px] text-[var(--lp-muted)]">
-                        {t.participantCount} personas
+                        {t('transcripts.people', { n: item.participantCount })}
                       </span>
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    {t.url ? (
+                    {item.url ? (
                       <a
-                        href={t.url}
+                        href={item.url}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="rounded-lg border border-[var(--lp-border)] px-3 py-1.5 text-xs font-medium text-white transition hover:border-[var(--lp-accent)] hover:text-[var(--lp-accent)]"
                       >
-                        Abrir
+                        {t('common.open')}
                       </a>
                     ) : null}
                     <button
                       type="button"
-                      onClick={() => setPending(t)}
+                      onClick={() => setPending(item)}
                       className="rounded-lg border border-[var(--lp-border)] px-3 py-1.5 text-xs font-medium text-[var(--lp-muted)] transition hover:border-red-400/60 hover:text-red-300"
                     >
-                      Borrar
+                      {t('transcripts.delete')}
                     </button>
                   </div>
                 </li>
@@ -209,9 +222,9 @@ export default function TranscriptsPage() {
 
       <ConfirmDialog
         open={pending != null}
-        title="¿Borrar este transcript?"
-        description="Se elimina el HTML y el enlace. El ticket cerrado sigue en el historial, sin transcript."
-        confirmLabel="Borrar"
+        title={t('transcripts.confirmDeleteTitle')}
+        description={t('transcripts.confirmDeleteDesc')}
+        confirmLabel={t('transcripts.confirmDelete')}
         danger
         busy={deleting}
         onConfirm={() => void removePending()}

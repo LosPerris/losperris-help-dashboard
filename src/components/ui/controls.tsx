@@ -1,6 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useT } from '@/components/I18nProvider';
 
 export function Toggle({
   checked,
@@ -15,6 +16,7 @@ export function Toggle({
   hint?: string;
   disabled?: boolean;
 }) {
+  const t = useT();
   return (
     <button
       type="button"
@@ -36,7 +38,7 @@ export function Toggle({
       </div>
       <div className="mt-3 flex items-center justify-between">
         <span className={`text-[12px] font-medium ${checked ? 'text-white' : 'text-[var(--lp-muted)]'}`}>
-          {checked ? 'Activo' : 'Off'}
+          {checked ? t('toggle.on') : t('toggle.off')}
         </span>
         <span
           className={`relative h-6 w-10 shrink-0 rounded-full transition-colors duration-200 ${checked ? 'bg-[var(--lp-accent)]' : 'bg-[var(--lp-muted-soft)]'}`}
@@ -131,16 +133,17 @@ export function MessageFormatTabs({
   onAsEmbed: (v: boolean) => void;
   className?: string;
 }) {
+  const t = useT();
   return (
     <div className={className}>
       <Segmented
         fill
-        ariaLabel="Estilo del mensaje"
+        ariaLabel={t('format.style')}
         value={asEmbed ? 'embed' : 'text'}
         onChange={(id) => onAsEmbed(id === 'embed')}
         options={[
-          { id: 'text', label: 'Texto simple' },
-          { id: 'embed', label: 'Embed personalizado' },
+          { id: 'text', label: t('format.plain') },
+          { id: 'embed', label: t('format.embed') },
         ]}
       />
     </div>
@@ -163,6 +166,7 @@ export function OptionCard({
   accent?: string;
   trailing?: ReactNode;
 }) {
+  const t = useT();
   return (
     <button
       type="button"
@@ -184,7 +188,7 @@ export function OptionCard({
       </div>
       <div className="mt-3 flex items-center justify-between">
         <span className={`text-[11px] font-medium ${selected ? 'text-[var(--lp-accent)]' : 'text-[var(--lp-muted)]'}`}>
-          {selected ? 'Seleccionado' : 'Elegir'}
+          {selected ? t('common.selected') : t('common.choose')}
         </span>
         {trailing ?? (
           <span

@@ -4,6 +4,7 @@ import { useEffect, useId, type ReactNode } from 'react';
 import { Icons } from './Icons';
 import { SectionRule } from './ui';
 import { usePresence } from '@/hooks/usePresence';
+import { useT } from './I18nProvider';
 
 export function Modal({
   open,
@@ -23,6 +24,7 @@ export function Modal({
   size?: 'sm' | 'md' | 'lg';
 }) {
   const titleId = useId();
+  const t = useT();
   const { present, state } = usePresence(open, 150);
 
   useEffect(() => {
@@ -45,7 +47,7 @@ export function Modal({
     <div className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center sm:p-6">
       <button
         type="button"
-        aria-label="Cerrar"
+        aria-label={t('common.close')}
         data-state={state}
         className="lp-backdrop absolute inset-0 bg-black/70 backdrop-blur-[2px]"
         onClick={onClose}
@@ -71,7 +73,7 @@ export function Modal({
               type="button"
               onClick={onClose}
               className="rounded-lg p-1.5 text-[var(--lp-muted)] transition hover:bg-white/[0.08] hover:text-white"
-              aria-label="Cerrar"
+              aria-label={t('common.close')}
             >
               <Icons.x size={18} />
             </button>
@@ -96,7 +98,7 @@ export function ConfirmDialog({
   open,
   title,
   description,
-  confirmLabel = 'Confirmar',
+  confirmLabel,
   danger = false,
   busy = false,
   onConfirm,
@@ -111,6 +113,7 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
     <Modal
       open={open}
@@ -121,7 +124,7 @@ export function ConfirmDialog({
       footer={
         <>
           <button type="button" onClick={onClose} className="lp-btn-ghost" disabled={busy}>
-            Cancelar
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -129,7 +132,7 @@ export function ConfirmDialog({
             disabled={busy}
             className={danger ? 'lp-btn-ghost lp-btn-danger' : 'lp-btn-primary'}
           >
-            {busy ? 'Un momento…' : confirmLabel}
+            {busy ? t('common.saving') : confirmLabel || t('common.save')}
           </button>
         </>
       }

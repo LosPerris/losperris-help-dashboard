@@ -13,6 +13,7 @@ import {
 } from '@/components/ui';
 import { SectionLoader } from '@/components/PageLoader';
 import { ChannelSelect, RoleSelect } from '@/components/ChannelSelect';
+import { useT } from '@/components/I18nProvider';
 
 const KEYS = [
   'verification_channel',
@@ -27,6 +28,7 @@ export default function VerificationPage() {
   const { settings, set, loading, saving, dirty, message, clearMessage, save, reset, error } = useGuildSettings(guildId);
   const channels = useChannels(guildId);
   const roles = useRoles(guildId);
+  const t = useT();
 
   if (loading) return <SectionLoader />;
   if (error) return <p className="text-red-300">{error}</p>;
@@ -34,74 +36,62 @@ export default function VerificationPage() {
   return (
     <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
-        kicker="Comunidad"
-        title="Verificación"
-        description="Canal, roles y captcha del panel de verificación."
+        kicker={t('verification.kicker')}
+        title={t('verification.title')}
+        description={t('verification.description')}
       />
 
-      <Card
-        title="Panel"
-        description="Dónde se publica y qué roles cambian al completar el captcha."
-      >
+      <Card title={t('verification.panel')} description={t('verification.panelDesc')}>
         <ChannelSelect
-          label="Canal"
-          subtitle="¿Dónde quieres publicar el mensaje con el botón Verificarse?"
+          label={t('verification.channel')}
+          subtitle={t('verification.channelHint')}
           value={String(settings.verification_channel || '')}
           onChange={(v) => set('verification_channel', v || null)}
           channels={channels}
           types={[0, 5]}
         />
         <RoleSelect
-          label="Rol a dar"
-          subtitle="¿Qué rol recibe el miembro al verificarse?"
+          label={t('verification.roleGive')}
+          subtitle={t('verification.roleGiveHint')}
           value={String(settings.verification_role || '')}
           onChange={(v) => set('verification_role', v || null)}
           roles={roles}
         />
         <RoleSelect
-          label="Rol a quitar"
-          subtitle="¿Quieres quitar algún rol al verificarse? Por ejemplo uno de “sin verificar”."
+          label={t('verification.roleRemove')}
+          subtitle={t('verification.roleRemoveHint')}
           value={String(settings.verification_remove_role || '')}
           onChange={(v) => set('verification_remove_role', v || null)}
           roles={roles}
         />
       </Card>
 
-      <Card
-        title="Captcha"
-        description="Proveedor que se abre cuando alguien pulsa Verificarse."
-      >
-        <Field label="Proveedor" subtitle="¿Qué captcha quieres usar al verificarse?">
+      <Card title={t('verification.captcha')} description={t('verification.captchaDesc')}>
+        <Field label={t('verification.provider')} subtitle={t('verification.providerHint')}>
           <OptionGrid cols={2}>
             <OptionCard
               selected={String(settings.verification_provider || 'cloudflare') === 'cloudflare'}
               onSelect={() => set('verification_provider', 'cloudflare')}
               label="Cloudflare"
-              hint="Turnstile (recomendado)"
+              hint={t('verification.cloudflareHint')}
             />
             <OptionCard
               selected={String(settings.verification_provider || 'cloudflare') === 'google'}
               onSelect={() => set('verification_provider', 'google')}
               label="Google"
-              hint="reCAPTCHA"
+              hint={t('verification.googleHint')}
             />
           </OptionGrid>
         </Field>
       </Card>
 
-      <Card
-        title="Mensaje existente"
-        description="Opcional. Vacío publica un panel nuevo. Con un ID, /verification setup edita ese mensaje."
-      >
-        <Field
-          label="ID del mensaje"
-          subtitle="¿Editar un mensaje existente? Copia su ID. Vacío = se crea uno nuevo."
-        >
+      <Card title={t('verification.existing')} description={t('verification.existingDesc')}>
+        <Field label={t('verification.messageId')} subtitle={t('verification.messageIdHint')}>
           <input
             className={inputClass}
             value={String(settings.verification_message_id || '')}
             onChange={(e) => set('verification_message_id', e.target.value.replace(/\D/g, '').slice(0, 20) || null)}
-            placeholder="Vacío = mensaje nuevo"
+            placeholder={t('verification.messageIdPlaceholder')}
             inputMode="numeric"
           />
         </Field>

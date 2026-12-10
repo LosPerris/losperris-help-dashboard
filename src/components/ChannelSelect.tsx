@@ -1,5 +1,6 @@
 'use client';
 
+import { useT } from '@/components/I18nProvider';
 import { SearchableDropdown } from './Dropdown';
 import { Icons } from './Icons';
 
@@ -26,13 +27,6 @@ function ChannelIcon({ type }: { type: number }) {
   return <Icons.hash size={14} />;
 }
 
-function typeLabel(t: number) {
-  if (t === 2) return 'Voz';
-  if (t === 4) return 'Categoría';
-  if (t === 5) return 'Anuncios';
-  return 'Texto';
-}
-
 export function ChannelSelect({
   label,
   value,
@@ -52,8 +46,16 @@ export function ChannelSelect({
   subtitle?: string;
   allowEmpty?: boolean;
 }) {
+  const t = useT();
   const list = types ? channels.filter((c) => types.includes(c.type)) : channels;
   const selected = list.find((c) => c.id === value);
+
+  function typeLabel(type: number) {
+    if (type === 2) return t('channels.typeVoice');
+    if (type === 4) return t('channels.typeCategory');
+    if (type === 5) return t('channels.typeAnnouncements');
+    return t('channels.typeText');
+  }
 
   return (
     <SearchableDropdown
@@ -63,8 +65,8 @@ export function ChannelSelect({
       value={value}
       display={selected ? `#${selected.name}` : ''}
       leading={<ChannelIcon type={selected?.type ?? 0} />}
-      placeholder="Elige un canal"
-      searchPlaceholder="Buscar canales…"
+      placeholder={t('channels.chooseChannel')}
+      searchPlaceholder={t('channels.searchChannels')}
       allowEmpty={allowEmpty}
       onChange={onChange}
       options={list.map((c) => ({
@@ -94,6 +96,7 @@ export function RoleSelect({
   subtitle?: string;
   allowEmpty?: boolean;
 }) {
+  const t = useT();
   const selected = roles.find((r) => r.id === value);
 
   return (
@@ -104,14 +107,14 @@ export function RoleSelect({
       value={value}
       display={selected ? `@${selected.name}` : ''}
       leading={<RoleSwatch color={selected?.color} />}
-      placeholder="Elige un rol"
-      searchPlaceholder="Buscar roles…"
+      placeholder={t('channels.chooseRole')}
+      searchPlaceholder={t('channels.searchRoles')}
       allowEmpty={allowEmpty}
       onChange={onChange}
       options={roles.map((r) => ({
         id: r.id,
         primary: `@${r.name}`,
-        secondary: 'Rol',
+        secondary: t('channels.role'),
         icon: <RoleSwatch color={r.color} />,
       }))}
     />

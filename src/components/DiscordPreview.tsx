@@ -70,7 +70,6 @@ function renderMd(text: string, keyBase = 'm'): ReactNode[] {
   return parts;
 }
 
-/** Descripción con citas de Discord (`> ` y `>>> `) y formato en línea. */
 function renderRich(text: string): ReactNode {
   return parseQuoteBlocks(text).map((block, bi) => {
     const lines = block.lines.map((line, i) => (
@@ -104,11 +103,36 @@ function substitute(text: string, guildName?: string, vars?: Record<string, stri
     descripcion: 'No me aparece el rol después de verificarme.',
     ...vars,
   };
-  // Desconocido → se deja `{{clave}}` (no rompe el texto).
   return text.replace(/\{\{(\w+)\}\}/gi, (match, key: string) => {
     const k = String(key);
     return map[k] ?? map[k.toLowerCase()] ?? match;
   });
+}
+
+function formatPreviewTimestamp() {
+  return new Date().toLocaleString('es', { dateStyle: 'short', timeStyle: 'short' });
+}
+
+function packInlineFields(fields: PreviewField[]) {
+  const rows: PreviewField[][] = [];
+  let row: PreviewField[] = [];
+  for (const f of fields) {
+    if (f.inline === false) {
+      if (row.length) {
+        rows.push(row);
+        row = [];
+      }
+      rows.push([f]);
+      continue;
+    }
+    row.push(f);
+    if (row.length === 3) {
+      rows.push(row);
+      row = [];
+    }
+  }
+  if (row.length) rows.push(row);
+  return rows;
 }
 
 function GuildIcon({
@@ -181,6 +205,7 @@ export function DiscordMessagePreview({
   showAuthor = false,
   authorName,
   authorIconUrl,
+  authorUrl,
   footerIconUrl,
   showTimestamp = false,
 }: {
@@ -200,6 +225,7 @@ export function DiscordMessagePreview({
   showAuthor?: boolean;
   authorName?: string;
   authorIconUrl?: string | null;
+  authorUrl?: string | null;
   footerIconUrl?: string | null;
   showTimestamp?: boolean;
 }) {
@@ -207,15 +233,15 @@ export function DiscordMessagePreview({
   const guildName = guild?.name || 'Servidor';
   const guildIcon = guild?.iconUrl || null;
   const thumbSrc = thumbnailUrl || guildIcon;
-  // undefined = el que llama no lo controla (icono del servidor); null/"" = sin icono, como en Discord.
   const authorIcon = authorIconUrl === undefined ? guildIcon : authorIconUrl;
   const footIcon = footerIconUrl === undefined ? guildIcon : footerIconUrl;
-  // Como Discord: el footer necesita texto; el icono solo aparece junto al texto.
-  const footerTextShown = showFooterText ? (footer || '').trim() : '';
+  const footerTextShown = showFooterText ? substitute((footer || '').trim(), guildName) : '';
   const footerIconShown = Boolean(footerTextShown) && showFooterIcon && Boolean(footIcon);
   const descText = substitute(description || '', guildName);
   const authorShown = showAuthor && Boolean(authorName?.trim());
+  const authorLabel = authorName?.trim() || '';
   const plainEmpty = !title?.trim() && !descText.trim() && !(fields && fields.length);
+  const fieldRows = fields?.length ? packInlineFields(fields) : [];
 
   return (
     <div className="overflow-hidden rounded-xl border border-[var(--lp-border)] bg-[#313338]">
@@ -245,7 +271,8 @@ export function DiscordMessagePreview({
                 fields.map((f, i) =>
                   f.name === '\u200b' ? null : (
                     <div key={i}>
-                      <span className="font-semibold text-white">{f.name}:</span> {renderMd(f.value)}
+                      <span className="font-semibold text-white">{substitute(f.name, guildName)}:</span>{' '}
+                      {renderMd(substitute(f.value, guildName))}
                     </div>
                   )
                 )}
@@ -259,8 +286,19 @@ export function DiscordMessagePreview({
                     <div className="min-w-0 flex-1 space-y-2">
                       {authorShown && (
                         <div className="flex items-center gap-2">
-                          {authorIcon && <GuildIcon src={authorIcon} name={authorName || ''} size={20} rounded="full" />}
-                          <span className="truncate text-[13px] font-semibold text-white">{authorName?.trim()}</span>
+                          {authorIcon && <GuildIcon src={authorIcon} name={authorLabel} size={20} rounded="full" />}
+                          {authorUrl ? (
+                            <a
+                              href={authorUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="truncate text-[13px] font-semibold text-white hover:underline"
+                            >
+                              {authorLabel}
+                            </a>
+                          ) : (
+                            <span className="truncate text-[13px] font-semibold text-white">{authorLabel}</span>
+                          )}
                         </div>
                       )}
                       {title?.trim() && (
@@ -272,23 +310,32 @@ export function DiscordMessagePreview({
                         </div>
                       )}
 
-                      {fields && fields.length > 0 && (
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                          {fields.map((f, i) => (
-                            <div key={i} className={f.inline === false ? 'sm:col-span-2' : undefined}>
-                              <div className="text-[11.5px] font-bold text-white">{f.name}</div>
-                              <div className="text-[13px] leading-snug whitespace-pre-wrap text-[#dbdee1]">
-                                {renderMd(f.value)}
-                              </div>
+                      {fieldRows.length > 0 && (
+                        <div className="space-y-2">
+                          {fieldRows.map((row, ri) => (
+                            <div
+                              key={ri}
+                              className="grid gap-2"
+                              style={{ gridTemplateColumns: `repeat(${Math.max(row.length, 1)}, minmax(0, 1fr))` }}
+                            >
+                              {row.map((f, i) => (
+                                <div key={i}>
+                                  <div className="text-[11.5px] font-bold text-white">
+                                    {substitute(f.name, guildName)}
+                                  </div>
+                                  <div className="text-[13px] leading-snug whitespace-pre-wrap text-[#dbdee1]">
+                                    {renderMd(substitute(f.value, guildName))}
+                                  </div>
+                                </div>
+                              ))}
                             </div>
                           ))}
                         </div>
                       )}
-
                     </div>
 
                     {showThumbnail && (
-                      <div className="hidden h-16 w-16 shrink-0 overflow-hidden rounded-md bg-[#1e1f22] sm:block">
+                      <div className="h-16 w-16 shrink-0 overflow-hidden rounded-md bg-[#1e1f22]">
                         {thumbnailUrl ? (
                           <FadeImg src={thumbnailUrl} alt="" className="h-full w-full object-cover" />
                         ) : (
@@ -299,7 +346,7 @@ export function DiscordMessagePreview({
                   </div>
                   {imageUrl && (
                     <div className="mt-3 overflow-hidden rounded-md">
-                      <FadeImg src={imageUrl} alt="" className="max-h-56 w-full object-cover" />
+                      <FadeImg src={imageUrl} alt="" className="w-full object-cover" />
                     </div>
                   )}
                   {(footerTextShown || showTimestamp) && (
@@ -309,7 +356,7 @@ export function DiscordMessagePreview({
                       )}
                       {footerTextShown && <span>{footerTextShown}</span>}
                       {footerTextShown && showTimestamp && <span className="opacity-60">•</span>}
-                      {showTimestamp && <span>Hoy a las 12:00</span>}
+                      {showTimestamp && <span>{formatPreviewTimestamp()}</span>}
                     </div>
                   )}
                 </div>
@@ -330,7 +377,6 @@ export function DiscordMessagePreview({
   );
 }
 
-/** Campos de ejemplo según tipo de acción de moderación. */
 export function moderationPreviewFields(kind: string): PreviewField[] {
   switch (kind) {
     case 'warn':

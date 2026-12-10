@@ -5,6 +5,7 @@ import { ColorPicker, Field, Toggle } from '@/components/ui';
 import { ChannelSelect, RoleSelect } from '@/components/ChannelSelect';
 import { normalizeHex } from '@/lib/guildConfig';
 import { DEFAULT_PANEL_COLOR, type PanelConfig } from '@/lib/tickets';
+import { useT } from '@/components/I18nProvider';
 
 export const EMPTY_PANEL_DRAFT: PanelConfig = {
   rol_staff1: '',
@@ -29,32 +30,34 @@ export function PanelConfigFields({
   roles: ComponentProps<typeof RoleSelect>['roles'];
   channels: ComponentProps<typeof ChannelSelect>['channels'];
 }) {
+  const t = useT();
+
   return (
     <>
       <RoleSelect
-        label="Rol staff 1"
-        subtitle="¿Qué rol principal puede atender estos tickets?"
+        label={t('panel.staff1')}
+        subtitle={t('panel.staff1Hint')}
         value={value.rol_staff1 || ''}
         onChange={(v) => onChange((d) => ({ ...d, rol_staff1: v }))}
         roles={roles}
       />
       <RoleSelect
-        label="Rol staff 2"
-        subtitle="¿Quieres un segundo rol con acceso? Opcional."
+        label={t('panel.staff2')}
+        subtitle={t('panel.staff2Hint')}
         value={value.rol_staff2 || ''}
         onChange={(v) => onChange((d) => ({ ...d, rol_staff2: v || null }))}
         roles={roles}
         allowEmpty
       />
       <ChannelSelect
-        label="Canal de logs"
-        subtitle="¿Dónde quieres los logs de aperturas y cierres?"
+        label={t('panel.logs')}
+        subtitle={t('panel.logsHint')}
         value={value.canal_logs || ''}
         onChange={(v) => onChange((d) => ({ ...d, canal_logs: v || null }))}
         channels={channels}
         types={[0, 5]}
       />
-      <Field label="Color" subtitle="¿De qué color quieres la barra del embed del panel?">
+      <Field label={t('panel.color')} subtitle={t('panel.colorHint')}>
         <ColorPicker
           value={normalizeHex(value.color_embed, DEFAULT_PANEL_COLOR)}
           fallback={DEFAULT_PANEL_COLOR}
@@ -63,27 +66,27 @@ export function PanelConfigFields({
       </Field>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Toggle
-          label="Pedir valoración al cerrar"
-          hint="El usuario valora la atención cuando se cierra el ticket."
+          label={t('panel.rating')}
+          hint={t('panel.ratingHint')}
           checked={Boolean(value.pedir_valoracion)}
           onChange={(v) => onChange((d) => ({ ...d, pedir_valoracion: v }))}
         />
         <Toggle
-          label="Generar transcript al cerrar"
-          hint="HTML propio. Se guardan solo los últimos 10 por servidor."
+          label={t('panel.transcript')}
+          hint={t('panel.transcriptHint')}
           checked={value.transcript_enabled !== false}
           onChange={(v) => onChange((d) => ({ ...d, transcript_enabled: v }))}
         />
         <Toggle
-          label="Transcript en canal de logs"
-          hint="Envía el enlace al canal de logs del panel."
+          label={t('panel.transcriptLogs')}
+          hint={t('panel.transcriptLogsHint')}
           checked={value.transcript_to_logs !== false}
           onChange={(v) => onChange((d) => ({ ...d, transcript_to_logs: v }))}
           disabled={value.transcript_enabled === false}
         />
         <Toggle
-          label="Transcript por DM al usuario"
-          hint="El dueño del ticket recibe el enlace al cerrar."
+          label={t('panel.transcriptDm')}
+          hint={t('panel.transcriptDmHint')}
           checked={value.transcript_dm_owner !== false}
           onChange={(v) => onChange((d) => ({ ...d, transcript_dm_owner: v }))}
           disabled={value.transcript_enabled === false}

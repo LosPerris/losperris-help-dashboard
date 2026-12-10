@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useT } from '@/components/I18nProvider';
 import { inputClass } from './inputs';
 import { Icons } from '@/components/Icons';
 import { ICON_VAR_KEYS, isHttpUrl, resolveMediaUrl, type IconUrlMap } from '@/lib/messageVars';
@@ -26,7 +27,7 @@ export function ImageUrlInput({
   value,
   onChange,
   fallbackSrc = '/back.png',
-  placeholder = 'URL o variable',
+  placeholder,
   icons = null,
   onFocusField,
   defaultValue,
@@ -42,6 +43,8 @@ export function ImageUrlInput({
   icons?: IconUrlMap | null;
   onFocusField?: (el: HTMLInputElement) => void;
 }) {
+  const t = useT();
+  const ph = placeholder ?? t('builder.placeholders.urlOrVar');
   const previewSrc = resolvePreviewSrc(value, fallbackSrc, icons);
   const invalid = Boolean(value.trim()) && !isHttpUrl(value) && !isIconVar(value);
   const [broken, setBroken] = useState(false);
@@ -58,7 +61,7 @@ export function ImageUrlInput({
       <div className="relative flex h-11 items-stretch gap-2">
         <span
           className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-lp-border-strong bg-lp-surface shadow-inner"
-          title="Vista previa"
+          title={t('builder.image.preview')}
           aria-hidden
         >
           {showImg ? (
@@ -87,9 +90,9 @@ export function ImageUrlInput({
           onSelect={(e) => onFocusField?.(e.currentTarget)}
           onKeyUp={(e) => onFocusField?.(e.currentTarget)}
           onClick={(e) => onFocusField?.(e.currentTarget)}
-          placeholder={placeholder}
+          placeholder={ph}
           spellCheck={false}
-          aria-label="Link de imagen"
+          aria-label={t('builder.image.linkLabel')}
           aria-invalid={invalid}
           style={canReset ? { paddingRight: 36 } : undefined}
         />
@@ -97,8 +100,12 @@ export function ImageUrlInput({
           <button
             type="button"
             onClick={onReset}
-            title={defaultValue ? `Recuperar la original (${defaultValue})` : 'Quitar la imagen (como venía)'}
-            aria-label="Recuperar la imagen original"
+            title={
+              defaultValue
+                ? t('builder.image.resetOriginalNamed', { value: defaultValue })
+                : t('builder.image.resetClear')
+            }
+            aria-label={t('builder.image.resetOriginal')}
             className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1 text-[var(--lp-muted)] transition hover:bg-white/[0.08] hover:text-white"
           >
             <Icons.reset size={14} />
@@ -106,7 +113,7 @@ export function ImageUrlInput({
         ) : null}
       </div>
       {invalid ? (
-        <p className="absolute top-full left-0 mt-1 text-xs text-red-300">Usa https://… o una variable</p>
+        <p className="absolute top-full left-0 mt-1 text-xs text-red-300">{t('builder.image.invalidHint')}</p>
       ) : null}
     </div>
   );

@@ -1,8 +1,10 @@
 'use client';
 
 import { BrandMark } from './Brand';
+import { useT } from './I18nProvider';
 
 function LoaderCard() {
+  const t = useT();
   return (
     <div className="flex flex-col items-center gap-3">
       <div className="relative flex h-14 w-14 items-center justify-center">
@@ -12,7 +14,7 @@ function LoaderCard() {
       <div className="h-1 w-28 overflow-hidden rounded-full bg-white/[0.12]">
         <div className="lp-loader-bar h-full w-1/2 rounded-full bg-[var(--lp-accent)]" />
       </div>
-      <p className="text-xs text-[var(--lp-muted)]">Cargando…</p>
+      <p className="text-xs text-[var(--lp-muted)]">{t('common.loading')}</p>
     </div>
   );
 }

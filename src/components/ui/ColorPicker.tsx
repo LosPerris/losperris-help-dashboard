@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { useT } from '@/components/I18nProvider';
 import { COLOR_PRESETS, normalizeHex } from '@/lib/guildConfig';
 import { inputClass } from './inputs';
 import { useSmartPosition } from '@/hooks/useSmartPosition';
@@ -61,6 +62,7 @@ export function ColorPicker({
   fallback?: string;
   disabled?: boolean;
 }) {
+  const t = useT();
   const hex = normalizeHex(value, fallback);
   const [open, setOpen] = useState(false);
   const [hsv, setHsv] = useState(() => hexToHsv(hex));
@@ -145,7 +147,7 @@ export function ColorPicker({
           onClick={() => setOpen((v) => !v)}
           className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-lp-border-strong shadow-inner"
           style={{ background: hex }}
-          title="Elegir color"
+          title={t('colorPicker.choose')}
           aria-expanded={open}
         />
         <input
@@ -155,7 +157,7 @@ export function ColorPicker({
           maxLength={7}
           onChange={(e) => onHexInput(e.target.value)}
           placeholder={fallback}
-          aria-label="Color hexadecimal"
+          aria-label={t('colorPicker.hexLabel')}
         />
       </div>
 
@@ -190,7 +192,9 @@ export function ColorPicker({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[10px] font-medium tracking-wide text-[var(--lp-muted)] uppercase">Tono</label>
+              <label className="text-[10px] font-medium tracking-wide text-[var(--lp-muted)] uppercase">
+                {t('colorPicker.hue')}
+              </label>
               <input
                 type="range"
                 min={0}
@@ -215,12 +219,14 @@ export function ColorPicker({
                 value={draftHex}
                 maxLength={7}
                 onChange={(e) => onHexInput(e.target.value)}
-                aria-label="Color hexadecimal"
+                aria-label={t('colorPicker.hexLabel')}
               />
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-[10px] font-medium tracking-wide text-[var(--lp-muted)] uppercase">Presets</div>
+              <div className="text-[10px] font-medium tracking-wide text-[var(--lp-muted)] uppercase">
+                {t('colorPicker.presets')}
+              </div>
               <div className="grid grid-cols-6 gap-1.5">
                 {COLOR_PRESETS.map((c) => {
                   const active = normalizeHex(c, fallback) === hex;

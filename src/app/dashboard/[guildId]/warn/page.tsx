@@ -14,6 +14,7 @@ import {
 } from '@/components/ui';
 import { SectionLoader } from '@/components/PageLoader';
 import { ChannelSelect } from '@/components/ChannelSelect';
+import { useT } from '@/components/I18nProvider';
 
 const KEYS = [
   'warn_public',
@@ -29,6 +30,7 @@ export default function WarnPage() {
   const { guildId } = useParams() as { guildId: string };
   const { settings, set, loading, saving, dirty, message, clearMessage, save, reset, error } = useGuildSettings(guildId);
   const channels = useChannels(guildId);
+  const t = useT();
 
   if (loading) return <SectionLoader />;
   if (error) return <p className="text-red-300">{error}</p>;
@@ -39,18 +41,15 @@ export default function WarnPage() {
   return (
     <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
-        kicker="Moderación"
-        title="Advertencias"
-        description="Canal, avisos públicos/privados y ban automático al llegar al límite."
+        kicker={t('warn.kicker')}
+        title={t('warn.title')}
+        description={t('warn.description')}
       />
 
-      <Card
-        title="Canal"
-        description="Donde se publican las advertencias y cuando se quita una (si el anuncio está activo)."
-      >
+      <Card title={t('warn.channel')} description={t('warn.channelDesc')}>
         <ChannelSelect
-          label="Canal de advertencias"
-          subtitle="¿Dónde quieres publicar las advertencias?"
+          label={t('warn.channelLabel')}
+          subtitle={t('warn.channelHint')}
           value={String(settings.warn_channel || '')}
           onChange={(v) => set('warn_channel', v || null)}
           channels={channels}
@@ -58,60 +57,47 @@ export default function WarnPage() {
         />
       </Card>
 
-      <Card
-        title="Avisos"
-        description="Qué se anuncia en el canal y qué se manda por DM al advertir o quitar."
-      >
-        <Field label="Avisos activos" subtitle="¿Qué avisos quieres activar?">
+      <Card title={t('warn.notices')} description={t('warn.noticesDesc')}>
+        <Field label={t('warn.noticesActive')} subtitle={t('warn.noticesActiveHint')}>
           <ToggleGrid>
             <Toggle
-              label="Anunciar advertencia"
-              hint="La publica en el canal de arriba."
+              label={t('warn.announceWarn')}
+              hint={t('warn.announceWarnHint')}
               checked={Boolean(settings.warn_public)}
               onChange={(v) => set('warn_public', v)}
             />
             <Toggle
-              label="DM al advertir"
-              hint="Le escribe al usuario advertido."
+              label={t('warn.dmWarn')}
+              hint={t('warn.dmWarnHint')}
               checked={Boolean(settings.warn_dm)}
               onChange={(v) => set('warn_dm', v)}
             />
             <Toggle
-              label="Anunciar al quitar"
-              hint="Publica cuando se retira una advertencia."
+              label={t('warn.announceUnwarn')}
+              hint={t('warn.announceUnwarnHint')}
               checked={Boolean(settings.unwarn_public)}
               onChange={(v) => set('unwarn_public', v)}
             />
             <Toggle
-              label="DM al quitar"
-              hint="Le escribe al usuario."
+              label={t('warn.dmUnwarn')}
+              hint={t('warn.dmUnwarnHint')}
               checked={Boolean(settings.unwarn_dm)}
               onChange={(v) => set('unwarn_dm', v)}
             />
           </ToggleGrid>
         </Field>
-        <HintLink
-          href={embedsHref}
-          description="El título, la descripción, el color y las partes del embed se editan en"
-          action="Personalización"
-        />
+        <HintLink href={embedsHref} description={t('warn.embedsHint')} action={t('warn.embedsAction')} />
       </Card>
 
-      <Card
-        title="Ban automático"
-        description="Si está activo, al llegar al número de advertencias el bot banea al usuario."
-      >
+      <Card title={t('warn.autoBan')} description={t('warn.autoBanDesc')}>
         <Toggle
-          label="Ban automático"
-          hint="¿Quieres banear al llegar al límite de advertencias?"
+          label={t('warn.autoBanToggle')}
+          hint={t('warn.autoBanHint')}
           checked={autoBan}
           onChange={(v) => set('warn_auto_ban', v)}
         />
         {autoBan && (
-          <Field
-            label="Número de advertencias"
-            subtitle="¿Tras cuántas advertencias se aplica el ban automático?"
-          >
+          <Field label={t('warn.threshold')} subtitle={t('warn.thresholdHint')}>
             <NumberInput
               min={1}
               max={50}
@@ -122,8 +108,8 @@ export default function WarnPage() {
         )}
         <HintLink
           href={embedsHref}
-          description="El aviso privado y el del canal del ban automático se editan en"
-          action="Personalización"
+          description={t('warn.autoBanEmbedsHint')}
+          action={t('warn.embedsAction')}
         />
       </Card>
 

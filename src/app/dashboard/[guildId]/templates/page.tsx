@@ -21,35 +21,11 @@ import { DiscordMessagePreview } from '@/components/DiscordPreview';
 import { SearchableDropdown } from '@/components/Dropdown';
 import { normalizeHex } from '@/lib/guildConfig';
 import { MAX_EMBED_TEMPLATES, type EmbedTemplate } from '@/lib/embedTemplates';
+import { useT } from '@/components/I18nProvider';
 
 type TemplateField = NonNullable<EmbedTemplate['fields']>[number];
 
 const TEMPLATES_TTL = 2 * 60_000;
-
-function emptyTemplate(): EmbedTemplate {
-  return {
-    id: crypto.randomUUID(),
-    name: 'Nueva plantilla',
-    title: '',
-    description: '',
-    color: '#ff6b00',
-    footer: '',
-    thumbnail: '',
-    image: '',
-    fields: [],
-    updatedAt: new Date().toISOString(),
-  };
-}
-
-function cloneTemplate(t: EmbedTemplate): EmbedTemplate {
-  return {
-    ...t,
-    id: crypto.randomUUID(),
-    name: `${t.name} (copia)`.slice(0, 100),
-    fields: (t.fields || []).map((f) => ({ ...f })),
-    updatedAt: new Date().toISOString(),
-  };
-}
 
 function snapshot(list: EmbedTemplate[]) {
   return JSON.stringify(list);
@@ -57,6 +33,7 @@ function snapshot(list: EmbedTemplate[]) {
 
 export default function TemplatesPage() {
   const { guildId } = useParams() as { guildId: string };
+  const t = useT();
   const [templates, setTemplates] = useState<EmbedTemplate[]>([]);
   const [savedSnap, setSavedSnap] = useState('[]');
   const [selected, setSelected] = useState<string | null>(null);
@@ -66,6 +43,31 @@ export default function TemplatesPage() {
   const clearMessage = useCallback(() => setMessage(null), []);
   const [error, setError] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
+
+  function emptyTemplate(): EmbedTemplate {
+    return {
+      id: crypto.randomUUID(),
+      name: t('templates.defaultName'),
+      title: '',
+      description: '',
+      color: '#ff6b00',
+      footer: '',
+      thumbnail: '',
+      image: '',
+      fields: [],
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  function cloneTemplate(tmpl: EmbedTemplate): EmbedTemplate {
+    return {
+      ...tmpl,
+      id: crypto.randomUUID(),
+      name: `${tmpl.name} ${t('templates.copySuffix')}`.slice(0, 100),
+      fields: (tmpl.fields || []).map((f) => ({ ...f })),
+      updatedAt: new Date().toISOString(),
+    };
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -79,27 +81,27 @@ export default function TemplatesPage() {
       setTemplates(list);
       setSavedSnap(snapshot(list));
       setSelected((prev) => {
-        if (prev && list.some((t) => t.id === prev)) return prev;
+        if (prev && list.some((tmpl) => tmpl.id === prev)) return prev;
         return list[0]?.id || null;
       });
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Error');
+      setError(e instanceof Error ? e.message : t('common.error'));
     } finally {
       setLoading(false);
     }
-  }, [guildId]);
+  }, [guildId, t]);
 
   useEffect(() => {
     load();
   }, [load]);
 
   const dirty = useMemo(() => snapshot(templates) !== savedSnap, [templates, savedSnap]);
-  const current = templates.find((t) => t.id === selected) || null;
+  const current = templates.find((tmpl) => tmpl.id === selected) || null;
 
   function update(patch: Partial<EmbedTemplate>) {
     if (!selected) return;
     setTemplates((list) =>
-      list.map((t) => (t.id === selected ? { ...t, ...patch, updatedAt: new Date().toISOString() } : t))
+      list.map((tmpl) => (tmpl.id === selected ? { ...tmpl, ...patch, updatedAt: new Date().toISOString() } : tmpl))
     );
     setMessage(null);
   }
@@ -122,18 +124,18 @@ export default function TemplatesPage() {
       });
       const d = await res.json();
       if (!res.ok) {
-        setMessage(d.error || 'Error al guardar');
+        setMessage(d.error || t('templates.saveError'));
         return;
       }
       setClientCache(`/api/guilds/${guildId}/embed-templates`, { templates: d.templates }, TEMPLATES_TTL);
       setTemplates(d.templates);
       setSavedSnap(snapshot(d.templates));
-      setMessage('Guardado');
-      if (selected && !d.templates.some((t: EmbedTemplate) => t.id === selected)) {
+      setMessage(t('templates.saved'));
+      if (selected && !d.templates.some((tmpl: EmbedTemplate) => tmpl.id === selected)) {
         setSelected(d.templates[0]?.id || null);
       }
     } catch {
-      setMessage('Error de red');
+      setMessage(t('templates.networkError'));
     } finally {
       setSaving(false);
     }
@@ -141,31 +143,31 @@ export default function TemplatesPage() {
 
   function add() {
     if (templates.length >= MAX_EMBED_TEMPLATES) {
-      setMessage(`Máximo ${MAX_EMBED_TEMPLATES} plantillas`);
+      setMessage(t('templates.maxTemplates', { n: MAX_EMBED_TEMPLATES }));
       return;
     }
-    const t = emptyTemplate();
-    setTemplates((list) => [...list, t]);
-    setSelected(t.id);
+    const tmpl = emptyTemplate();
+    setTemplates((list) => [...list, tmpl]);
+    setSelected(tmpl.id);
     setMessage(null);
   }
 
   function duplicate() {
     if (!current) return;
     if (templates.length >= MAX_EMBED_TEMPLATES) {
-      setMessage(`Máximo ${MAX_EMBED_TEMPLATES} plantillas`);
+      setMessage(t('templates.maxTemplates', { n: MAX_EMBED_TEMPLATES }));
       return;
     }
-    const t = cloneTemplate(current);
-    setTemplates((list) => [...list, t]);
-    setSelected(t.id);
+    const tmpl = cloneTemplate(current);
+    setTemplates((list) => [...list, tmpl]);
+    setSelected(tmpl.id);
     setMessage(null);
   }
 
   function remove() {
     setConfirmRemove(false);
     if (!selected || !current) return;
-    const next = templates.filter((t) => t.id !== selected);
+    const next = templates.filter((tmpl) => tmpl.id !== selected);
     setTemplates(next);
     setSelected(next[0]?.id || null);
     setMessage(null);
@@ -175,7 +177,7 @@ export default function TemplatesPage() {
     try {
       const list = JSON.parse(savedSnap) as EmbedTemplate[];
       setTemplates(list);
-      setSelected((prev) => (prev && list.some((t) => t.id === prev) ? prev : list[0]?.id || null));
+      setSelected((prev) => (prev && list.some((tmpl) => tmpl.id === prev) ? prev : list[0]?.id || null));
       setMessage(null);
     } catch {
       load();
@@ -189,30 +191,33 @@ export default function TemplatesPage() {
   const fields = current?.fields || [];
 
   return (
-    <div className="lp-stagger mx-auto max-w-3xl space-y-6">
+    <div className="lp-stagger mx-auto max-w-[1124px] space-y-6">
       <PageHeader
-        kicker="Mensajes"
-        title="Plantillas"
-        description="Biblioteca de embeds reutilizables (anuncios, reglas, etc.). No es lo mismo que Personalización de warn/ban."
+        kicker={t('templates.kicker')}
+        title={t('templates.title')}
+        description={t('templates.description')}
       />
 
-      <Card title="Plantillas" description={`${templates.length}/${MAX_EMBED_TEMPLATES} · Edita y guarda con la barra inferior.`}>
+      <Card
+        title={t('templates.listTitle')}
+        description={t('templates.listDesc', { n: templates.length, max: MAX_EMBED_TEMPLATES })}
+      >
         <SearchableDropdown
-          label="Plantilla activa"
-          subtitle="¿Qué plantilla quieres editar?"
+          label={t('templates.active')}
+          subtitle={t('templates.activeHint')}
           value={selected || ''}
-          display={current?.name || 'Ninguna'}
-          placeholder="Elige plantilla"
-          searchPlaceholder="Buscar…"
+          display={current?.name || t('templates.none')}
+          placeholder={t('templates.choose')}
+          searchPlaceholder={t('common.search')}
           onChange={(v) => setSelected(v)}
-          options={templates.map((t) => ({
-            id: t.id,
-            primary: t.name,
-            secondary: t.title || t.description?.slice(0, 60) || 'Sin contenido',
+          options={templates.map((tmpl) => ({
+            id: tmpl.id,
+            primary: tmpl.name,
+            secondary: tmpl.title || tmpl.description?.slice(0, 60) || t('templates.noContent'),
             icon: (
               <span
                 className="h-2.5 w-2.5 rounded-full"
-                style={{ background: normalizeHex(t.color || '', '#ff6b00') }}
+                style={{ background: normalizeHex(tmpl.color || '', '#ff6b00') }}
               />
             ),
           }))}
@@ -223,7 +228,7 @@ export default function TemplatesPage() {
             onClick={add}
             className="rounded-xl border border-dashed border-[var(--lp-border-strong)] px-3 py-2 text-sm text-[var(--lp-muted)] hover:border-[var(--lp-border-strong)]"
           >
-            + Nueva
+            {t('templates.new')}
           </button>
           <button
             type="button"
@@ -231,7 +236,7 @@ export default function TemplatesPage() {
             disabled={!current}
             className="rounded-xl border border-[var(--lp-border)] px-3 py-2 text-sm text-[var(--lp-muted)] disabled:opacity-40"
           >
-            Duplicar
+            {t('templates.duplicate')}
           </button>
           <button
             type="button"
@@ -239,140 +244,155 @@ export default function TemplatesPage() {
             disabled={!current}
             className="rounded-xl border border-red-500/30 px-3 py-2 text-sm text-red-300 disabled:opacity-40"
           >
-            Eliminar
+            {t('templates.delete')}
           </button>
         </div>
         <HintLink
           href={`/dashboard/${guildId}/custom`}
-          description="Warn, ban, kick y el resto de textos del bot se editan en"
-          action="Personalización"
+          description={t('templates.customHint')}
+          action={t('templates.customAction')}
         />
       </Card>
 
-      {current && (
-        <Card title={current.name} description="Campos del embed de Discord.">
-          <Field label="Nombre interno" subtitle="¿Cómo quieres identificarla en la lista y en /embed builder?">
-            <input
-              className={inputClass}
-              value={current.name}
-              maxLength={100}
-              onChange={(e) => update({ name: e.target.value.slice(0, 100) })}
-            />
-          </Field>
+      {current ? (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)] lg:items-start">
+          <Card title={current.name} description={t('templates.editorDesc')}>
+            <Field label={t('templates.internalName')} subtitle={t('templates.internalNameHint')}>
+              <input
+                className={inputClass}
+                value={current.name}
+                maxLength={100}
+                onChange={(e) => update({ name: e.target.value.slice(0, 100) })}
+              />
+            </Field>
 
-          <Field label="Título">
-            <LimitedInput value={current.title || ''} onChange={(v) => update({ title: v })} />
-          </Field>
+            <Field label={t('templates.fieldTitle')}>
+              <LimitedInput value={current.title || ''} onChange={(v) => update({ title: v })} />
+            </Field>
 
-          <Field label="Descripción">
-            <LimitedTextarea
-              value={current.description || ''}
-              onChange={(v) => update({ description: v })}
-              max={LIMITS.description}
-            />
-          </Field>
+            <Field label={t('templates.fieldDescription')}>
+              <LimitedTextarea
+                value={current.description || ''}
+                onChange={(v) => update({ description: v })}
+                max={LIMITS.description}
+              />
+            </Field>
 
-          <Field label="Color">
-            <ColorPicker value={color} fallback="#ff6b00" onChange={(v) => update({ color: normalizeHex(v, '#ff6b00') })} />
-          </Field>
+            <Field label={t('templates.fieldColor')}>
+              <ColorPicker value={color} fallback="#ff6b00" onChange={(v) => update({ color: normalizeHex(v, '#ff6b00') })} />
+            </Field>
 
-          <Field label="Footer">
-            <LimitedInput value={current.footer || ''} onChange={(v) => update({ footer: v })} max={2048} />
-          </Field>
+            <Field label={t('templates.fieldFooter')}>
+              <LimitedInput value={current.footer || ''} onChange={(v) => update({ footer: v })} max={2048} />
+            </Field>
 
-          <Field label="Thumbnail (URL)" subtitle="¿Quieres una imagen pequeña a la derecha? Vacío = ninguna.">
-            <input
-              className={inputClass}
-              value={current.thumbnail || ''}
-              placeholder="https://…"
-              onChange={(e) => update({ thumbnail: e.target.value })}
-            />
-          </Field>
+            <Field label={t('templates.thumbnail')} subtitle={t('templates.thumbnailHint')}>
+              <input
+                className={inputClass}
+                value={current.thumbnail || ''}
+                placeholder="https://…"
+                onChange={(e) => update({ thumbnail: e.target.value })}
+              />
+            </Field>
 
-          <Field label="Imagen (URL)" subtitle="¿Quieres una imagen grande debajo del contenido?">
-            <input
-              className={inputClass}
-              value={current.image || ''}
-              placeholder="https://…"
-              onChange={(e) => update({ image: e.target.value })}
-            />
-          </Field>
+            <Field label={t('templates.image')} subtitle={t('templates.imageHint')}>
+              <input
+                className={inputClass}
+                value={current.image || ''}
+                placeholder="https://…"
+                onChange={(e) => update({ image: e.target.value })}
+              />
+            </Field>
 
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <div className="text-sm font-semibold text-white">Fields</div>
-                <p className="text-xs text-[var(--lp-muted)]">{fields.length}/25 · name / value / inline</p>
-              </div>
-              <button
-                type="button"
-                disabled={fields.length >= 25}
-                onClick={() =>
-                  update({
-                    fields: [...fields, { name: 'Campo', value: 'Valor', inline: true }],
-                  })
-                }
-                className="rounded-lg border border-[var(--lp-border)] px-2.5 py-1.5 text-xs text-[var(--lp-muted)] disabled:opacity-40"
-              >
-                + Field
-              </button>
-            </div>
-            {fields.map((f, i) => (
-              <div key={i} className="space-y-2 rounded-xl border border-[var(--lp-border)] bg-lp-surface p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-[var(--lp-muted)]">#{i + 1}</span>
-                  <button
-                    type="button"
-                    onClick={() => update({ fields: fields.filter((_, j) => j !== i) })}
-                    className="text-[11px] text-red-300/80 hover:text-red-300"
-                  >
-                    Quitar
-                  </button>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm font-semibold text-white">{t('templates.fields')}</div>
+                  <p className="text-xs text-[var(--lp-muted)]">
+                    {t('templates.fieldsMeta', { n: fields.length })}
+                  </p>
                 </div>
-                <input
-                  className={inputClass}
-                  value={f.name}
-                  maxLength={256}
-                  placeholder="Nombre"
-                  onChange={(e) => updateField(i, { name: e.target.value.slice(0, 256) })}
-                />
-                <textarea
-                  className={`${inputClass} min-h-[72px] resize-y`}
-                  value={f.value}
-                  maxLength={1024}
-                  placeholder="Valor"
-                  onChange={(e) => updateField(i, { value: e.target.value.slice(0, 1024) })}
-                />
-                <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--lp-muted)]">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(f.inline)}
-                    onChange={(e) => updateField(i, { inline: e.target.checked })}
-                  />
-                  Inline
-                </label>
+                <button
+                  type="button"
+                  disabled={fields.length >= 25}
+                  onClick={() =>
+                    update({
+                      fields: [
+                        ...fields,
+                        { name: t('templates.defaultFieldName'), value: t('templates.defaultFieldValue'), inline: true },
+                      ],
+                    })
+                  }
+                  className="rounded-lg border border-[var(--lp-border)] px-2.5 py-1.5 text-xs text-[var(--lp-muted)] disabled:opacity-40"
+                >
+                  {t('templates.addField')}
+                </button>
               </div>
-            ))}
-          </div>
+              {fields.map((f, i) => (
+                <div key={i} className="space-y-2 rounded-xl border border-[var(--lp-border)] bg-lp-surface p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-[var(--lp-muted)]">#{i + 1}</span>
+                    <button
+                      type="button"
+                      onClick={() => update({ fields: fields.filter((_, j) => j !== i) })}
+                      className="text-[11px] text-red-300/80 hover:text-red-300"
+                    >
+                      {t('templates.removeField')}
+                    </button>
+                  </div>
+                  <input
+                    className={inputClass}
+                    value={f.name}
+                    maxLength={256}
+                    placeholder={t('templates.fieldName')}
+                    onChange={(e) => updateField(i, { name: e.target.value.slice(0, 256) })}
+                  />
+                  <textarea
+                    className={`${inputClass} min-h-[72px] resize-y`}
+                    value={f.value}
+                    maxLength={1024}
+                    placeholder={t('templates.fieldValue')}
+                    onChange={(e) => updateField(i, { value: e.target.value.slice(0, 1024) })}
+                  />
+                  <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--lp-muted)]">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(f.inline)}
+                      onChange={(e) => updateField(i, { inline: e.target.checked })}
+                    />
+                    {t('templates.fieldInline')}
+                  </label>
+                </div>
+              ))}
+            </div>
+          </Card>
 
-          <div>
-            <div className="mb-2 text-sm font-semibold text-white">Vista previa</div>
-            <DiscordMessagePreview
-              title={current.title || 'Título'}
-              description={current.description || 'Descripción'}
-              color={color}
-              footer={current.footer || undefined}
-              fields={fields.map((f) => ({ name: f.name, value: f.value, inline: f.inline }))}
-              showThumbnail={Boolean(current.thumbnail)}
-              thumbnailUrl={current.thumbnail || null}
-              imageUrl={current.image || null}
-            />
-          </div>
-        </Card>
-      )}
-
-      {!current && (
-        <p className="text-sm text-[var(--lp-muted)]">Crea una plantilla con «+ Nueva» para empezar.</p>
+          <aside className="order-first lg:order-none lg:sticky lg:top-4 lg:self-start">
+            <div className="rounded-2xl border border-[var(--lp-border)] bg-lp-sunken p-4">
+              <div className="mb-3 flex items-baseline justify-between gap-2">
+                <div className="text-[12px] font-semibold tracking-[0.06em] text-[var(--lp-text)] uppercase">
+                  {t('common.preview')}
+                </div>
+                <span className="text-[11px] text-[var(--lp-muted)]">{t('common.live')}</span>
+              </div>
+              <div className="max-h-[min(70vh,640px)] overflow-y-auto overscroll-contain pr-0.5">
+                <DiscordMessagePreview
+                  title={current.title || ''}
+                  description={current.description || ''}
+                  color={color}
+                  footer={current.footer || undefined}
+                  fields={fields.map((f) => ({ name: f.name, value: f.value, inline: f.inline }))}
+                  showThumbnail={Boolean(current.thumbnail)}
+                  thumbnailUrl={current.thumbnail || null}
+                  imageUrl={current.image || null}
+                  showFooterText={Boolean((current.footer || '').trim())}
+                />
+              </div>
+            </div>
+          </aside>
+        </div>
+      ) : (
+        <p className="text-sm text-[var(--lp-muted)]">{t('templates.empty')}</p>
       )}
 
       <SaveBar
@@ -386,9 +406,9 @@ export default function TemplatesPage() {
 
       <ConfirmDialog
         open={confirmRemove && Boolean(current)}
-        title={`¿Eliminar «${current?.name || ''}»?`}
-        description="Se quita de la lista; no se borra hasta que guardes."
-        confirmLabel="Eliminar"
+        title={t('templates.confirmDeleteTitle', { name: current?.name || '' })}
+        description={t('templates.confirmDeleteDesc')}
+        confirmLabel={t('templates.confirmDelete')}
         danger
         onConfirm={remove}
         onClose={() => setConfirmRemove(false)}

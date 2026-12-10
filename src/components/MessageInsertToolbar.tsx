@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useT } from '@/components/I18nProvider';
 import { LIMITS, inputClass } from '@/components/ui';
 import { Icons } from '@/components/Icons';
 import { EMOJI_GROUPS } from '@/lib/emojis';
@@ -154,6 +155,7 @@ type ToolbarProps = {
 );
 
 export function MessageInsertToolbar(props: ToolbarProps) {
+  const t = useT();
   const { vars, recommendedVars, contextLabel, channels, roles, menuPlacement = 'up' } = props;
   const [menu, setMenu] = useState<'emoji' | 'channel' | 'role' | null>(null);
   const [varOpen, setVarOpen] = useState(false);
@@ -193,7 +195,11 @@ export function MessageInsertToolbar(props: ToolbarProps) {
 
   return (
     <div ref={anchorRef} className="relative flex items-center gap-0.5">
-      <ToolBtn title="Emoji" active={menu === 'emoji'} onClick={() => setMenu(menu === 'emoji' ? null : 'emoji')}>
+      <ToolBtn
+        title={t('builder.insertToolbar.emoji')}
+        active={menu === 'emoji'}
+        onClick={() => setMenu(menu === 'emoji' ? null : 'emoji')}
+      >
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden>
           <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.6" />
           <path
@@ -207,7 +213,7 @@ export function MessageInsertToolbar(props: ToolbarProps) {
         </svg>
       </ToolBtn>
       <ToolBtn
-        title="Mencionar canal"
+        title={t('builder.insertToolbar.mentionChannel')}
         active={menu === 'channel'}
         onClick={() => {
           setQ('');
@@ -217,7 +223,7 @@ export function MessageInsertToolbar(props: ToolbarProps) {
         <Icons.hash size={14} />
       </ToolBtn>
       <ToolBtn
-        title="Mencionar rol"
+        title={t('builder.insertToolbar.mentionRole')}
         active={menu === 'role'}
         onClick={() => {
           setQ('');
@@ -227,7 +233,7 @@ export function MessageInsertToolbar(props: ToolbarProps) {
         <Icons.badge size={14} />
       </ToolBtn>
       <ToolBtn
-        title="Variables"
+        title={t('builder.insertToolbar.variables')}
         active={varOpen}
         onClick={() => {
           setMenu(null);
@@ -237,7 +243,13 @@ export function MessageInsertToolbar(props: ToolbarProps) {
         <span className="font-mono text-[11px] font-semibold">{'{ }'}</span>
       </ToolBtn>
 
-      <Popover open={menu === 'emoji'} onClose={() => setMenu(null)} title="Emoji" className="w-80" {...popProps}>
+      <Popover
+        open={menu === 'emoji'}
+        onClose={() => setMenu(null)}
+        title={t('builder.insertToolbar.emoji')}
+        className="w-80"
+        {...popProps}
+      >
         <div className="flex h-[280px] flex-col">
           <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-[var(--lp-border)] px-2 py-1.5">
             {EMOJI_GROUPS.map((g) => (
@@ -276,20 +288,22 @@ export function MessageInsertToolbar(props: ToolbarProps) {
       <Popover
         open={menu === 'channel'}
         onClose={() => setMenu(null)}
-        title="Mencionar un canal"
+        title={t('builder.insertToolbar.mentionChannelTitle')}
         className="w-64" {...popProps}
       >
         <div className="p-2">
           <input
             className={`${inputClass} mb-2 border-[var(--lp-border)] bg-lp-surface py-1.5 text-xs`}
-            placeholder="Buscar canales…"
+            placeholder={t('builder.insertToolbar.searchChannels')}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             autoFocus
           />
           <div className="max-h-44 space-y-0.5 overflow-y-auto">
             {filteredChannels.length === 0 && (
-              <p className="px-2 py-3 text-center text-xs text-[var(--lp-muted)]">Sin canales</p>
+              <p className="px-2 py-3 text-center text-xs text-[var(--lp-muted)]">
+                {t('builder.insertToolbar.noChannels')}
+              </p>
             )}
             {filteredChannels.slice(0, 40).map((c) => (
               <button
@@ -310,20 +324,22 @@ export function MessageInsertToolbar(props: ToolbarProps) {
       <Popover
         open={menu === 'role'}
         onClose={() => setMenu(null)}
-        title="Mencionar un rol"
+        title={t('builder.insertToolbar.mentionRoleTitle')}
         className="w-64" {...popProps}
       >
         <div className="p-2">
           <input
             className={`${inputClass} mb-2 border-[var(--lp-border)] bg-lp-surface py-1.5 text-xs`}
-            placeholder="Buscar roles…"
+            placeholder={t('builder.insertToolbar.searchRoles')}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             autoFocus
           />
           <div className="max-h-44 space-y-0.5 overflow-y-auto">
             {filteredRoles.length === 0 && (
-              <p className="px-2 py-3 text-center text-xs text-[var(--lp-muted)]">Sin roles</p>
+              <p className="px-2 py-3 text-center text-xs text-[var(--lp-muted)]">
+                {t('builder.insertToolbar.noRoles')}
+              </p>
             )}
             {filteredRoles.slice(0, 40).map((r) => (
               <button

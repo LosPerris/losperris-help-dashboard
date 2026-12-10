@@ -5,6 +5,7 @@ import { useGuildSettings, useRoles } from '@/hooks/useGuildSettings';
 import { Card, Field, NumberInput, PageHeader, SaveBar, Toggle } from '@/components/ui';
 import { RoleSelect } from '@/components/ChannelSelect';
 import { SectionLoader } from '@/components/PageLoader';
+import { useT } from '@/components/I18nProvider';
 
 const KEYS = [
   'autorole_enabled',
@@ -18,6 +19,7 @@ export default function AutorolePage() {
   const { guildId } = useParams() as { guildId: string };
   const { settings, set, loading, saving, dirty, message, clearMessage, save, reset, error } = useGuildSettings(guildId);
   const roles = useRoles(guildId);
+  const t = useT();
 
   if (loading) return <SectionLoader />;
   if (error) return <p className="text-red-300">{error}</p>;
@@ -28,34 +30,30 @@ export default function AutorolePage() {
   return (
     <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
-        kicker="Comunidad"
-        title="Autorol"
-        description="Da un rol al entrar, solo si se cumplen las condiciones."
+        kicker={t('autorole.kicker')}
+        title={t('autorole.title')}
+        description={t('autorole.description')}
       />
 
-      <Card title="Estado" description="Apagado no asigna nada.">
+      <Card title={t('autorole.status')} description={t('autorole.statusDesc')}>
         <Toggle
-          label="Activar autorol"
-          hint="¿Quieres que los nuevos miembros reciban el rol? El rol del bot debe estar por encima."
+          label={t('autorole.enable')}
+          hint={t('autorole.enableHint')}
           checked={enabled}
           onChange={(v) => set('autorole_enabled', v)}
         />
         <RoleSelect
-          label="Rol"
-          subtitle="¿Qué rol quieres dar a los nuevos miembros?"
+          label={t('autorole.role')}
+          subtitle={t('autorole.roleHint')}
           value={String(settings.autorole_role || '')}
           onChange={(v) => set('autorole_role', v || null)}
           roles={roles}
         />
       </Card>
 
-      <Card title="Condiciones" description="0 en cualquiera de las dos significa sin límite o al instante.">
+      <Card title={t('autorole.conditions')} description={t('autorole.conditionsDesc')}>
         <div className="grid items-stretch gap-5 sm:grid-cols-2">
-          <Field
-            inGrid
-            label="Antigüedad mínima"
-            subtitle="¿Cuántos días debe tener la cuenta? 0 = cualquiera."
-          >
+          <Field inGrid label={t('autorole.minAge')} subtitle={t('autorole.minAgeHint')}>
             <NumberInput
               min={0}
               max={365}
@@ -63,11 +61,7 @@ export default function AutorolePage() {
               onChange={(n) => set('autorole_min_account_days', n)}
             />
           </Field>
-          <Field
-            inGrid
-            label="Espera"
-            subtitle="¿Cuántos segundos esperar tras entrar? Máximo 10 minutos."
-          >
+          <Field inGrid label={t('autorole.delay')} subtitle={t('autorole.delayHint')}>
             <NumberInput
               min={0}
               max={600}
@@ -77,8 +71,8 @@ export default function AutorolePage() {
           </Field>
         </div>
         <Toggle
-          label="Ignorar bots"
-          hint="¿Quieres que las cuentas de bot no reciban el rol?"
+          label={t('autorole.skipBots')}
+          hint={t('autorole.skipBotsHint')}
           checked={skipBots}
           onChange={(v) => set('autorole_skip_bots', v)}
         />

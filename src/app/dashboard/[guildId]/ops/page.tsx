@@ -7,25 +7,19 @@ import { SectionLoader } from '@/components/PageLoader';
 import { cachedFetchJson, invalidateClientCache } from '@/lib/clientCache';
 import { Icons } from '@/components/Icons';
 import { FadeImg } from '@/components/FadeImg';
+import { useLocale, useT } from '@/components/I18nProvider';
 
 type Row = Record<string, unknown>;
 type Person = { name: string; username: string; avatar: string | null };
 
-const TABS = [
-  { id: 'warns', label: 'Advertencias', icon: 'alert' as const },
-  { id: 'actions', label: 'Acciones', icon: 'badge' as const },
-  { id: 'giveaways', label: 'Giveaways', icon: 'spark' as const },
-  { id: 'polls', label: 'Encuestas', icon: 'list' as const },
+const TAB_DEFS = [
+  { id: 'warns', labelKey: 'ops.warns', icon: 'alert' as const },
+  { id: 'actions', labelKey: 'ops.actions', icon: 'badge' as const },
+  { id: 'giveaways', labelKey: 'ops.giveaways', icon: 'spark' as const },
+  { id: 'polls', labelKey: 'ops.polls', icon: 'list' as const },
 ];
 
-const ACTION_LABELS: Record<string, string> = {
-  ban: 'Ban',
-  unban: 'Unban',
-  kick: 'Kick',
-  timeout: 'Timeout',
-  warn: 'Warn',
-  unwarn: 'Unwarn',
-};
+const ACTION_KEYS = ['ban', 'unban', 'kick', 'timeout', 'warn', 'unwarn'] as const;
 
 function parseTime(v: unknown): Date | null {
   if (v == null || v === '') return null;
@@ -36,24 +30,6 @@ function parseTime(v: unknown): Date | null {
   }
   const d = new Date(String(v));
   return Number.isNaN(d.getTime()) ? null : d;
-}
-
-function fmtDate(v: unknown) {
-  const d = parseTime(v);
-  if (!d) return '—';
-  return d.toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
-}
-
-function personLabel(people: Record<string, Person>, id: unknown) {
-  const key = String(id || '');
-  const p = people[key];
-  if (p) return p;
-  return { name: key ? `Usuario ${key.slice(-4)}` : 'Desconocido', username: '', avatar: null };
-}
-
-function actionLabel(raw: unknown) {
-  const key = String(raw || 'acción').toLowerCase();
-  return ACTION_LABELS[key] || String(raw || 'Acción');
 }
 
 /** Color sutil por tipo (solo texto/icono). */
@@ -68,43 +44,6 @@ const ACTION_TONE: Record<string, string> = {
 
 function actionTone(raw: unknown) {
   return ACTION_TONE[String(raw || '').toLowerCase()] || 'text-[var(--lp-muted)]';
-}
-
-function fmtRelative(v: unknown) {
-  const d = parseTime(v);
-  if (!d) return '—';
-  const diff = (d.getTime() - Date.now()) / 1000;
-  const abs = Math.abs(diff);
-  const rtf = new Intl.RelativeTimeFormat('es', { numeric: 'auto' });
-  if (abs < 60) return rtf.format(Math.round(diff), 'second');
-  if (abs < 3600) return rtf.format(Math.round(diff / 60), 'minute');
-  if (abs < 86400) return rtf.format(Math.round(diff / 3600), 'hour');
-  if (abs < 86400 * 30) return rtf.format(Math.round(diff / 86400), 'day');
-  return d.toLocaleDateString('es-ES', { dateStyle: 'medium' });
-}
-
-function When({ value }: { value: unknown }) {
-  const d = parseTime(value);
-  return (
-    <time
-      dateTime={d ? d.toISOString() : undefined}
-      title={fmtDate(value)}
-      className="shrink-0 text-[12px] whitespace-nowrap text-[var(--lp-muted-soft)] tabular-nums"
-    >
-      {fmtRelative(value)}
-    </time>
-  );
-}
-
-function Avatar({ person }: { person: { name: string; avatar: string | null } }) {
-  if (person.avatar) {
-    return <FadeImg src={person.avatar} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />;
-  }
-  return (
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--lp-border)] text-xs font-medium text-[var(--lp-muted)]">
-      {person.name.slice(0, 1).toUpperCase()}
-    </span>
-  );
 }
 
 function Empty({ title, hint }: { title: string; hint: string }) {
@@ -129,6 +68,9 @@ function textOf(...vals: unknown[]) {
 
 export default function OpsPage() {
   const { guildId } = useParams() as { guildId: string };
+  const t = useT();
+  const locale = useLocale();
+  const dateLocale = locale === 'en' ? 'en-US' : 'es-ES';
   const [warnings, setWarnings] = useState<Row[]>([]);
   const [actions, setActions] = useState<Row[]>([]);
   const [giveaways, setGiveaways] = useState<Row[]>([]);
@@ -138,6 +80,56 @@ export default function OpsPage() {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState('warns');
   const [query, setQuery] = useState('');
+
+  const fmtDate = useCallback(
+    (v: unknown) => {
+      const d = parseTime(v);
+      if (!d) return '—';
+      return d.toLocaleString(dateLocale, { dateStyle: 'medium', timeStyle: 'short' });
+    },
+    [dateLocale]
+  );
+
+  const fmtRelative = useCallback(
+    (v: unknown) => {
+      const d = parseTime(v);
+      if (!d) return '—';
+      const diff = (d.getTime() - Date.now()) / 1000;
+      const abs = Math.abs(diff);
+      const rtf = new Intl.RelativeTimeFormat(dateLocale, { numeric: 'auto' });
+      if (abs < 60) return rtf.format(Math.round(diff), 'second');
+      if (abs < 3600) return rtf.format(Math.round(diff / 60), 'minute');
+      if (abs < 86400) return rtf.format(Math.round(diff / 3600), 'hour');
+      if (abs < 86400 * 30) return rtf.format(Math.round(diff / 86400), 'day');
+      return d.toLocaleDateString(dateLocale, { dateStyle: 'medium' });
+    },
+    [dateLocale]
+  );
+
+  const personLabel = useCallback(
+    (id: unknown) => {
+      const key = String(id || '');
+      const p = people[key];
+      if (p) return p;
+      return {
+        name: key ? t('ops.userFallback', { id: key.slice(-4) }) : t('ops.unknownUser'),
+        username: '',
+        avatar: null,
+      };
+    },
+    [people, t]
+  );
+
+  const actionLabel = useCallback(
+    (raw: unknown) => {
+      const key = String(raw || '').toLowerCase();
+      if ((ACTION_KEYS as readonly string[]).includes(key)) {
+        return key.charAt(0).toUpperCase() + key.slice(1);
+      }
+      return String(raw || t('ops.actionFallback'));
+    },
+    [t]
+  );
 
   const load = useCallback(
     (fresh = false) => {
@@ -160,10 +152,10 @@ export default function OpsPage() {
           setPolls(data.polls || []);
           setPeople(data.people || {});
         })
-        .catch((e: unknown) => setError(e instanceof Error ? e.message : 'No se pudo cargar todo'))
+        .catch((e: unknown) => setError(e instanceof Error ? e.message : t('ops.loadError')))
         .finally(() => setLoading(false));
     },
-    [guildId]
+    [guildId, t]
   );
 
   useEffect(() => {
@@ -173,10 +165,10 @@ export default function OpsPage() {
   const q = query.trim().toLowerCase();
   const filtered = useMemo(() => {
     const name = (id: unknown) => {
-      const p = personLabel(people, id);
+      const p = personLabel(id);
       return `${p.name} ${p.username}`;
     };
-    const match = (t: string) => !q || t.includes(q);
+    const match = (text: string) => !q || text.includes(q);
     return {
       warns: warnings
         .slice(0, 40)
@@ -187,7 +179,7 @@ export default function OpsPage() {
       giveaways: giveaways.slice(0, 20).filter((g) => match(textOf(g.prize))),
       polls: polls.slice(0, 20).filter((p) => match(textOf(p.question))),
     };
-  }, [q, warnings, actions, giveaways, polls, people]);
+  }, [q, warnings, actions, giveaways, polls, personLabel, actionLabel]);
 
   const counts: Record<string, number> = {
     warns: warnings.length,
@@ -196,21 +188,49 @@ export default function OpsPage() {
     polls: polls.length,
   };
 
-  const currentTab = TABS.find((t) => t.id === tab)!;
+  const tabs = TAB_DEFS.map((tabDef) => ({ ...tabDef, label: t(tabDef.labelKey) }));
+  const currentTab = tabs.find((tabItem) => tabItem.id === tab)!;
   const shown = filtered[tab as keyof typeof filtered].length;
+
+  function When({ value }: { value: unknown }) {
+    const d = parseTime(value);
+    return (
+      <time
+        dateTime={d ? d.toISOString() : undefined}
+        title={fmtDate(value)}
+        className="shrink-0 text-[12px] whitespace-nowrap text-[var(--lp-muted-soft)] tabular-nums"
+      >
+        {fmtRelative(value)}
+      </time>
+    );
+  }
+
+  function Avatar({ person }: { person: { name: string; avatar: string | null } }) {
+    if (person.avatar) {
+      return <FadeImg src={person.avatar} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />;
+    }
+    return (
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--lp-border)] text-xs font-medium text-[var(--lp-muted)]">
+        {person.name.slice(0, 1).toUpperCase()}
+      </span>
+    );
+  }
 
   if (loading) return <SectionLoader />;
 
   const noMatch = (
-    <Empty title="Sin resultados" hint={`Nada coincide con «${query.trim()}» en ${currentTab.label.toLowerCase()}.`} />
+    <Empty
+      title={t('ops.noResults')}
+      hint={t('ops.noResultsHint', { q: query.trim(), section: currentTab.label.toLowerCase() })}
+    />
   );
 
   return (
     <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
-        kicker="Moderación"
-        title="Auditoría"
-        description="Historial reciente de advertencias, moderación, giveaways y encuestas."
+        kicker={t('ops.kicker')}
+        title={t('ops.title')}
+        description={t('ops.description')}
       />
 
       {error && (
@@ -220,17 +240,17 @@ export default function OpsPage() {
         </p>
       )}
 
-      <div role="tablist" aria-label="Secciones" className="flex flex-wrap gap-2">
-        {TABS.map((t) => {
-          const Icon = Icons[t.icon];
-          const active = tab === t.id;
+      <div role="tablist" aria-label={t('ops.sections')} className="flex flex-wrap gap-2">
+        {tabs.map((tabItem) => {
+          const Icon = Icons[tabItem.icon];
+          const active = tab === tabItem.id;
           return (
             <button
-              key={t.id}
+              key={tabItem.id}
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setTab(t.id)}
+              onClick={() => setTab(tabItem.id)}
               className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm transition ${
                 active
                   ? 'border-[var(--lp-accent)]/60 text-white'
@@ -238,9 +258,9 @@ export default function OpsPage() {
               }`}
             >
               <Icon size={15} className={active ? 'text-[var(--lp-accent)]' : 'text-[var(--lp-muted-soft)]'} />
-              <span className="font-medium">{t.label}</span>
+              <span className="font-medium">{tabItem.label}</span>
               <span className={`text-[12px] tabular-nums ${active ? 'text-[var(--lp-accent)]' : 'text-[var(--lp-muted-soft)]'}`}>
-                {counts[t.id]}
+                {counts[tabItem.id]}
               </span>
             </button>
           );
@@ -254,27 +274,29 @@ export default function OpsPage() {
             <p className="mt-0.5 text-[13px] text-[var(--lp-muted)]">
               {counts[tab]
                 ? q
-                  ? `${shown} de ${counts[tab]} registros`
-                  : `${counts[tab]} registro${counts[tab] === 1 ? '' : 's'} recientes`
-                : 'Todavía no hay registros en esta sección.'}
+                  ? t('ops.recordsFiltered', { shown, total: counts[tab] })
+                  : counts[tab] === 1
+                    ? t('ops.recordsRecent', { n: counts[tab] })
+                    : t('ops.recordsRecentPlural', { n: counts[tab] })
+                : t('ops.noRecords')}
             </p>
           </div>
           <div className="flex w-full overflow-hidden rounded-xl border border-[var(--lp-border)] bg-[var(--lp-sunken)] sm:w-72">
             <label className="min-w-0 flex-1">
-              <span className="sr-only">Buscar</span>
+              <span className="sr-only">{t('ops.search')}</span>
               <input
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Buscar…"
+                placeholder={t('ops.search')}
                 className="w-full bg-transparent px-3 py-2 text-sm text-[var(--lp-text)] outline-none placeholder:text-[var(--lp-muted-soft)]"
               />
             </label>
             <button
               type="button"
               onClick={() => load(true)}
-              aria-label="Recargar"
-              title="Recargar"
+              aria-label={t('ops.reload')}
+              title={t('ops.reload')}
               className="inline-flex items-center border-l border-[var(--lp-border)] px-3 text-[var(--lp-muted)] transition hover:bg-[var(--lp-bg-soft)] hover:text-[var(--lp-text)]"
             >
               <Icons.reset size={14} />
@@ -284,14 +306,14 @@ export default function OpsPage() {
 
         {tab === 'warns' &&
           (!warnings.length ? (
-            <Empty title="Sin advertencias" hint="Cuando alguien reciba un warn, aparecerá aquí." />
+            <Empty title={t('ops.emptyWarns')} hint={t('ops.emptyWarnsHint')} />
           ) : !filtered.warns.length ? (
             noMatch
           ) : (
             <RowList>
               {filtered.warns.map((w, i) => {
-                const user = personLabel(people, w.user_id);
-                const mod = personLabel(people, w.moderator_id);
+                const user = personLabel(w.user_id);
+                const mod = personLabel(w.moderator_id);
                 return (
                   <li key={String(w.id || i)} className={rowCls}>
                     <Avatar person={user} />
@@ -305,10 +327,12 @@ export default function OpsPage() {
                         <When value={w.timestamp} />
                       </div>
                       <p className="mt-0.5 text-[13px] break-words text-[var(--lp-muted)]">
-                        {String(w.reason || 'Sin motivo')}
+                        {String(w.reason || t('ops.noReason'))}
                       </p>
-                      {mod.name !== 'Desconocido' && (
-                        <p className="mt-1 text-[12px] text-[var(--lp-muted-soft)]">por {mod.name}</p>
+                      {mod.name !== t('ops.unknownUser') && (
+                        <p className="mt-1 text-[12px] text-[var(--lp-muted-soft)]">
+                          {t('ops.byMod', { name: mod.name })}
+                        </p>
                       )}
                     </div>
                   </li>
@@ -319,13 +343,13 @@ export default function OpsPage() {
 
         {tab === 'actions' &&
           (!actions.length ? (
-            <Empty title="Sin acciones" hint="Bans, kicks y timeouts del bot se listan aquí." />
+            <Empty title={t('ops.emptyActions')} hint={t('ops.emptyActionsHint')} />
           ) : !filtered.actions.length ? (
             noMatch
           ) : (
             <RowList>
               {filtered.actions.map((a, i) => {
-                const user = personLabel(people, a.user_id);
+                const user = personLabel(a.user_id);
                 return (
                   <li key={String(a.id || i)} className={rowCls}>
                     <Avatar person={user} />
@@ -339,7 +363,7 @@ export default function OpsPage() {
                         <When value={a.timestamp} />
                       </div>
                       <p className="mt-0.5 text-[13px] break-words text-[var(--lp-muted)]">
-                        {String(a.reason || 'Sin motivo')}
+                        {String(a.reason || t('ops.noReason'))}
                       </p>
                     </div>
                   </li>
@@ -350,7 +374,7 @@ export default function OpsPage() {
 
         {tab === 'giveaways' &&
           (!giveaways.length ? (
-            <Empty title="Sin giveaways" hint="Los sorteos del servidor aparecerán en esta lista." />
+            <Empty title={t('ops.emptyGiveaways')} hint={t('ops.emptyGiveawaysHint')} />
           ) : !filtered.giveaways.length ? (
             noMatch
           ) : (
@@ -361,12 +385,16 @@ export default function OpsPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-3">
                       <span className="min-w-0 text-sm font-medium break-words text-white">
-                        {String(g.prize || `Giveaway ${i + 1}`)}
+                        {String(g.prize || t('ops.giveawayFallback', { n: i + 1 }))}
                       </span>
                       <When value={g.end_time} />
                     </div>
-                    <p className={`mt-0.5 text-[12px] font-medium ${g.ended ? 'text-[var(--lp-muted-soft)]' : 'text-emerald-400'}`}>
-                      {g.ended ? 'Finalizado' : 'Activo'}
+                    <p
+                      className={`mt-0.5 text-[12px] font-medium ${
+                        g.ended ? 'text-[var(--lp-muted-soft)]' : 'text-emerald-400'
+                      }`}
+                    >
+                      {g.ended ? t('ops.ended') : t('ops.active')}
                     </p>
                   </div>
                 </li>
@@ -376,7 +404,7 @@ export default function OpsPage() {
 
         {tab === 'polls' &&
           (!polls.length ? (
-            <Empty title="Sin encuestas" hint="Las polls registradas por el bot se verán aquí." />
+            <Empty title={t('ops.emptyPolls')} hint={t('ops.emptyPollsHint')} />
           ) : !filtered.polls.length ? (
             noMatch
           ) : (
@@ -386,7 +414,7 @@ export default function OpsPage() {
                   <Icons.list size={16} className="mt-0.5 shrink-0 text-[var(--lp-muted-soft)]" />
                   <div className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
                     <span className="min-w-0 text-sm font-medium break-words text-white">
-                      {String(p.question || `Encuesta ${i + 1}`)}
+                      {String(p.question || t('ops.pollFallback', { n: i + 1 }))}
                     </span>
                     <When value={p.created_at} />
                   </div>

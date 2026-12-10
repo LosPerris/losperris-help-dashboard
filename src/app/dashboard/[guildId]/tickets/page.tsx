@@ -21,6 +21,7 @@ import {
   type TicketSummary,
 } from '@/lib/tickets';
 import { TicketDetailsModal, TicketStatusBadge, formatWhen } from '@/components/tickets/TicketDetails';
+import { useLocale, useT } from '@/components/I18nProvider';
 
 const TICKETS_TTL = 60_000;
 const TICKETS_PER_PAGE = 3;
@@ -33,25 +34,6 @@ type PendingAction =
   | { kind: 'unlink'; messageId: string; label: string }
   | { kind: 'delete'; messageId: string; label: string }
   | { kind: 'closeTicket'; channelId: string; label: string };
-
-const CONFIRM_TEXT: Record<PendingAction['kind'], { title: string; description: string; confirm: string }> = {
-  unlink: {
-    title: '¿Desvincular este panel?',
-    description: 'El mensaje sigue en Discord, pero su botón dejará de abrir tickets. Puedes volver a vincularlo.',
-    confirm: 'Desvincular',
-  },
-  delete: {
-    title: '¿Eliminar este panel?',
-    description: 'Se borra el mensaje del panel en Discord y su configuración. Los tickets abiertos no se tocan.',
-    confirm: 'Eliminar panel',
-  },
-  closeTicket: {
-    title: '¿Cerrar y borrar este ticket?',
-    description:
-      'Se borra el canal del ticket (y su categoría si queda vacía) sin transcript ni valoración. Úsalo para tickets atascados.',
-    confirm: 'Cerrar ticket',
-  },
-};
 
 async function ticketsRequest(
   guildId: string,
@@ -73,6 +55,9 @@ export default function TicketsPage() {
   const { guildId } = useParams() as { guildId: string };
   const channels = useChannels(guildId);
   const { showToast, toastNode } = useToast();
+  const t = useT();
+  const locale = useLocale();
+  const dateLocale = locale === 'en' ? 'en-US' : 'es-ES';
 
   const [panels, setPanels] = useState<Panel[]>([]);
   const [tickets, setTickets] = useState<TicketSummary[]>([]);
@@ -93,6 +78,24 @@ export default function TicketsPage() {
   const [formDraft, setFormDraft] = useState<PanelConfig>({ ...EMPTY_PANEL_DRAFT });
   const [formError, setFormError] = useState<string | null>(null);
   const roles = useRoles(guildId, modalMode != null || configOpen);
+
+  const confirmText: Record<PendingAction['kind'], { title: string; description: string; confirm: string }> = {
+    unlink: {
+      title: t('tickets.confirmUnlinkTitle'),
+      description: t('tickets.confirmUnlinkDesc'),
+      confirm: t('tickets.confirmUnlink'),
+    },
+    delete: {
+      title: t('tickets.confirmDeleteTitle'),
+      description: t('tickets.confirmDeleteDesc'),
+      confirm: t('tickets.confirmDelete'),
+    },
+    closeTicket: {
+      title: t('tickets.confirmCloseTitle'),
+      description: t('tickets.confirmCloseDesc'),
+      confirm: t('tickets.confirmClose'),
+    },
+  };
 
   const closeModal = useCallback(() => {
     if (saving) return;
@@ -119,13 +122,13 @@ export default function TicketsPage() {
         prev && nextPanels.some((p) => p.messageId === prev) ? prev : nextPanels[0]?.messageId || null
       );
     } catch (e: unknown) {
-      showToast('err', e instanceof Error ? e.message : 'Error al cargar');
+      showToast('err', e instanceof Error ? e.message : t('tickets.loadError'));
       setPanels([]);
       setTickets([]);
     } finally {
       setLoading(false);
     }
-  }, [ticketsUrl, showToast]);
+  }, [ticketsUrl, showToast, t]);
 
   useEffect(() => {
     void load(true);
@@ -159,14 +162,14 @@ export default function TicketsPage() {
         config: draft,
         channelId: draft.canal_panel_id || undefined,
       });
-      showToast('ok', 'Panel guardado');
+      showToast('ok', t('tickets.panelSaved'));
       setConfigOpen(false);
       invalidateClientCache(ticketsUrl);
       setPanels((prev) =>
         prev.map((p) => (p.messageId === selected ? { ...p, config: d.panel?.config || draft } : p))
       );
     } catch (e: unknown) {
-      showToast('err', e instanceof Error ? e.message : 'Error');
+      showToast('err', e instanceof Error ? e.message : t('common.error'));
     } finally {
       setSaving(false);
     }
@@ -178,9 +181,9 @@ export default function TicketsPage() {
     try {
       if (pending.kind === 'closeTicket') {
         await ticketsRequest(guildId, 'DELETE', undefined, `?channelId=${pending.channelId}`);
-        setTickets((prev) => prev.filter((t) => t.channelId !== pending.channelId));
+        setTickets((prev) => prev.filter((tk) => tk.channelId !== pending.channelId));
         setDetail(null);
-        showToast('ok', 'Ticket cerrado');
+        showToast('ok', t('tickets.ticketClosed'));
       } else {
         await ticketsRequest(guildId, 'PATCH', {
           messageId: pending.messageId,
@@ -191,12 +194,12 @@ export default function TicketsPage() {
         setPanels(next);
         setSelected((prev) => (prev === pending.messageId ? next[0]?.messageId || null : prev));
         setConfigOpen(false);
-        showToast('ok', pending.kind === 'delete' ? 'Panel eliminado' : 'Panel desvinculado');
+        showToast('ok', pending.kind === 'delete' ? t('tickets.panelDeleted') : t('tickets.panelUnlinked'));
       }
       invalidateClientCache(ticketsUrl);
       setPending(null);
     } catch (e: unknown) {
-      showToast('err', e instanceof Error ? e.message : 'Error');
+      showToast('err', e instanceof Error ? e.message : t('common.error'));
     } finally {
       setSaving(false);
     }
@@ -205,10 +208,10 @@ export default function TicketsPage() {
   async function submitModal() {
     setFormError(null);
     const messageId = formMessageId.trim();
-    if (!formChannelId) return setFormError('Elige un canal');
-    if (!formDraft.rol_staff1) return setFormError('Elige el rol staff 1');
+    if (!formChannelId) return setFormError(t('tickets.pickChannel'));
+    if (!formDraft.rol_staff1) return setFormError(t('tickets.pickStaff1'));
     if (modalMode === 'link' && !isSnowflake(messageId)) {
-      return setFormError('Pega el ID del mensaje del panel');
+      return setFormError(t('tickets.pasteMessageId'));
     }
 
     setSaving(true);
@@ -223,11 +226,11 @@ export default function TicketsPage() {
               config: formDraft,
             });
       setModalMode(null);
-      showToast('ok', modalMode === 'create' ? 'Panel creado y enviado al canal' : 'Panel vinculado');
+      showToast('ok', modalMode === 'create' ? t('tickets.panelCreated') : t('tickets.panelLinked'));
       await load(true);
       setSelected(d.panel?.messageId || messageId || null);
     } catch (e: unknown) {
-      setFormError(e instanceof Error ? e.message : 'Error');
+      setFormError(e instanceof Error ? e.message : t('common.error'));
     } finally {
       setSaving(false);
     }
@@ -239,11 +242,11 @@ export default function TicketsPage() {
   const channelName = (id?: string | null) =>
     channels.find((c) => c.id === id)?.name || id?.slice(-4) || '—';
   const panelLabel = (p: Panel) => p.config.canal_panel_nombre || channelName(p.config.canal_panel_id);
-  const ticketLabel = (t: TicketSummary) => t.channelName || channelName(t.channelId);
+  const ticketLabel = (tk: TicketSummary) => tk.channelName || channelName(tk.channelId);
   const isCreate = modalMode === 'create';
-  const openCount = tickets.filter((t) => t.status !== 'closed').length;
-  const filteredTickets = tickets.filter((t) =>
-    ticketFilter === 'open' ? t.status !== 'closed' : t.status === 'closed'
+  const openCount = tickets.filter((tk) => tk.status !== 'closed').length;
+  const filteredTickets = tickets.filter((tk) =>
+    ticketFilter === 'open' ? tk.status !== 'closed' : tk.status === 'closed'
   );
   const ticketPages = Math.max(1, Math.ceil(filteredTickets.length / TICKETS_PER_PAGE));
   const safeTicketPage = Math.min(ticketPage, ticketPages - 1);
@@ -255,24 +258,24 @@ export default function TicketsPage() {
   return (
     <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
-        kicker="Soporte"
-        title="Tickets"
-        description="Paneles de soporte: staff, logs, color y valoración. Los paneles del comando /ticket panel aparecen aquí."
+        kicker={t('tickets.kicker')}
+        title={t('tickets.title')}
+        description={t('tickets.description')}
         stats={[
-          { label: 'Paneles', value: loading ? '…' : `${panels.length} / ${maxPanels}` },
-          { label: 'Abiertos', value: loading ? '…' : String(openCount) },
-          { label: 'Cerrados', value: loading ? '…' : String(tickets.length - openCount) },
+          { label: t('tickets.panels'), value: loading ? '…' : `${panels.length} / ${maxPanels}` },
+          { label: t('tickets.open'), value: loading ? '…' : String(openCount) },
+          { label: t('tickets.closed'), value: loading ? '…' : String(tickets.length - openCount) },
         ]}
       />
       {toastNode}
 
       <Card
         variant="flat"
-        title="Paneles"
+        title={t('tickets.panelsTitle')}
         description={
           panels.length
-            ? `${panels.length} de ${maxPanels} activos.`
-            : 'Publica o vincula un panel para que los miembros abran tickets.'
+            ? t('tickets.panelsDesc', { n: panels.length, max: maxPanels })
+            : t('tickets.panelsEmptyDesc')
         }
         actions={
           <div className="flex flex-wrap items-center justify-end gap-2">
@@ -282,15 +285,15 @@ export default function TicketsPage() {
               className="lp-btn-ghost lp-btn-sm"
             >
               <Icons.reset size={13} />
-              Actualizar
+              {t('common.refresh')}
             </button>
             {canAddMore && (
               <>
                 <button type="button" onClick={() => openModal('link')} className="lp-btn-ghost lp-btn-sm">
-                  Vincular
+                  {t('tickets.link')}
                 </button>
                 <button type="button" onClick={() => openModal('create')} className="lp-btn-primary lp-btn-sm">
-                  Crear
+                  {t('tickets.create')}
                 </button>
               </>
             )}
@@ -300,10 +303,8 @@ export default function TicketsPage() {
         {panels.length === 0 ? (
           <div className="flex flex-col items-center py-10 text-center sm:py-12">
             <Icons.ticket size={28} className="mb-3 text-[var(--lp-muted-soft)]" />
-            <p className="text-sm font-semibold text-white">Aún no hay paneles</p>
-            <p className="mt-1 max-w-sm text-sm text-[var(--lp-muted)]">
-              Usa Crear, o Vincular si lo publicaste a mano / con el comando. Si acabas de crearlo, pulsa Actualizar.
-            </p>
+            <p className="text-sm font-semibold text-white">{t('tickets.noPanels')}</p>
+            <p className="mt-1 max-w-sm text-sm text-[var(--lp-muted)]">{t('tickets.noPanelsHint')}</p>
           </div>
         ) : (
           <ul className="divide-y divide-[var(--lp-border)] border-y border-[var(--lp-border)]">
@@ -315,7 +316,18 @@ export default function TicketsPage() {
                   style={{ background: normalizeHex(p.config.color_embed, DEFAULT_PANEL_COLOR) }}
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium text-white">#{panelLabel(p)}</div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="truncate text-sm font-medium text-white">#{panelLabel(p)}</div>
+                    <span
+                      className={`rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${
+                        p.config.transcript_enabled !== false
+                          ? 'border-[var(--lp-accent)]/40 text-[var(--lp-accent)]'
+                          : 'border-[var(--lp-border)] text-[var(--lp-muted-soft)]'
+                      }`}
+                    >
+                      {p.config.transcript_enabled !== false ? t('tickets.transcriptOn') : t('tickets.transcriptOff')}
+                    </span>
+                  </div>
                   <div className="truncate font-mono text-[12px] text-[var(--lp-muted-soft)]">{p.messageId}</div>
                 </div>
                 </div>
@@ -325,21 +337,21 @@ export default function TicketsPage() {
                     onClick={() => openConfig(p)}
                     className="rounded-lg px-2.5 py-1 text-[13px] font-medium text-[var(--lp-muted)] transition hover:bg-[var(--lp-bg-soft)] hover:text-white"
                   >
-                    Configuración
+                    {t('tickets.config')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setPending({ kind: 'unlink', messageId: p.messageId, label: panelLabel(p) })}
                     className="rounded-lg px-2.5 py-1 text-[13px] font-medium text-[var(--lp-muted)] transition hover:bg-[var(--lp-bg-soft)] hover:text-white"
                   >
-                    Desvincular
+                    {t('tickets.unlink')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setPending({ kind: 'delete', messageId: p.messageId, label: panelLabel(p) })}
                     className="rounded-lg px-2.5 py-1 text-[13px] font-medium text-red-300 transition hover:bg-[var(--lp-danger-bg)] hover:text-red-200"
                   >
-                    Eliminar
+                    {t('tickets.delete')}
                   </button>
                 </div>
               </li>
@@ -348,30 +360,30 @@ export default function TicketsPage() {
         )}
         <HintLink
           href={`/dashboard/${guildId}/custom`}
-          description="La bienvenida, el reclamado, la pausa, la reanudación y el cierre se editan en"
-          action="Personalización"
+          description={t('tickets.customHint')}
+          action={t('tickets.customAction')}
         />
       </Card>
 
       <Card
         variant="flat"
-        title="Tickets"
+        title={t('tickets.ticketsTitle')}
         description={
           ticketFilter === 'open'
-            ? `${openCount} abiertos. Toca uno para ver sus detalles.`
-            : 'Últimos tickets cerrados, con motivo y valoración.'
+            ? t('tickets.ticketsOpenDesc', { n: openCount })
+            : t('tickets.ticketsClosedDesc')
         }
         actions={
           <Segmented
-            ariaLabel="Estado de los tickets"
+            ariaLabel={t('tickets.filterLabel')}
             value={ticketFilter}
             onChange={(f) => {
               setTicketFilter(f);
               setTicketPage(0);
             }}
             options={[
-              { id: 'open', label: `Abiertos${openCount ? ` · ${openCount}` : ''}` },
-              { id: 'closed', label: 'Cerrados' },
+              { id: 'open', label: `${t('tickets.filterOpen')}${openCount ? ` · ${openCount}` : ''}` },
+              { id: 'closed', label: t('tickets.filterClosed') },
             ]}
           />
         }
@@ -380,31 +392,31 @@ export default function TicketsPage() {
           <div className="flex flex-col items-center py-8 text-center">
             <Icons.list size={26} className="mb-3 text-[var(--lp-muted-soft)]" />
             <p className="text-sm font-semibold text-white">
-              {ticketFilter === 'open' ? 'No hay tickets abiertos' : 'Aún no hay tickets cerrados'}
+              {ticketFilter === 'open' ? t('tickets.noOpen') : t('tickets.noClosed')}
             </p>
             <p className="mt-1 max-w-sm text-sm text-[var(--lp-muted)]">
-              {ticketFilter === 'open'
-                ? 'Cuando alguien abra uno en el servidor, aparecerá aquí.'
-                : 'Los tickets cerrados con el bot aparecen aquí con su resumen.'}
+              {ticketFilter === 'open' ? t('tickets.openHint') : t('tickets.closedHint')}
             </p>
           </div>
         ) : (
           <>
             <ul className="divide-y divide-[var(--lp-border)] border-y border-[var(--lp-border)]">
-              {visibleTickets.map((t) => (
-                <li key={t.channelId}>
+              {visibleTickets.map((tk) => (
+                <li key={tk.channelId}>
                   <button
                     type="button"
-                    onClick={() => setDetail(t)}
+                    onClick={() => setDetail(tk)}
                     className="flex w-full items-center gap-3 px-2 py-3 text-left transition hover:bg-[var(--lp-bg-soft)]"
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium text-white">#{ticketLabel(t)}</div>
-                      <div className="truncate text-[13px] text-[var(--lp-muted)]">{t.subject || 'Sin asunto'}</div>
+                      <div className="truncate text-sm font-medium text-white">#{ticketLabel(tk)}</div>
+                      <div className="truncate text-[13px] text-[var(--lp-muted)]">
+                        {tk.subject || t('tickets.noSubject')}
+                      </div>
                     </div>
-                    <TicketStatusBadge status={t.status} />
+                    <TicketStatusBadge status={tk.status} />
                     <span className="hidden w-36 shrink-0 text-right text-[12px] text-[var(--lp-muted-soft)] tabular-nums sm:block">
-                      {formatWhen(t.status === 'closed' ? t.closeTime : t.openTime)}
+                      {formatWhen(tk.status === 'closed' ? tk.closeTime : tk.openTime, dateLocale)}
                     </span>
                   </button>
                 </li>
@@ -418,7 +430,7 @@ export default function TicketsPage() {
                   onClick={() => setTicketPage((p) => Math.max(0, p - 1))}
                   className="lp-btn-text disabled:opacity-40"
                 >
-                  Anterior
+                  {t('tickets.prev')}
                 </button>
                 <span className="text-[12px] text-[var(--lp-muted-soft)] tabular-nums">
                   {safeTicketPage + 1} / {ticketPages}
@@ -429,7 +441,7 @@ export default function TicketsPage() {
                   onClick={() => setTicketPage((p) => Math.min(ticketPages - 1, p + 1))}
                   className="lp-btn-text disabled:opacity-40"
                 >
-                  Siguiente
+                  {t('tickets.next')}
                 </button>
               </div>
             )}
@@ -443,7 +455,7 @@ export default function TicketsPage() {
         channelLabel={detail ? ticketLabel(detail) : ''}
         busy={saving}
         onClose={() => setDetail(null)}
-        onForceClose={(t) => setPending({ kind: 'closeTicket', channelId: t.channelId, label: ticketLabel(t) })}
+        onForceClose={(tk) => setPending({ kind: 'closeTicket', channelId: tk.channelId, label: ticketLabel(tk) })}
       />
 
       <Modal
@@ -453,7 +465,7 @@ export default function TicketsPage() {
           if (!saving) setConfigOpen(false);
         }}
         title={`#${draft.canal_panel_nombre || channelName(draft.canal_panel_id)}`}
-        description="Staff, logs, color y valoración de este panel."
+        description={t('tickets.configDesc')}
         footer={
           <>
             <button
@@ -469,13 +481,13 @@ export default function TicketsPage() {
               disabled={saving}
               className="lp-btn-ghost lp-btn-danger mr-auto"
             >
-              Desvincular
+              {t('tickets.unlink')}
             </button>
             <button type="button" onClick={() => setConfigOpen(false)} className="lp-btn-ghost" disabled={saving}>
-              Cancelar
+              {t('common.cancel')}
             </button>
             <button type="button" onClick={save} disabled={saving} className="lp-btn-primary">
-              {saving ? 'Guardando…' : 'Guardar'}
+              {saving ? t('tickets.saving') : t('common.save')}
             </button>
           </>
         }
@@ -487,43 +499,35 @@ export default function TicketsPage() {
         open={modalMode != null}
         size="lg"
         onClose={closeModal}
-        title={isCreate ? 'Crear panel' : 'Vincular panel'}
-        description={
-          isCreate
-            ? 'Se publica el embed con botón en el canal y se guarda la config.'
-            : 'Conecta un mensaje de panel que ya esté en Discord.'
-        }
+        title={isCreate ? t('tickets.createTitle') : t('tickets.linkTitle')}
+        description={isCreate ? t('tickets.createDesc') : t('tickets.linkDesc')}
         footer={
           <>
             <button type="button" onClick={closeModal} className="lp-btn-ghost" disabled={saving}>
-              Cancelar
+              {t('common.cancel')}
             </button>
             <button type="button" onClick={submitModal} disabled={saving} className="lp-btn-primary">
               {saving
                 ? isCreate
-                  ? 'Publicando…'
-                  : 'Vinculando…'
+                  ? t('tickets.publishing')
+                  : t('tickets.linking')
                 : isCreate
-                  ? 'Crear y enviar'
-                  : 'Vincular'}
+                  ? t('tickets.createSend')
+                  : t('tickets.link')}
             </button>
           </>
         }
       >
         <ChannelSelect
-          label={isCreate ? 'Canal de publicación' : 'Canal del mensaje'}
-          subtitle={
-            isCreate
-              ? '¿Dónde quieres publicar el panel con el botón de tickets?'
-              : '¿En qué canal está el mensaje del panel?'
-          }
+          label={isCreate ? t('tickets.publishChannel') : t('tickets.messageChannel')}
+          subtitle={isCreate ? t('tickets.publishChannelHint') : t('tickets.messageChannelHint')}
           value={formChannelId}
           onChange={setFormChannelId}
           channels={channels}
           types={[0, 5]}
         />
         {!isCreate && (
-          <Field label="ID del mensaje" subtitle="¿Cuál es el ID del mensaje? Clic derecho → Copiar ID.">
+          <Field label={t('tickets.messageId')} subtitle={t('tickets.messageIdHint')}>
             <input
               className={inputClass}
               value={formMessageId}
@@ -540,9 +544,9 @@ export default function TicketsPage() {
 
       <ConfirmDialog
         open={pending != null}
-        title={pending ? CONFIRM_TEXT[pending.kind].title : ''}
-        description={pending ? `#${pending.label} — ${CONFIRM_TEXT[pending.kind].description}` : ''}
-        confirmLabel={pending ? CONFIRM_TEXT[pending.kind].confirm : ''}
+        title={pending ? confirmText[pending.kind].title : ''}
+        description={pending ? `#${pending.label} — ${confirmText[pending.kind].description}` : ''}
+        confirmLabel={pending ? confirmText[pending.kind].confirm : ''}
         danger
         busy={saving}
         onConfirm={runPending}

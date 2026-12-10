@@ -5,6 +5,7 @@ import { Modal } from '@/components/Modal';
 import { Icons } from '@/components/Icons';
 import { IconTipButton } from '@/components/EmbedBuilder';
 import { PreviewBotAvatar, PreviewBotName } from '@/components/DiscordPreview';
+import { useT } from '@/components/I18nProvider';
 import { BUILTIN_ICON_URLS, getMessageVar, recommendedVarsFor } from '@/lib/messageVars';
 
 const tokens = (s: string) => (s.match(/\{\{\w+\}\}/g) || []).map((t) => t.slice(2, -2));
@@ -49,15 +50,16 @@ const V = ({ children }: { children: ReactNode }) => (
 
 /** Como un campo del editor (mismo estilo que los textarea del EmbedBuilder). */
 function EditorSample() {
+  const t = useT();
   return (
     <div className="min-w-0">
       <div className="mb-1.5 text-[12px] font-semibold tracking-[0.06em] text-[var(--lp-text)] uppercase">
-        Lo que escribes · Descripción
+        {t('vars.help.editorSampleTitle')}
       </div>
       <div className="rounded-xl border border-lp-border bg-lp-sunken px-3 pt-2.5 pb-2 text-sm leading-relaxed break-words text-zinc-300">
-        <V>{'{{user}}'}</V> recibió una advertencia.
+        <V>{'{{user}}'}</V> {t('vars.help.editorSampleLine1')}
         <br />
-        Motivo: <V>{'{{reason}}'}</V>
+        {t('vars.help.editorSampleReason')} <V>{'{{reason}}'}</V>
         <div className="mt-2 text-right text-xs text-lp-muted">52/4096</div>
       </div>
     </div>
@@ -66,20 +68,21 @@ function EditorSample() {
 
 /** Como un mensaje de Discord (mismo avatar y nombre que la vista previa). */
 function DiscordSample() {
+  const t = useT();
   return (
     <div className="min-w-0">
       <div className="mb-1.5 text-[12px] font-semibold tracking-[0.06em] text-[var(--lp-text)] uppercase">
-        Lo que se envía
+        {t('vars.help.discordSampleTitle')}
       </div>
       <div className="flex gap-3 rounded-xl bg-[#313338] p-3">
         <PreviewBotAvatar size={36} />
         <div className="min-w-0">
           <PreviewBotName />
           <div className="mt-1.5 text-[14px] leading-[1.375] break-words text-[#dbdee1]">
-            <span className="rounded-[3px] bg-[#5865f2]/30 px-0.5 font-medium text-[#c9cdfb]">@Pepe</span> recibió una
-            advertencia.
+            <span className="rounded-[3px] bg-[#5865f2]/30 px-0.5 font-medium text-[#c9cdfb]">@Pepe</span>{' '}
+            {t('vars.help.discordSampleLine1')}
             <br />
-            Motivo: Spam
+            {t('vars.help.discordSampleReason')}
           </div>
         </div>
       </div>
@@ -98,102 +101,104 @@ export function VarsHelpModal({
   messageKey?: string;
   messageLabel?: string;
 }) {
+  const t = useT();
   const textKeys = messageKey ? tokens(recommendedVarsFor(messageKey, 'text')) : [];
   const iconKeys = messageKey
     ? tokens(recommendedVarsFor(messageKey, 'icons')).filter((k) => !(k in BUILTIN_ICON_URLS))
     : [];
+
+  const markdownRows: [string, ReactNode][] = [
+    ['**negrita**', <b key="b" className="text-zinc-100">{t('vars.help.mdBold')}</b>],
+    ['*cursiva*', <i key="i" className="text-zinc-100">{t('vars.help.mdItalic')}</i>],
+    ['__subrayado__', <u key="u" className="text-zinc-100">{t('vars.help.mdUnderline')}</u>],
+    ['~~tachado~~', <s key="s" className="text-zinc-100">{t('vars.help.mdStrike')}</s>],
+    ['`código`', <span key="c" className="text-zinc-100">{t('vars.help.mdCode')}</span>],
+    ['||spoiler||', <span key="p" className="text-zinc-100">{t('vars.help.mdSpoiler')}</span>],
+    ['> texto', <span key="q" className="text-zinc-100">{t('vars.help.mdQuote')}</span>],
+    ['>>> texto', <span key="Q" className="text-zinc-100">{t('vars.help.mdQuoteBlock')}</span>],
+  ];
 
   return (
     <Modal
       open={open}
       onClose={onClose}
       size="lg"
-      title="Variables y textos por defecto"
-      description="Cómo personalizar el mensaje sin perder lo que el bot pone por defecto."
+      title={t('vars.help.title')}
+      description={t('vars.help.description')}
       footer={
         <button type="button" className="lp-btn-primary lp-btn-sm" onClick={onClose}>
-          Entendido
+          {t('vars.help.understood')}
         </button>
       }
     >
-      <Section icon={<Icons.spark size={14} />} title="¿Qué es una variable?">
-        <p>
-          Es un marcador entre llaves dobles que el bot cambia por el dato real al enviar el mensaje. Para insertarlas
-          sin escribirlas, usa el botón <Code>{'{}'}</Code> de la barra del campo.
-        </p>
+      <Section icon={<Icons.spark size={14} />} title={t('vars.help.whatIsVarTitle')}>
+        <p>{t('vars.help.whatIsVarBody')}</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <EditorSample />
           <DiscordSample />
         </div>
       </Section>
 
-      <Section icon={<Icons.list size={14} />} title="Texto o imagen: dónde va cada una">
+      <Section icon={<Icons.list size={14} />} title={t('vars.help.textOrImageTitle')}>
         <div className="grid gap-2 sm:grid-cols-2">
           <div className="rounded-xl bg-white/[0.03] p-3">
-            <div className="mb-1 font-medium text-zinc-100">Variables de texto</div>
+            <div className="mb-1 font-medium text-zinc-100">{t('vars.help.textVarsTitle')}</div>
             <p>
-              <Code>{'{{user}}'}</Code> <Code>{'{{guild}}'}</Code>… en título, descripción, autor y footer.
+              <Code>{'{{user}}'}</Code> <Code>{'{{guild}}'}</Code>
+              {t('vars.help.textVarsRest')}
             </p>
           </div>
           <div className="rounded-xl bg-white/[0.03] p-3">
-            <div className="mb-1 font-medium text-zinc-100">Variables de imagen</div>
+            <div className="mb-1 font-medium text-zinc-100">{t('vars.help.imageVarsTitle')}</div>
             <p>
-              <Code>{'{{icon_user}}'}</Code> <Code>{'{{icon_server}}'}</Code>… solo en imagen, miniatura e iconos. Ahí también
-              vale un enlace <Code>https://…</Code>.
+              <Code>{'{{icon_user}}'}</Code> <Code>{'{{icon_server}}'}</Code>
+              {t('vars.help.imageVarsRest')} <Code>{t('vars.help.imageVarsLinkHint')}</Code>
+              {t('vars.help.imageVarsAfterLink')}.
             </p>
           </div>
         </div>
       </Section>
 
       {(textKeys.length > 0 || iconKeys.length > 0) && (
-        <Section icon={<Icons.star size={14} />} title={`Para este mensaje${messageLabel ? ` · ${messageLabel}` : ''}`}>
+        <Section
+          icon={<Icons.star size={14} />}
+          title={`${t('vars.help.forThisMessageTitle')}${messageLabel ? ` · ${messageLabel}` : ''}`}
+        >
           <VarChips keys={[...textKeys, ...iconKeys]} />
-          <p className="text-[12px] text-zinc-500">Hay más en el botón {'{}'} → «Todas».</p>
+          <p className="text-[12px] text-zinc-500">{t('vars.help.moreInPicker')}</p>
         </Section>
       )}
 
-      <Section icon={<Icons.image size={14} />} title="Imágenes del bot">
-        <p>Funcionan en cualquier mensaje, en los campos de imagen:</p>
+      <Section icon={<Icons.image size={14} />} title={t('vars.help.botImagesTitle')}>
+        <p>{t('vars.help.botImagesBody')}</p>
         <VarChips keys={Object.keys(BUILTIN_ICON_URLS)} />
         <p className="text-[12px] text-zinc-500">
-          Si activas la imagen y la dejas vacía, el bot usa <Code>{'{{icon_banner}}'}</Code>.
+          {t('vars.help.emptyBannerHint')} <Code>{'{{icon_banner}}'}</Code>.
         </p>
       </Section>
 
-      <Section icon={<Icons.pencil size={14} />} title="Tu texto o el del bot">
-        <p>
-          Si escribes tu propio texto, ese tiene prioridad. Si dejas el campo vacío, el bot usa su texto por defecto (el
-          que ves en gris).
-        </p>
+      <Section icon={<Icons.pencil size={14} />} title={t('vars.help.customOrDefaultTitle')}>
+        <p>{t('vars.help.customOrDefaultBody')}</p>
         <ul className="space-y-1.5">
           <li className="flex items-start gap-2.5">
             <Icons.pencil size={14} className="mt-[3px] shrink-0 text-zinc-200" />
             <span>
-              <b className="font-medium text-zinc-200">Lápiz:</b> copia el texto por defecto para que lo edites.
+              <b className="font-medium text-zinc-200">{t('vars.help.pencilTip')}</b> {t('vars.help.pencilBody')}
             </span>
           </li>
           <li className="flex items-start gap-2.5">
             <Icons.reset size={14} className="mt-[3px] shrink-0 text-zinc-200" />
             <span>
-              <b className="font-medium text-zinc-200">Flecha:</b> borra tu texto y vuelve al del bot.
+              <b className="font-medium text-zinc-200">{t('vars.help.resetTip')}</b> {t('vars.help.resetBody')}
             </span>
           </li>
         </ul>
-        <p className="text-[12px] text-zinc-500">Los encuentras junto al contador de caracteres de cada campo.</p>
+        <p className="text-[12px] text-zinc-500">{t('vars.help.counterHint')}</p>
       </Section>
 
-      <Section icon={<Icons.chat size={14} />} title="Formato (markdown de Discord)">
+      <Section icon={<Icons.chat size={14} />} title={t('vars.help.markdownTitle')}>
         <ul className="grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
-          {[
-            ['**negrita**', <b key="b" className="text-zinc-100">negrita</b>],
-            ['*cursiva*', <i key="i" className="text-zinc-100">cursiva</i>],
-            ['__subrayado__', <u key="u" className="text-zinc-100">subrayado</u>],
-            ['~~tachado~~', <s key="s" className="text-zinc-100">tachado</s>],
-            ['`código`', <span key="c" className="text-zinc-100">código en línea</span>],
-            ['||spoiler||', <span key="p" className="text-zinc-100">texto oculto</span>],
-            ['> texto', <span key="q" className="text-zinc-100">cita de una línea</span>],
-            ['>>> texto', <span key="Q" className="text-zinc-100">cita hasta el final</span>],
-          ].map(([src, out]) => (
+          {markdownRows.map(([src, out]) => (
             <li key={String(src)} className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <Code>{src}</Code>
               <span className="text-zinc-500">→</span>
@@ -208,10 +213,11 @@ export function VarsHelpModal({
 
 /** Icono «?» que abre la ayuda de variables (para la esquina del card). */
 export function VarsHelpButton({ messageKey, messageLabel }: { messageKey?: string; messageLabel?: string }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   return (
     <>
-      <IconTipButton label="Cómo funcionan las variables y los textos por defecto" onClick={() => setOpen(true)}>
+      <IconTipButton label={t('vars.help.buttonTip')} onClick={() => setOpen(true)}>
         <Icons.help size={18} />
       </IconTipButton>
       <VarsHelpModal open={open} onClose={() => setOpen(false)} messageKey={messageKey} messageLabel={messageLabel} />

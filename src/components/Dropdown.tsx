@@ -319,10 +319,13 @@ export function MenuDropdown({
   trigger,
   items,
   align = 'right',
+  compact = false,
 }: {
   trigger: ReactNode;
   items: MenuItem[];
   align?: 'left' | 'right';
+  /** Trigger más chico (p. ej. selector de idioma). */
+  compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -336,14 +339,20 @@ export function MenuDropdown({
         ref={triggerRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className={`flex items-center gap-2 rounded-full border border-[var(--lp-border)] bg-[var(--lp-surface)] py-1 pr-2 pl-1 transition hover:border-[var(--lp-border-strong)] hover:bg-[var(--lp-raised)] ${
-          open ? 'border-[var(--lp-accent)]/45' : ''
-        }`}
+        className={
+          compact
+            ? `inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--lp-border)] bg-[var(--lp-surface)] px-1.5 transition hover:border-[var(--lp-border-strong)] hover:bg-[var(--lp-raised)] ${
+                open ? 'border-[var(--lp-accent)]/45' : ''
+              }`
+            : `flex items-center gap-2 rounded-full border border-[var(--lp-border)] bg-[var(--lp-surface)] py-1 pr-2 pl-1 transition hover:border-[var(--lp-border-strong)] hover:bg-[var(--lp-raised)] ${
+                open ? 'border-[var(--lp-accent)]/45' : ''
+              }`
+        }
       >
         {trigger}
         <Icons.chevronDown
-          size={14}
-          className={`mr-0.5 text-[var(--lp-muted)] transition ${open ? 'rotate-180' : ''}`}
+          size={compact ? 12 : 14}
+          className={`text-[var(--lp-muted)] transition ${compact ? '' : 'mr-0.5'} ${open ? 'rotate-180' : ''}`}
         />
       </button>
 

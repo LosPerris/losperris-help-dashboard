@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useT } from '@/components/I18nProvider';
 import { Icons } from '@/components/Icons';
 import { usePresence } from '@/hooks/usePresence';
 import { MESSAGE_VARS, contextVarKeys, getMessageVar } from '@/lib/messageVars';
@@ -9,14 +10,14 @@ import { MESSAGE_VARS, contextVarKeys, getMessageVar } from '@/lib/messageVars';
 /** Categorías del panel izquierdo (solo se muestran las que tienen variables en este campo). */
 type GroupId = 'rec' | 'people' | 'staff' | 'ticket' | 'moderation' | 'server' | 'time' | 'icons';
 
-const GROUPS: { id: GroupId; label: string; icon: (size: number) => ReactNode }[] = [
-  { id: 'people', label: 'Personas', icon: (s) => <Icons.users size={s} /> },
-  { id: 'staff', label: 'Staff', icon: (s) => <Icons.badge size={s} /> },
-  { id: 'ticket', label: 'Ticket', icon: (s) => <Icons.ticket size={s} /> },
-  { id: 'moderation', label: 'Moderación', icon: (s) => <Icons.ban size={s} /> },
-  { id: 'server', label: 'Servidor', icon: (s) => <Icons.home size={s} /> },
-  { id: 'time', label: 'Tiempo', icon: (s) => <Icons.clock size={s} /> },
-  { id: 'icons', label: 'Iconos', icon: (s) => <Icons.image size={s} /> },
+const GROUP_DEFS: { id: GroupId; icon: (size: number) => ReactNode }[] = [
+  { id: 'people', icon: (s) => <Icons.users size={s} /> },
+  { id: 'staff', icon: (s) => <Icons.badge size={s} /> },
+  { id: 'ticket', icon: (s) => <Icons.ticket size={s} /> },
+  { id: 'moderation', icon: (s) => <Icons.ban size={s} /> },
+  { id: 'server', icon: (s) => <Icons.home size={s} /> },
+  { id: 'time', icon: (s) => <Icons.clock size={s} /> },
+  { id: 'icons', icon: (s) => <Icons.image size={s} /> },
 ];
 
 /** Alias que el bot sigue aceptando; se ocultan si la variable principal está disponible. */
@@ -43,12 +44,6 @@ const ORDER = [
   'icon_banner', 'icon_trophy', 'icon_gift', 'icon_default_avatar',
 ];
 
-/** Etiquetas más claras que el catálogo cuando hace falta. */
-const LABELS: Record<string, string> = {
-  user_id: 'ID de usuario',
-  userId: 'ID de usuario',
-};
-
 function groupOf(key: string): GroupId {
   if (key.startsWith('icon_')) return 'icons';
   if (key === 'timestamp' || key === 'duration') return 'time';
@@ -62,13 +57,14 @@ function groupOf(key: string): GroupId {
 
 type Item = { key: string; token: string; label: string; description: string; sample?: string; group: GroupId };
 
-function toItem(key: string): Item {
+function toItem(key: string, t: ReturnType<typeof useT>): Item {
   const v = getMessageVar(key);
+  const labelOverride = key === 'user_id' || key === 'userId' ? t('vars.labels.userId') : undefined;
   return {
     key,
     token: `{{${key}}}`,
-    label: LABELS[key] || v?.label || key,
-    description: v?.description || 'Variable de este mensaje.',
+    label: labelOverride || v?.label || key,
+    description: v?.description || t('vars.fallbackDescription'),
     sample: v?.sample,
     group: groupOf(key),
   };
@@ -101,6 +97,7 @@ export function VariablePicker({
   /** Línea de contexto, p. ej. "Ticket reclamado · Descripción". */
   contextLabel?: string;
 }) {
+  const t = useT();
   const [section, setSection] = useState<GroupId | 'all'>('all');
   const recKeys = useMemo(() => [...contextVarKeys(recommendedVars || '')], [recommendedVars]);
   const [q, setQ] = useState('');
@@ -154,14 +151,18 @@ export function VariablePicker({
     const set = new Set(keys);
     return keys
       .filter((k) => !(ALIASES[k] && set.has(ALIASES[k])))
-      .map(toItem)
+      .map((k) => toItem(k, t))
       .sort((a, b) => rank(a.key) - rank(b.key));
-  }, [contextVars]);
+  }, [contextVars, t]);
 
   const groups = useMemo(
     () =>
-      GROUPS.map((g) => ({ ...g, items: items.filter((i) => i.group === g.id) })).filter((g) => g.items.length > 0),
-    [items]
+      GROUP_DEFS.map((g) => ({
+        ...g,
+        label: t(`vars.groups.${g.id}`),
+        items: items.filter((i) => i.group === g.id),
+      })).filter((g) => g.items.length > 0),
+    [items, t]
   );
 
   const recItems = useMemo(() => {
@@ -172,7 +173,14 @@ export function VariablePicker({
   const visible = useMemo(() => {
     const needle = q.trim().toLowerCase();
     if (!needle && section === 'rec') {
-      return [{ id: 'rec' as GroupId, label: 'Para este mensaje', icon: (s: number) => <Icons.star size={s} />, items: recItems }];
+      return [
+        {
+          id: 'rec' as GroupId,
+          label: t('vars.picker.forThisMessage'),
+          icon: (s: number) => <Icons.star size={s} />,
+          items: recItems,
+        },
+      ];
     }
     // La búsqueda siempre recorre todas las variables del campo.
     return groups
@@ -189,7 +197,7 @@ export function VariablePicker({
           : g.items,
       }))
       .filter((g) => g.items.length > 0);
-  }, [groups, section, q, recItems]);
+  }, [groups, section, q, recItems, t]);
 
   if (!present || !mounted) return null;
 
@@ -209,7 +217,7 @@ export function VariablePicker({
       {/* Fondo semitransparente: la página sigue visible detrás. */}
       <button
         type="button"
-        aria-label="Cerrar"
+        aria-label={t('common.close')}
         data-state={anim}
         className="lp-backdrop absolute inset-0 cursor-default backdrop-blur-[2px]"
         style={{ backgroundColor: 'var(--lp-overlay)' }}
@@ -218,23 +226,24 @@ export function VariablePicker({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Elegir una variable"
+        aria-label={t('vars.picker.ariaLabel')}
         data-state={anim}
         className="lp-dialog lp-sheet relative z-10 flex h-[min(80vh,560px)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[var(--lp-border-strong)] shadow-[var(--lp-float-modal)]"
         style={{ backgroundColor: 'var(--lp-panel)' }}
       >
         <div className="flex items-center justify-between gap-3 border-b border-[var(--lp-border)] px-4 py-3">
           <div>
-            <h2 className="text-base font-semibold text-white">Elegir una variable</h2>
+            <h2 className="text-base font-semibold text-white">{t('vars.picker.title')}</h2>
             <p className="mt-0.5 text-xs text-[var(--lp-muted)]">
-              {contextLabel ? `${contextLabel} · ` : ''}Se inserta en el cursor.
+              {contextLabel ? `${contextLabel} · ` : ''}
+              {t('vars.picker.insertedAtCursor')}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-[var(--lp-muted)] transition hover:bg-white/[0.08] hover:text-white"
-            aria-label="Cerrar"
+            aria-label={t('common.close')}
           >
             <Icons.x size={18} />
           </button>
@@ -249,7 +258,7 @@ export function VariablePicker({
               autoFocus
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Buscar variables…"
+              placeholder={t('vars.picker.search')}
               className="lp-input text-sm"
               // .lp-input fija el padding sin capa y gana a las utilidades de Tailwind: se fuerza aquí.
               style={{ paddingTop: 8, paddingBottom: 8, paddingLeft: 36, paddingRight: 12 }}
@@ -259,8 +268,13 @@ export function VariablePicker({
 
         <div className="flex min-h-0 flex-1">
           <nav className="flex w-[148px] shrink-0 flex-col gap-0.5 overflow-y-auto overscroll-contain border-r border-[var(--lp-border)] p-2 sm:w-[168px]">
-            <button type="button" onClick={() => setSection('all')} className={sideBtn(section === 'all')} {...tipProps('Todas')}>
-              <span className="flex-1">Todas</span>
+            <button
+              type="button"
+              onClick={() => setSection('all')}
+              className={sideBtn(section === 'all')}
+              {...tipProps(t('vars.picker.all'))}
+            >
+              <span className="flex-1">{t('vars.picker.all')}</span>
               <span className="text-[11px] tabular-nums opacity-60">{items.length}</span>
             </button>
             {groups.map((g) => (
@@ -269,7 +283,7 @@ export function VariablePicker({
                 type="button"
                 onClick={() => setSection(g.id)}
                 className={sideBtn(section === g.id)}
-                {...tipProps(g.label, [`${g.items.length} variables`])}
+                {...tipProps(g.label, [t('vars.picker.varCount', { n: g.items.length })])}
               >
                 <span className="opacity-70">{g.icon(14)}</span>
                 <span className="flex-1 truncate">{g.label}</span>
@@ -283,12 +297,15 @@ export function VariablePicker({
                   type="button"
                   onClick={() => setSection('rec')}
                   className={sideBtn(section === 'rec' && !q.trim())}
-                  {...tipProps('Para este mensaje', [contextLabel, 'Las variables más útiles para este campo.'])}
+                  {...tipProps(t('vars.picker.forThisMessage'), [
+                    contextLabel,
+                    t('vars.picker.forThisMessageHint'),
+                  ])}
                 >
                   <span className="opacity-70">
                     <Icons.star size={14} />
                   </span>
-                  <span className="flex-1 truncate">Para este mensaje</span>
+                  <span className="flex-1 truncate">{t('vars.picker.forThisMessage')}</span>
                   <span className="text-[11px] tabular-nums opacity-60">{recItems.length}</span>
                 </button>
               </>
@@ -298,7 +315,7 @@ export function VariablePicker({
           <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2" onScroll={hideTip}>
             {visible.length === 0 ? (
               <p className="px-3 py-8 text-center text-sm text-[var(--lp-muted)]">
-                {contextVars === '' ? 'Este campo no admite variables' : 'Sin resultados'}
+                {contextVars === '' ? t('vars.picker.noVarsInField') : t('vars.picker.noResults')}
               </p>
             ) : (
               visible.map((g) => (
@@ -322,18 +339,22 @@ export function VariablePicker({
                             onPick(v.token);
                             onClose();
                           }}
-                          {...tipProps(v.label, [v.token, v.sample ? `Se convierte en: ${v.sample}` : '', v.description])}
+                          {...tipProps(v.label, [
+                            v.token,
+                            v.sample ? t('vars.picker.becomesSample', { sample: v.sample }) : '',
+                            v.description,
+                          ])}
                           className="grid min-h-[52px] w-full py-2 grid-cols-[1.25rem_minmax(0,1fr)_9.5rem] items-center gap-3 rounded-xl px-3 text-left transition hover:bg-white/[0.07]"
                         >
                           <span className="flex justify-center text-[var(--lp-muted)]">
-                            {(GROUPS.find((x) => x.id === v.group) || g).icon(15)}
+                            {(groups.find((x) => x.id === v.group) || g).icon(15)}
                           </span>
                           <span className="min-w-0">
                             <span className="flex items-center gap-2">
                               <span className="truncate text-sm font-medium text-white">{v.label}</span>
                               {(section === 'all' || g.id === 'rec') && (
                                 <span className="shrink-0 rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-[var(--lp-muted)]">
-                                  {GROUPS.find((x) => x.id === v.group)?.label}
+                                  {groups.find((x) => x.id === v.group)?.label}
                                 </span>
                               )}
                             </span>

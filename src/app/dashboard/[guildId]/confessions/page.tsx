@@ -2,28 +2,31 @@
 
 import { useParams } from 'next/navigation';
 import { useChannels, useGuildSettings } from '@/hooks/useGuildSettings';
-import { Card, SaveBar } from '@/components/ui';
+import { Card, PageHeader, SaveBar } from '@/components/ui';
 import { SectionLoader } from '@/components/PageLoader';
 import { ChannelSelect } from '@/components/ChannelSelect';
+import { useT } from '@/components/I18nProvider';
 
 export default function ConfessionsPage() {
   const { guildId } = useParams() as { guildId: string };
   const { settings, set, loading, saving, dirty, message, clearMessage, save, reset, error } = useGuildSettings(guildId);
   const channels = useChannels(guildId);
+  const t = useT();
 
   if (loading) return <SectionLoader />;
   if (error) return <p className="text-red-300">{error}</p>;
 
   return (
     <div className="lp-stagger mx-auto max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-3xl font-semibold text-amber-50">Confesiones</h1>
-        <p className="mt-1 text-[var(--lp-muted)]">Canal donde se publican las confesiones anónimas.</p>
-      </div>
+      <PageHeader
+        kicker={t('confessions.kicker')}
+        title={t('confessions.title')}
+        description={t('confessions.channelDesc')}
+      />
       <Card>
         <ChannelSelect
-          label="Canal de confesiones"
-          subtitle="¿Dónde quieres publicar las confesiones anónimas?"
+          label={t('confessions.channel')}
+          subtitle={t('confessions.channelHint')}
           value={String(settings.confessions_channel || '')}
           onChange={(v) => set('confessions_channel', v || null)}
           channels={channels}

@@ -7,6 +7,8 @@ import { Icons } from '@/components/Icons';
 import { StandaloneLoader } from '@/components/PageLoader';
 import { FadeImg } from '@/components/FadeImg';
 import { cachedFetchJson } from '@/lib/clientCache';
+import { BrowserI18n } from '@/components/BrowserI18n';
+import { useT } from '@/components/I18nProvider';
 
 type Guild = {
   id: string;
@@ -17,7 +19,8 @@ type Guild = {
 
 type Me = { user: { username: string; avatarUrl?: string | null } | null };
 
-export default function DashboardGuildsPage() {
+function DashboardGuildsInner() {
+  const t = useT();
   const [guilds, setGuilds] = useState<Guild[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -56,11 +59,9 @@ export default function DashboardGuildsPage() {
         </div>
       ) : (
         <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-10 md:px-6 md:py-14">
-          <h1 className="text-center text-3xl font-semibold tracking-tight text-white md:text-4xl">
-            Selecciona un servidor
-          </h1>
+          <h1 className="text-center text-3xl font-semibold tracking-tight text-white md:text-4xl">{t('picker.title')}</h1>
           <p className="mt-2 text-center text-sm text-[var(--lp-muted)]">
-            {guilds.length === 1 ? '1 servidor con el bot' : `${guilds.length} servidores con el bot`}
+            {guilds.length === 1 ? t('picker.countOne') : t('picker.countMany', { n: guilds.length })}
           </p>
 
           <div className="mx-auto mt-8 w-full max-w-md">
@@ -72,8 +73,8 @@ export default function DashboardGuildsPage() {
                 type="search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Buscar servidores"
-                aria-label="Buscar servidores"
+                placeholder={t('picker.search')}
+                aria-label={t('picker.search')}
                 className="h-11 w-full rounded-[var(--lp-radius)] border border-[var(--lp-border)] bg-[var(--lp-bg-elevated)] pr-11 pl-11 text-sm text-white outline-none placeholder:text-[var(--lp-muted-soft)] focus:border-[var(--lp-accent)]/45 [&::-webkit-search-cancel-button]:hidden"
               />
               {q && (
@@ -81,7 +82,7 @@ export default function DashboardGuildsPage() {
                   type="button"
                   onClick={() => setQ('')}
                   className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-[var(--lp-muted)] hover:text-white"
-                  aria-label="Limpiar búsqueda"
+                  aria-label={t('picker.clearSearch')}
                 >
                   ×
                 </button>
@@ -97,9 +98,7 @@ export default function DashboardGuildsPage() {
 
           {!error && filtered.length === 0 && (
             <p className="mt-12 text-center text-sm text-[var(--lp-muted)]">
-              {guilds.length === 0
-                ? 'El bot todavía no está en ningún servidor que gestiones.'
-                : 'Ningún servidor coincide con la búsqueda.'}
+              {guilds.length === 0 ? t('picker.empty') : t('picker.noMatch')}
             </p>
           )}
 
@@ -133,5 +132,13 @@ export default function DashboardGuildsPage() {
         </main>
       )}
     </div>
+  );
+}
+
+export default function DashboardGuildsPage() {
+  return (
+    <BrowserI18n>
+      <DashboardGuildsInner />
+    </BrowserI18n>
   );
 }

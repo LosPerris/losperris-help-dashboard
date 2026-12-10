@@ -16,6 +16,7 @@ function useAutoGrow(ref: RefObject<HTMLTextAreaElement | null>, value: string) 
     el.style.overflowY = el.scrollHeight > TEXTAREA_MAX_PX ? 'auto' : 'hidden';
   }, [ref, value]);
 }
+import { useT } from '@/components/I18nProvider';
 import { ColorPicker, Field, ImageUrlInput, LIMITS } from '@/components/ui';
 import { Icons } from '@/components/Icons';
 import {
@@ -39,19 +40,6 @@ type FieldKey =
   | 'timestamp';
 type SectionId = 'author' | 'body' | 'images' | 'footer';
 
-const FIELD_LABELS: Record<FieldKey, string> = {
-  author: 'Autor',
-  authorUrl: 'URL del autor',
-  title: 'Título',
-  description: 'Descripción',
-  footer: 'Footer',
-  thumb: 'Miniatura',
-  image: 'Imagen',
-  authorIcon: 'Icono del autor',
-  footerIcon: 'Icono del footer',
-  timestamp: 'Fecha',
-};
-
 /** Solo cabecera + contenido: sin tarjeta. */
 function Section({
   title,
@@ -66,6 +54,7 @@ function Section({
   onToggle: () => void;
   children: ReactNode;
 }) {
+  const t = useT();
   return (
     <div className="border-b border-lp-border last:border-b-0">
       <button
@@ -92,7 +81,7 @@ function Section({
         </svg>
         <span className="text-sm font-semibold text-white">{title}</span>
         {error && (
-          <span className="flex items-center text-red-400" title="Revisa esta sección">
+          <span className="flex items-center text-red-400" title={t('builder.reviewSection')}>
             <Icons.alert size={14} />
           </span>
         )}
@@ -132,6 +121,7 @@ function InsertableText({
   onActivate: (key: FieldKey, el: HTMLTextAreaElement | HTMLInputElement) => void;
   toolbar?: ReactNode;
 }) {
+  const t = useT();
   const areaRef = useRef<HTMLTextAreaElement>(null);
   useAutoGrow(areaRef, multiline ? value : '');
 
@@ -143,7 +133,7 @@ function InsertableText({
     <span className="flex items-center gap-1">
       <span className="pointer-events-none text-xs text-lp-muted">{`${value.length}/${max}`}</span>
       {onReset && defaultText !== undefined && value !== defaultText ? (
-        <IconTipButton small label="Recuperar el texto original" onClick={onReset}>
+        <IconTipButton small label={t('builder.resetOriginalText')} onClick={onReset}>
           <Icons.reset size={14} />
         </IconTipButton>
       ) : null}
@@ -373,6 +363,20 @@ export function EmbedForm({
   void _sa;
   void _ah;
 
+  const t = useT();
+  const fieldLabels: Record<FieldKey, string> = {
+    author: t('builder.fields.author'),
+    authorUrl: t('builder.fields.authorUrl'),
+    title: t('builder.fields.title'),
+    description: t('builder.fields.description'),
+    footer: t('builder.fields.footer'),
+    thumb: t('builder.fields.thumb'),
+    image: t('builder.fields.image'),
+    authorIcon: t('builder.fields.authorIcon'),
+    footerIcon: t('builder.fields.footerIcon'),
+    timestamp: t('builder.fields.timestamp'),
+  };
+
   const iconMap = icons || {
     icon_server: guildIconUrl,
     icon_user: guildIconUrl,
@@ -538,7 +542,7 @@ export function EmbedForm({
           ? 'none'
           : 'text';
   const recVars = messageKey && fieldKind !== 'none' ? recommendedVarsFor(messageKey, fieldKind) : '';
-  const contextLabel = [messageLabel, FIELD_LABELS[activeField]].filter(Boolean).join(' · ');
+  const contextLabel = [messageLabel, fieldLabels[activeField]].filter(Boolean).join(' · ');
 
   const insertBar = (
     <MessageInsertToolbar
@@ -555,15 +559,18 @@ export function EmbedForm({
 
   // Como message.style: icono sin nombre = error en el nombre (el bot no envía el autor)
   const authorError =
-    authorIconUrl.trim() && !authorName.trim()
-      ? 'Falta el nombre del autor.'
-      : undefined;
+    authorIconUrl.trim() && !authorName.trim() ? t('builder.errors.authorNameRequired') : undefined;
 
   return (
     <div className="space-y-0">
       {allowAuthor && (
-        <Section title="Autor" open={open.author} onToggle={() => toggle('author')} error={Boolean(authorError)}>
-          <Field label="Autor">
+        <Section
+          title={t('builder.sections.author')}
+          open={open.author}
+          onToggle={() => toggle('author')}
+          error={Boolean(authorError)}
+        >
+          <Field label={t('builder.fields.author')}>
             <InsertableText
               fieldKey="author"
               value={authorName}
@@ -572,7 +579,7 @@ export function EmbedForm({
                 onAuthor(Boolean(v.trim()));
               }}
               max={256}
-              placeholder="Nombre (opcional)"
+              placeholder={t('builder.placeholders.authorName')}
               onActivate={activate}
               error={authorError}
             />
@@ -588,25 +595,24 @@ export function EmbedForm({
               className={`grid items-end gap-2.5 ${onAuthorUrl && onAuthorIconUrl ? 'sm:grid-cols-2' : ''}`}
             >
               {onAuthorUrl && (
-                <Field label="URL del autor">
+                <Field label={t('builder.fields.authorUrl')}>
                   <InsertableText
                     fieldKey="authorUrl"
                     value={authorUrl}
                     onChange={(v) => onAuthorUrl(v.trim() || null)}
                     max={500}
-                    placeholder="Enlace (opcional)"
+                    placeholder={t('builder.placeholders.authorUrl')}
                     onActivate={activate}
                   />
                 </Field>
               )}
               {onAuthorIconUrl && (
                 <Field
-                  label="Icono del autor"
->
+                  label={t('builder.fields.authorIcon')}
+                >
                   <ImageUrlInput
                     value={authorIconUrl}
                     onChange={(v) => onAuthorIconUrl(v.trim())}
-                    placeholder="URL o variable"
                     icons={iconMap}
                     fallbackSrc=""
                     defaultValue={defaultAuthorIcon}
@@ -620,28 +626,28 @@ export function EmbedForm({
         </Section>
       )}
 
-      <Section title="Cuerpo" open={open.body} onToggle={() => toggle('body')}>
+      <Section title={t('builder.sections.body')} open={open.body} onToggle={() => toggle('body')}>
         {!hideTitle && (
-          <Field label="Título">
+          <Field label={t('builder.fields.title')}>
             <InsertableText
               fieldKey="title"
               value={title}
               onChange={onTitle}
               max={LIMITS.title}
-              placeholder="Título…"
+              placeholder={t('builder.placeholders.title')}
               defaultText={defaultTitle}
               onReset={onResetField ? () => onResetField('title') : undefined}
               onActivate={activate}
             />
           </Field>
         )}
-        <Field label={hideTitle ? 'Mensaje' : 'Descripción'}>
+        <Field label={hideTitle ? t('builder.fields.message') : t('builder.fields.description')}>
           <InsertableText
             fieldKey="description"
             value={description}
             onChange={onDescription}
             max={LIMITS.description}
-            placeholder="Escribe el mensaje…"
+            placeholder={t('builder.placeholders.message')}
             defaultText={defaultDescription}
             onReset={onResetField ? () => onResetField('description') : undefined}
             onActivate={activate}
@@ -650,25 +656,24 @@ export function EmbedForm({
           />
         </Field>
         {!hideColor && (
-          <Field label="Color">
+          <Field label={t('builder.fields.color')}>
             <ColorPicker value={color} onChange={onColor} fallback={colorFallback} />
           </Field>
         )}
       </Section>
 
       {showImages && (
-        <Section title="Imágenes" open={open.images} onToggle={() => toggle('images')}>
+        <Section title={t('builder.sections.images')} open={open.images} onToggle={() => toggle('images')}>
           <div className={`grid items-end gap-2.5 ${allowImage && allowThumb ? 'sm:grid-cols-2' : ''}`}>
             {allowImage && (
-              <Field label="Imagen">
+              <Field label={t('builder.fields.image')}>
                 <ImageUrlInput
                   value={imageUrl}
                   onChange={(v) => {
-                    const t = v.trim();
-                    onImageUrl(t);
-                    onShowImage(Boolean(t));
+                    const next = v.trim();
+                    onImageUrl(next);
+                    onShowImage(Boolean(next));
                   }}
-                  placeholder="URL o variable"
                   icons={iconMap}
                   fallbackSrc=""
                   defaultValue={defaultImage}
@@ -678,15 +683,14 @@ export function EmbedForm({
               </Field>
             )}
             {allowThumb && (
-              <Field label="Miniatura">
+              <Field label={t('builder.fields.thumb')}>
                 <ImageUrlInput
                   value={thumbnailUrl}
                   onChange={(v) => {
-                    const t = v.trim();
-                    onThumbnailUrl?.(t);
-                    onThumbnail(Boolean(t));
+                    const next = v.trim();
+                    onThumbnailUrl?.(next);
+                    onThumbnail(Boolean(next));
                   }}
-                  placeholder="URL o variable"
                   icons={iconMap}
                   fallbackSrc=""
                   defaultValue={defaultThumbnail}
@@ -700,8 +704,8 @@ export function EmbedForm({
       )}
 
       {allowFooter && (
-        <Section title="Footer" open={open.footer} onToggle={() => toggle('footer')}>
-          <Field label="Texto">
+        <Section title={t('builder.sections.footer')} open={open.footer} onToggle={() => toggle('footer')}>
+          <Field label={t('builder.fields.footerText')}>
             <InsertableText
               fieldKey="footer"
               value={footerTextValue}
@@ -710,7 +714,7 @@ export function EmbedForm({
                 onFooterText(true);
               }}
               max={2048}
-              placeholder="Texto del pie (opcional)"
+              placeholder={t('builder.placeholders.footer')}
               defaultText={defaultFooter}
               onReset={onResetField ? () => onResetField('footer') : undefined}
               onActivate={activate}
@@ -722,10 +726,10 @@ export function EmbedForm({
             >
               {onFooterIconUrl && (
                 <Field
-                  label="Icono del footer"
+                  label={t('builder.fields.footerIcon')}
                   hint={
                     footerIconUrl.trim() && !footerTextValue.trim()
-                      ? 'Necesita texto en el pie.'
+                      ? t('builder.errors.footerIconNeedsText')
                       : undefined
                   }
                 >
@@ -746,23 +750,21 @@ export function EmbedForm({
                 </Field>
               )}
               {onTimestampValue && (
-                <Field label="Fecha">
+                <Field label={t('builder.fields.timestamp')}>
                   <InsertableText
                     fieldKey="timestamp"
                     value={timestampValue}
                     onChange={(v) => {
-                      const t = v.trim();
-                      onTimestampValue(t || null);
-                      onTimestamp?.(Boolean(t));
+                      const next = v.trim();
+                      onTimestampValue(next || null);
+                      onTimestamp?.(Boolean(next));
                     }}
                     max={64}
-                    placeholder="{{timestamp}}"
+                    placeholder={t('builder.placeholders.timestamp')}
                     onActivate={activate}
                   />
                   {!isValidTimestampValue(timestampValue) && (
-                    <p className="mt-1 text-[11px] text-amber-400">
-                      Usa {'{{timestamp}}'} o una fecha (2026-10-13T12:00). Si no es válida, el bot pone la hora de envío.
-                    </p>
+                    <p className="mt-1 text-[11px] text-amber-400">{t('builder.errors.timestampInvalid')}</p>
                   )}
                 </Field>
               )}
@@ -780,7 +782,7 @@ export function PlainMessageEditor({
   vars,
   channels,
   roles,
-  placeholder = 'Escribe el mensaje…',
+  placeholder,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -789,6 +791,8 @@ export function PlainMessageEditor({
   roles: Role[];
   placeholder?: string;
 }) {
+  const t = useT();
+  const ph = placeholder ?? t('builder.placeholders.message');
   const ref = useRef<HTMLTextAreaElement>(null);
   useAutoGrow(ref, value);
   return (
@@ -800,7 +804,7 @@ export function PlainMessageEditor({
         value={value}
         maxLength={LIMITS.description}
         onChange={(e) => onChange(e.target.value.slice(0, LIMITS.description))}
-        placeholder={placeholder}
+        placeholder={ph}
         rows={4}
       />
       <div className="flex justify-end border-t border-lp-border/60 px-2 py-1.5">

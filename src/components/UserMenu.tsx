@@ -3,6 +3,7 @@
 import { MenuDropdown } from './Dropdown';
 import { Icons } from './Icons';
 import { FadeImg } from './FadeImg';
+import { useT } from './I18nProvider';
 
 export function UserMenu({
   username,
@@ -11,6 +12,7 @@ export function UserMenu({
   username?: string | null;
   avatarUrl?: string | null;
 }) {
+  const t = useT();
   return (
     <MenuDropdown
       trigger={
@@ -23,27 +25,27 @@ export function UserMenu({
             </div>
           )}
           <span className="hidden max-w-[110px] truncate text-xs font-medium text-[var(--lp-text)] sm:inline">
-            {username || 'Usuario'}
+            {username || '?'}
           </span>
         </>
       }
       items={[
         {
           id: 'servers',
-          label: 'Mis servidores',
+          label: t('userMenu.servers'),
           href: '/dashboard',
           icon: <Icons.home size={15} />,
         },
         {
           id: 'site',
-          label: 'losperris.dev',
+          label: t('userMenu.site'),
           href: 'https://www.losperris.dev/',
           external: true,
           icon: <Icons.external size={15} />,
         },
         {
           id: 'logout',
-          label: 'Cerrar sesión',
+          label: t('userMenu.logout'),
           href: '/api/auth/logout',
           danger: true,
           icon: <Icons.lock size={15} />,

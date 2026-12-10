@@ -5,9 +5,11 @@ import { useParams } from 'next/navigation';
 import { Card, PageHeader, inputClass } from '@/components/ui';
 import { cachedFetchJson } from '@/lib/clientCache';
 import { SectionLoader } from '@/components/PageLoader';
+import { useT } from '@/components/I18nProvider';
 
 export default function InvitesPage() {
   const { guildId } = useParams() as { guildId: string };
+  const t = useT();
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
@@ -28,12 +30,12 @@ export default function InvitesPage() {
       const res = await fetch(`/api/guilds/${guildId}/invites`, { method: 'POST' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || 'No se pudo crear el enlace');
+        setError(data.error || t('invites.createError'));
         return;
       }
       setInviteUrl(data.invite?.url || null);
     } catch {
-      setError('No se pudo crear el enlace');
+      setError(t('invites.createError'));
     } finally {
       setCreating(false);
     }
@@ -45,7 +47,7 @@ export default function InvitesPage() {
       await navigator.clipboard.writeText(inviteUrl);
       setCopied(true);
     } catch {
-      setError('No se pudo copiar. Copia el link a mano.');
+      setError(t('invites.copyError'));
     }
   }
 
@@ -53,8 +55,8 @@ export default function InvitesPage() {
   if (!ownerOk) {
     return (
       <div className="mx-auto max-w-2xl">
-        <PageHeader title="Invitar el bot" description="Esta herramienta es solo para el dueño del bot." />
-        <p className="mt-4 text-sm text-[var(--lp-muted)]">No tienes acceso a esta sección.</p>
+        <PageHeader title={t('invites.title')} description={t('invites.ownerOnly')} />
+        <p className="mt-4 text-sm text-[var(--lp-muted)]">{t('invites.noAccess')}</p>
       </div>
     );
   }
@@ -62,17 +64,14 @@ export default function InvitesPage() {
   return (
     <div className="lp-stagger mx-auto max-w-2xl space-y-6">
       <PageHeader
-        kicker="Dueño"
-        title="Invitar el bot"
-        description="Enlace para añadir LosPerris Help a un servidor. No invita personas a este servidor."
+        kicker={t('invites.kicker')}
+        title={t('invites.title')}
+        description={t('invites.description')}
       />
 
-      <Card
-        title="Enlace del bot"
-        description="Al abrirlo, Discord pregunta en qué servidor instalar el bot. Los permisos se pueden ajustar ahí."
-      >
+      <Card title={t('invites.linkTitle')} description={t('invites.linkDesc')}>
         <button type="button" disabled={creating} onClick={createInvite} className="lp-btn-primary w-full sm:w-auto">
-          {creating ? 'Creando…' : 'Generar enlace'}
+          {creating ? t('invites.creating') : t('invites.generate')}
         </button>
 
         {error && (
@@ -81,14 +80,14 @@ export default function InvitesPage() {
 
         {inviteUrl && (
           <div className="space-y-2 rounded-xl border border-[var(--lp-accent)]/30 bg-[var(--lp-accent-soft)] px-4 py-3">
-            <p className="text-xs font-medium tracking-wide text-[var(--lp-accent)] uppercase">Link listo</p>
+            <p className="text-xs font-medium tracking-wide text-[var(--lp-accent)] uppercase">{t('invites.ready')}</p>
             <div className="flex flex-col gap-2 sm:flex-row">
               <input className={inputClass} readOnly value={inviteUrl} onFocus={(e) => e.target.select()} />
               <button type="button" className="lp-btn-primary shrink-0" onClick={copyLink}>
-                {copied ? 'Copiado' : 'Copiar'}
+                {copied ? t('invites.copied') : t('invites.copy')}
               </button>
             </div>
-            <p className="text-xs text-[var(--lp-muted)]">Quien lo abra elige el servidor y confirma los permisos del bot.</p>
+            <p className="text-xs text-[var(--lp-muted)]">{t('invites.readyHint')}</p>
           </div>
         )}
       </Card>

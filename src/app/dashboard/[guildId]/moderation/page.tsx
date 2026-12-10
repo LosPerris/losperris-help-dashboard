@@ -5,6 +5,7 @@ import { useChannels, useGuildSettings } from '@/hooks/useGuildSettings';
 import { Card, Field, Toggle, ToggleGrid, SaveBar, PageHeader } from '@/components/ui';
 import { SectionLoader } from '@/components/PageLoader';
 import { ChannelSelect } from '@/components/ChannelSelect';
+import { useT } from '@/components/I18nProvider';
 
 const ACTIONS: { title: string; publicKey: string; dmKey?: string }[] = [
   { title: 'Ban', publicKey: 'ban_public', dmKey: 'ban_dm' },
@@ -19,6 +20,7 @@ export default function ModerationPage() {
   const { guildId } = useParams() as { guildId: string };
   const { settings, set, loading, saving, dirty, message, clearMessage, save, reset, error } = useGuildSettings(guildId);
   const channels = useChannels(guildId);
+  const t = useT();
 
   if (loading) return <SectionLoader />;
   if (error) return <p className="text-red-300">{error}</p>;
@@ -26,15 +28,15 @@ export default function ModerationPage() {
   return (
     <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
-        kicker="Moderación"
-        title="Moderación"
-        description="Ban, kick, timeout y unban. Cada acción tiene su anuncio en el canal y, si aplica, un mensaje privado."
+        kicker={t('moderation.kicker')}
+        title={t('moderation.title')}
+        description={t('moderation.description')}
       />
 
-      <Card title="Canal" description="Aquí se publican ban, kick, timeout y unban.">
+      <Card title={t('moderation.channel')} description={t('moderation.channelDesc')}>
         <ChannelSelect
-          label="Canal de moderación"
-          subtitle="¿Dónde quieres publicar bans, kicks, timeouts y unbans?"
+          label={t('moderation.channelLabel')}
+          subtitle={t('moderation.channelHint')}
           value={String(settings.mod_public_channel || '')}
           onChange={(v) => set('mod_public_channel', v || null)}
           channels={channels}
@@ -42,18 +44,15 @@ export default function ModerationPage() {
         />
       </Card>
 
-      <Card title="Acciones" description="Anuncios en el canal y mensajes privados por cada sanción.">
-        <Field
-          label="Anuncios y DMs"
-          subtitle="¿Qué quieres activar por cada sanción?"
-        >
+      <Card title={t('moderation.actions')} description={t('moderation.actionsDesc')}>
+        <Field label={t('moderation.announcements')} subtitle={t('moderation.announcementsHint')}>
           <ToggleGrid>
             {ACTIONS.flatMap((action) => {
               const items = [
                 <Toggle
                   key={action.publicKey}
-                  label={`${action.title} en el canal`}
-                  hint="Anuncio público."
+                  label={t('moderation.inChannel', { action: action.title })}
+                  hint={t('moderation.inChannelHint')}
                   checked={Boolean(settings[action.publicKey])}
                   onChange={(v) => set(action.publicKey, v)}
                 />,
@@ -62,8 +61,8 @@ export default function ModerationPage() {
                 items.push(
                   <Toggle
                     key={action.dmKey}
-                    label={`DM de ${action.title.toLowerCase()}`}
-                    hint="Mensaje privado al usuario."
+                    label={t('moderation.dmOf', { action: action.title.toLowerCase() })}
+                    hint={t('moderation.dmHint')}
                     checked={Boolean(settings[action.dmKey])}
                     onChange={(v) => set(action.dmKey!, v)}
                   />

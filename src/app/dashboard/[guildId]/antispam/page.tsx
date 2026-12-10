@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation';
 import { useGuildSettings } from '@/hooks/useGuildSettings';
 import { Card, Toggle, SaveBar, Field, NumberInput, PageHeader } from '@/components/ui';
 import { SectionLoader } from '@/components/PageLoader';
+import { useT } from '@/components/I18nProvider';
 
 const KEYS = [
   'antispam_enabled',
@@ -16,6 +17,7 @@ const KEYS = [
 export default function AntispamPage() {
   const { guildId } = useParams() as { guildId: string };
   const { settings, set, loading, saving, dirty, message, clearMessage, save, reset, error } = useGuildSettings(guildId);
+  const t = useT();
 
   if (loading) return <SectionLoader />;
   if (error) return <p className="text-red-300">{error}</p>;
@@ -27,33 +29,23 @@ export default function AntispamPage() {
   return (
     <div className="lp-stagger mx-auto max-w-3xl space-y-6">
       <PageHeader
-        kicker="Protección"
-        title="Anti-spam"
-        description="Detecta flood de mensajes y aplica mute automático tras varios avisos."
+        kicker={t('antispam.kicker')}
+        title={t('antispam.title')}
+        description={t('antispam.description')}
       />
 
-      <Card
-        title="Estado"
-        description="Activa o desactiva el anti-spam en este servidor."
-      >
+      <Card title={t('antispam.status')} description={t('antispam.statusDesc')}>
         <Toggle
-          label="Activar anti-spam"
-          hint="¿Quieres detectar flood de mensajes en este servidor?"
+          label={t('antispam.enable')}
+          hint={t('antispam.enableHint')}
           checked={enabled}
           onChange={(v) => set('antispam_enabled', v)}
         />
       </Card>
 
-      <Card
-        title="Límites"
-        description="Cuántos mensajes en cuánto tiempo cuentan como spam, y qué castigo aplicar."
-      >
+      <Card title={t('antispam.limits')} description={t('antispam.limitsDesc')}>
         <div className="grid items-stretch gap-5 sm:grid-cols-2">
-          <Field
-            inGrid
-            label="Límite de mensajes"
-            subtitle="¿Cuántos mensajes se permiten? Entre 3 y 20."
-          >
+          <Field inGrid label={t('antispam.msgLimit')} subtitle={t('antispam.msgLimitHint')}>
             <NumberInput
               min={3}
               max={20}
@@ -61,11 +53,7 @@ export default function AntispamPage() {
               onChange={(n) => set('antispam_msg_limit', n)}
             />
           </Field>
-          <Field
-            inGrid
-            label="Ventana (segundos)"
-            subtitle="¿En cuántos segundos se cuentan? Entre 1 y 15."
-          >
+          <Field inGrid label={t('antispam.window')} subtitle={t('antispam.windowHint')}>
             <NumberInput
               min={1}
               max={15}
@@ -73,11 +61,7 @@ export default function AntispamPage() {
               onChange={(n) => set('antispam_window_ms', n * 1000)}
             />
           </Field>
-          <Field
-            inGrid
-            label="Avisos antes del mute"
-            subtitle="¿Cuántas veces avisa antes de mutear?"
-          >
+          <Field inGrid label={t('antispam.warnThreshold')} subtitle={t('antispam.warnThresholdHint')}>
             <NumberInput
               min={1}
               max={10}
@@ -85,11 +69,7 @@ export default function AntispamPage() {
               onChange={(n) => set('antispam_warn_threshold', n)}
             />
           </Field>
-          <Field
-            inGrid
-            label="Duración del mute (minutos)"
-            subtitle="¿Cuántos minutos dura el mute?"
-          >
+          <Field inGrid label={t('antispam.muteDuration')} subtitle={t('antispam.muteDurationHint')}>
             <NumberInput
               min={1}
               max={60}

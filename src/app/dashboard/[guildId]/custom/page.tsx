@@ -23,33 +23,12 @@ import { VarsHelpButton } from '@/components/VarsHelpModal';
 import { iconVarsFor, resolveMediaUrl, textVarsFor, type IconUrlMap } from '@/lib/messageVars';
 import { useCurrentGuild } from '@/components/GuildContext';
 import { cachedFetchJson } from '@/lib/clientCache';
+import { useT } from '@/components/I18nProvider';
 
 type EmbedKey = (typeof EMBED_EDITOR_FIELDS)[number]['key'];
 type EmbedField = (typeof EMBED_EDITOR_FIELDS)[number];
 
 const AUTO_BAN_KEYS = new Set<EmbedKey>(['auto_ban', 'auto_ban_public']);
-
-const SUBTITLES: Record<string, string> = {
-  warn: 'Embed público cuando alguien recibe una advertencia.',
-  ban: 'Mensaje público al banear a un miembro.',
-  ban_dm: 'Mensaje privado que recibe el usuario al ser baneado.',
-  kick: 'Mensaje público al expulsar a un miembro.',
-  kick_dm: 'Mensaje privado que recibe el usuario al ser expulsado.',
-  timeout: 'Mensaje público al aplicar un timeout.',
-  timeout_dm: 'Mensaje privado con el detalle del timeout.',
-  unwarn: 'Embed público al quitar una advertencia.',
-  unwarn_dm: 'Mensaje privado al retirar una advertencia.',
-  unban: 'Mensaje público al desbanear.',
-  auto_ban: 'DM automático al alcanzar el umbral de warns.',
-  auto_ban_public: 'Mensaje en el canal al alcanzar el umbral de warns.',
-  verification: 'Panel del módulo Verificación: texto, color, thumbnail, footer editable e imagen.',
-  ticket_welcome: 'Mensaje que el bot envía al abrir un ticket. El color es el del panel.',
-  ticket_claimed: 'Aviso en el canal del ticket cuando un staff lo reclama.',
-  ticket_claimed_dm: 'DM que recibe el usuario cuando un staff reclama su ticket.',
-  ticket_paused: 'Aviso cuando el staff pausa el ticket y el usuario ya no puede escribir.',
-  ticket_resumed: 'Aviso cuando el staff reanuda el ticket.',
-  ticket_closing: 'Aviso antes de borrar el canal al cerrar el ticket.',
-};
 
 const TICKET_PREVIEW: Record<string, { fields?: { name: string; value: string; inline?: boolean }[]; footer?: string }> = {
   ticket_claimed: {
@@ -64,25 +43,25 @@ const TICKET_PREVIEW: Record<string, { fields?: { name: string; value: string; i
   },
 };
 
-const GROUPS: { id: string; label: string; keys: EmbedKey[] }[] = [
+const GROUP_DEFS: { id: string; labelKey: string; keys: EmbedKey[] }[] = [
   {
     id: 'public',
-    label: 'Público (canal)',
+    labelKey: 'custom.groupPublic',
     keys: ['warn', 'ban', 'kick', 'timeout', 'unwarn', 'unban', 'auto_ban_public'],
   },
   {
     id: 'dm',
-    label: 'Privado (DM)',
+    labelKey: 'custom.groupDm',
     keys: ['ban_dm', 'kick_dm', 'timeout_dm', 'unwarn_dm', 'auto_ban'],
   },
   {
     id: 'modules',
-    label: 'Módulos',
+    labelKey: 'custom.groupModules',
     keys: ['verification'],
   },
   {
     id: 'tickets',
-    label: 'Tickets',
+    labelKey: 'custom.groupTickets',
     keys: ['ticket_welcome', 'ticket_claimed', 'ticket_claimed_dm', 'ticket_paused', 'ticket_resumed', 'ticket_closing'],
   },
 ];
@@ -97,8 +76,19 @@ function previewKind(key: string) {
   return '';
 }
 
-function groupOf(key: EmbedKey) {
-  return GROUPS.find((g) => g.keys.includes(key))?.label || 'Otros';
+function groupOf(key: EmbedKey, t: (key: string) => string) {
+  const group = GROUP_DEFS.find((g) => g.keys.includes(key));
+  return group ? t(group.labelKey) : t('custom.groupOther');
+}
+
+function typeLabel(key: string, fallback: string, t: (key: string) => string) {
+  const translated = t(`custom.types.${key}`);
+  return translated === `custom.types.${key}` ? fallback : translated;
+}
+
+function typeSubtitle(key: string, t: (key: string) => string) {
+  const translated = t(`custom.subtitles.${key}`);
+  return translated === `custom.subtitles.${key}` ? '' : translated;
 }
 
 function TypeIcon({ kind }: { kind: string }) {
@@ -167,26 +157,28 @@ function MessageTypeSelect({
   onChange: (v: EmbedKey) => void;
   fields: readonly EmbedField[];
 }) {
+  const t = useT();
   const current = fields.find((f) => f.key === value) || fields[0];
+  const currentLabel = typeLabel(current.key, current.label, t);
   return (
     <SearchableDropdown
-      label="Tipo de mensaje"
-      subtitle="Elige el aviso que quieres personalizar."
+      label={t('custom.typeLabel')}
+      subtitle={t('custom.typeHint')}
       value={value}
-      display={current.label}
+      display={currentLabel}
       leading={
         <span className="text-white">
           <TypeIcon kind={current.key} />
         </span>
       }
-      placeholder="Elige un mensaje"
-      searchPlaceholder="Buscar mensaje…"
+      placeholder={t('custom.typePlaceholder')}
+      searchPlaceholder={t('custom.typeSearch')}
       onChange={(v) => onChange(v as EmbedKey)}
       options={fields.map((f) => ({
         id: f.key,
-        primary: f.label,
-        secondary: SUBTITLES[f.key],
-        group: groupOf(f.key),
+        primary: typeLabel(f.key, f.label, t),
+        secondary: typeSubtitle(f.key, t),
+        group: groupOf(f.key, t),
         icon: (
           <span className="text-white">
             <TypeIcon kind={f.key} />
@@ -203,6 +195,7 @@ export default function EmbedsPage() {
   const channels = useChannels(guildId);
   const roles = useRoles(guildId);
   const currentGuild = useCurrentGuild();
+  const t = useT();
   const [active, setActive] = useState<EmbedKey>(EMBED_EDITOR_FIELDS[0].key);
   const [userAvatarUrl, setUserAvatarUrl] = useState<string | null>(null);
 
@@ -287,8 +280,10 @@ export default function EmbedsPage() {
   const color = isWelcome
     ? DEFAULT_PANEL_COLOR
     : normalizeHex(String(settings[field.colorKey] || ''), EMBED_COLOR_DEFAULTS[field.colorKey] || '#ff6b00');
-  const guildName = currentGuild?.name || 'Servidor';
+  const guildName = currentGuild?.name || t('common.server');
   const guildIcon = currentGuild?.iconUrl || null;
+  const activeLabel = typeLabel(field.key, field.label, t);
+  const activeSubtitle = typeSubtitle(field.key, t) || t('custom.customize');
   // Ejemplo en preview: servidor = icono del guild; user/mod = tu avatar
   const iconMap: IconUrlMap = {
     icon_server: guildIcon,
@@ -356,33 +351,33 @@ export default function EmbedsPage() {
   return (
     <div className="lp-stagger mx-auto max-w-[1124px] space-y-6">
       <PageHeader
-        kicker="Mensajes"
-        title="Embeds y textos"
-        description="Textos y formato de avisos de moderación, del panel de verificación y de la bienvenida de tickets. Canales y comportamiento se configuran en cada módulo."
+        kicker={t('custom.kicker')}
+        title={t('custom.title')}
+        description={t('custom.description')}
       />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,600px)_minmax(400px,500px)] lg:justify-center">
         <Card
-          title={field.label}
-          description={SUBTITLES[field.key] || 'Personaliza este mensaje.'}
-          actions={<VarsHelpButton messageKey={field.key} messageLabel={field.label} />}
+          title={activeLabel}
+          description={activeSubtitle}
+          actions={<VarsHelpButton messageKey={field.key} messageLabel={activeLabel} />}
         >
           <div className="space-y-3">
             <MessageTypeSelect value={field.key} onChange={setActive} fields={availableFields} />
 
-            <Field label="Estilo">
+            <Field label={t('custom.style')}>
               <MessageFormatTabs asEmbed={asEmbed} onAsEmbed={(v) => set(asEmbedKey, v)} />
             </Field>
 
           {!asEmbed ? (
-              <Field label="Mensaje">
+              <Field label={t('custom.message')}>
                 <PlainMessageEditor
                   value={desc}
                   onChange={(v) => set(field.descKey, v)}
                   vars={textVarsFor(field.key)}
                   channels={channels}
                   roles={roles}
-                  placeholder="Escribe el mensaje…"
+                  placeholder={t('custom.messagePlaceholder')}
                 />
               </Field>
           ) : (
@@ -398,7 +393,7 @@ export default function EmbedsPage() {
               vars={textVarsFor(field.key)}
               iconVars={iconVarsFor(field.key)}
               messageKey={field.key}
-              messageLabel={field.label}
+              messageLabel={activeLabel}
               channels={channels}
               roles={roles}
               showThumbnail={showThumb}
@@ -467,15 +462,15 @@ export default function EmbedsPage() {
               i
             </span>
             <span>
-              Los anuncios y las reglas reutilizables están en{' '}
+              {t('custom.templatesHintBefore')}{' '}
               <Link href={`/dashboard/${guildId}/templates`} prefetch={false} className={inlineLinkClass}>
-                Plantillas
+                {t('custom.templatesLink')}
               </Link>
-              . El canal del panel y el rol que se entrega se configuran en{' '}
+              {t('custom.templatesHintMid')}{' '}
               <Link href={`/dashboard/${guildId}/verification`} prefetch={false} className={inlineLinkClass}>
-                Verificación
+                {t('custom.verificationLink')}
               </Link>
-              .
+              {t('custom.templatesHintAfter')}
             </span>
           </div>
         </Card>
@@ -484,9 +479,9 @@ export default function EmbedsPage() {
           <div className="rounded-2xl border border-[var(--lp-border)] bg-lp-sunken p-4">
             <div className="mb-3 flex items-baseline justify-between gap-2">
               <div className="text-[12px] font-semibold tracking-[0.06em] text-[var(--lp-text)] uppercase">
-                Vista previa
+                {t('common.preview')}
               </div>
-              <span className="text-[11px] text-[var(--lp-muted)]">En vivo</span>
+              <span className="text-[11px] text-[var(--lp-muted)]">{t('common.live')}</span>
             </div>
             <div className="max-h-[min(70vh,640px)] overflow-y-auto overscroll-contain pr-0.5">
             <DiscordMessagePreview
@@ -502,10 +497,11 @@ export default function EmbedsPage() {
               showFooterIcon={asEmbed && Boolean(previewFooterIcon)}
               footerIconUrl={previewFooterIcon}
               imageUrl={previewImage || undefined}
-              buttonLabel={isVerification ? 'Verificarse' : isWelcome ? 'Reclamar' : undefined}
+              buttonLabel={isVerification ? t('custom.verifyButton') : isWelcome ? t('custom.claimButton') : undefined}
               showAuthor={asEmbed && showAuthor}
               authorName={previewAuthor}
               authorIconUrl={previewAuthorIcon}
+              authorUrl={authorUrl || null}
               showTimestamp={asEmbed && showTimestamp}
             />
             </div>
