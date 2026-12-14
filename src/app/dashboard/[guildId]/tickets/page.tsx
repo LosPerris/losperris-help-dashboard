@@ -18,7 +18,9 @@ import {
   MAX_PANELS,
   type Panel,
   type PanelConfig,
+  type TicketStats,
   type TicketSummary,
+  formatTicketStatDuration,
 } from '@/lib/tickets';
 import { TicketDetailsModal, TicketStatusBadge, formatWhen } from '@/components/tickets/TicketDetails';
 import { useLocale, useT } from '@/components/I18nProvider';
@@ -61,6 +63,7 @@ export default function TicketsPage() {
 
   const [panels, setPanels] = useState<Panel[]>([]);
   const [tickets, setTickets] = useState<TicketSummary[]>([]);
+  const [ticketStats, setTicketStats] = useState<TicketStats | null>(null);
   const [ticketFilter, setTicketFilter] = useState<TicketFilter>('open');
   const [ticketPage, setTicketPage] = useState(0);
   const [detail, setDetail] = useState<TicketSummary | null>(null);
@@ -110,13 +113,16 @@ export default function TicketsPage() {
     try {
       // Siempre frescos: un panel creado con /ticket panel no debe quedar oculto por caché.
       if (fresh) invalidateClientCache(ticketsUrl);
-      const d = await cachedFetchJson<{ panels?: Panel[]; tickets?: TicketSummary[]; maxPanels?: number }>(
-        ticketsUrl,
-        fresh ? 0 : TICKETS_TTL
-      );
+      const d = await cachedFetchJson<{
+        panels?: Panel[];
+        tickets?: TicketSummary[];
+        maxPanels?: number;
+        stats?: TicketStats;
+      }>(ticketsUrl, fresh ? 0 : TICKETS_TTL);
       const nextPanels: Panel[] = d.panels || [];
       setPanels(nextPanels);
       setTickets(d.tickets || []);
+      setTicketStats(d.stats ?? null);
       setMaxPanels(Number(d.maxPanels) || MAX_PANELS);
       setSelected((prev) =>
         prev && nextPanels.some((p) => p.messageId === prev) ? prev : nextPanels[0]?.messageId || null
@@ -125,6 +131,7 @@ export default function TicketsPage() {
       showToast('err', e instanceof Error ? e.message : t('tickets.loadError'));
       setPanels([]);
       setTickets([]);
+      setTicketStats(null);
     } finally {
       setLoading(false);
     }
@@ -244,7 +251,9 @@ export default function TicketsPage() {
   const panelLabel = (p: Panel) => p.config.canal_panel_nombre || channelName(p.config.canal_panel_id);
   const ticketLabel = (tk: TicketSummary) => tk.channelName || channelName(tk.channelId);
   const isCreate = modalMode === 'create';
-  const openCount = tickets.filter((tk) => tk.status !== 'closed').length;
+  const openCount = ticketStats?.openCount ?? tickets.filter((tk) => tk.status !== 'closed').length;
+  const closedStatCount =
+    ticketStats?.closedCount ?? tickets.filter((tk) => tk.status === 'closed').length;
   const filteredTickets = tickets.filter((tk) =>
     ticketFilter === 'open' ? tk.status !== 'closed' : tk.status === 'closed'
   );
@@ -262,9 +271,29 @@ export default function TicketsPage() {
         title={t('tickets.title')}
         description={t('tickets.description')}
         stats={[
-          { label: t('tickets.panels'), value: loading ? '…' : `${panels.length} / ${maxPanels}` },
-          { label: t('tickets.open'), value: loading ? '…' : String(openCount) },
-          { label: t('tickets.closed'), value: loading ? '…' : String(tickets.length - openCount) },
+          { label: t('tickets.statsOpen'), value: loading ? '…' : String(openCount) },
+          { label: t('tickets.statsClosed'), value: loading ? '…' : String(closedStatCount) },
+          {
+            label: t('tickets.statsAvgClaim'),
+            value: loading
+              ? '…'
+              : formatTicketStatDuration(ticketStats?.avgClaimMs, t),
+          },
+          {
+            label: t('tickets.statsAvgClose'),
+            value: loading
+              ? '…'
+              : formatTicketStatDuration(ticketStats?.avgCloseMs, t),
+          },
+          {
+            label: t('tickets.statsAvgRating'),
+            value:
+              loading || ticketStats?.avgRating == null
+                ? loading
+                  ? '…'
+                  : '—'
+                : ticketStats.avgRating.toFixed(1),
+          },
         ]}
       />
       {toastNode}

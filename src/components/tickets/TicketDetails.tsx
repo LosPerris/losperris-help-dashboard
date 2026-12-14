@@ -187,6 +187,9 @@ export function TicketDetailsModal({
     >
       {ticket && (
         <dl className="divide-y divide-white/[0.06]">
+          <Row label={t('tickets.rowSubject')}>
+            {ticket.subject || <span className="text-[var(--lp-muted)]">{t('tickets.noSubject')}</span>}
+          </Row>
           <Row label={t('tickets.rowStatus')}>
             <TicketStatusBadge status={ticket.status} />
           </Row>

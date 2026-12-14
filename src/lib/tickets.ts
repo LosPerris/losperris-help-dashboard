@@ -11,6 +11,15 @@ const PANEL_PREFIXES = ['ticket_panel_', 'ticket_config_'] as const;
 
 const TEXT_CHANNEL_TYPES = new Set([0, 5]);
 
+export type PanelQuestionStyle = 'short' | 'paragraph';
+
+export type PanelQuestion = {
+  id: string;
+  label: string;
+  style: PanelQuestionStyle;
+  required?: boolean;
+};
+
 export type PanelConfig = {
   rol_staff1?: string;
   rol_staff2?: string | null;
@@ -25,6 +34,20 @@ export type PanelConfig = {
   transcript_dm_owner?: boolean;
   canal_panel_id?: string;
   canal_panel_nombre?: string;
+  /** Aviso/cierre automático por inactividad (default false). */
+  idle_enabled?: boolean;
+  idle_warn_hours?: number;
+  idle_close_hours?: number;
+  /** Preguntas al abrir ticket (máx. 5). */
+  questions?: PanelQuestion[];
+};
+
+export type TicketStats = {
+  openCount: number;
+  closedCount: number;
+  avgClaimMs: number | null;
+  avgCloseMs: number | null;
+  avgRating: number | null;
 };
 
 export type Panel = { messageId: string; config: PanelConfig };
@@ -96,12 +119,39 @@ function optionalId(value: unknown): string | null {
   return s || null;
 }
 
+function clampInt(value: unknown, min: number, max: number, fallback: number): number {
+  const n = typeof value === 'number' ? value : parseInt(String(value ?? ''), 10);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(n)));
+}
+
+export function normalizePanelQuestions(input: unknown): PanelQuestion[] | undefined {
+  if (!Array.isArray(input)) return undefined;
+  const out: PanelQuestion[] = [];
+  for (const item of input) {
+    if (out.length >= 5) break;
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const raw = item as Record<string, unknown>;
+    const label = String(raw.label ?? '').trim();
+    if (!label) continue;
+    const idRaw = String(raw.id ?? '').trim();
+    const id = idRaw || `q_${out.length + 1}`;
+    const style: PanelQuestionStyle = raw.style === 'paragraph' ? 'paragraph' : 'short';
+    out.push({ id, label: label.slice(0, 200), style, required: Boolean(raw.required) });
+  }
+  return out.length ? out : undefined;
+}
+
 export function normalizePanelConfig(
   input: Record<string, unknown>,
   channel?: { id: string; name: string }
 ): PanelConfig {
   const color = String(input.color_embed || DEFAULT_PANEL_COLOR).trim();
   const hex = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test(color) ? color : DEFAULT_PANEL_COLOR;
+  const idle_warn_hours = clampInt(input.idle_warn_hours, 1, 168, 24);
+  let idle_close_hours = clampInt(input.idle_close_hours, 1, 168, 48);
+  if (idle_close_hours < idle_warn_hours) idle_close_hours = idle_warn_hours;
+  const questions = normalizePanelQuestions(input.questions);
   return {
     rol_staff1: String(input.rol_staff1 || '').trim(),
     rol_staff2: optionalId(input.rol_staff2),
@@ -113,7 +163,24 @@ export function normalizePanelConfig(
     transcript_dm_owner: input.transcript_dm_owner !== false,
     canal_panel_id: channel?.id || optionalId(input.canal_panel_id) || undefined,
     canal_panel_nombre: channel?.name || optionalId(input.canal_panel_nombre) || undefined,
+    idle_enabled: Boolean(input.idle_enabled),
+    idle_warn_hours,
+    idle_close_hours,
+    ...(questions ? { questions } : {}),
   };
+}
+
+/** Duración legible para métricas del listado de tickets (ms → h/min o días). */
+export function formatTicketStatDuration(
+  ms: number | null | undefined,
+  t: (key: string, vars?: Record<string, string | number>) => string
+): string {
+  if (ms == null || !Number.isFinite(ms) || ms < 0) return '—';
+  const min = Math.round(ms / 60000);
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 48) return `${h} h`;
+  return t('tickets.days', { n: Math.floor(h / 24) });
 }
 
 /** Comprueba que roles y canal de logs existen en este servidor. */

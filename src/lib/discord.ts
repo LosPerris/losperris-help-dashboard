@@ -329,6 +329,32 @@ export async function fetchGuildMemberProfile(
   }
 }
 
+/** Returns ban row or null if the user is not banned. */
+export async function fetchGuildBan(
+  guildId: string,
+  userId: string
+): Promise<{ user?: { id: string; username?: string }; reason?: string | null } | null> {
+  try {
+    return (await discordFetch(
+      `/guilds/${guildId}/bans/${userId}`,
+      botToken(),
+      true
+    )) as { user?: { id: string; username?: string }; reason?: string | null };
+  } catch (e: unknown) {
+    if (e instanceof DiscordApiError && e.status === 404) return null;
+    throw e;
+  }
+}
+
+export async function removeGuildBan(guildId: string, userId: string, reason?: string) {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (reason) headers['X-Audit-Log-Reason'] = encodeURIComponent(reason.slice(0, 512));
+  await discordFetch(`/guilds/${guildId}/bans/${userId}`, botToken(), true, 2, {
+    method: 'DELETE',
+    headers,
+  });
+}
+
 export function hasManageGuild(permissions: string): boolean {
   try {
     const perms = BigInt(permissions);

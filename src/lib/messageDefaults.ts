@@ -60,6 +60,16 @@ const ES: Record<string, DefaultText> = {
     desc: 'Para acceder al servidor completo, por favor completa la verificación de seguridad haciendo clic en el botón de abajo.',
     footer: 'Protección por {{provider}}',
   },
+  welcome: {
+    title: '👋 ¡Bienvenid@!',
+    desc: '¡Bienvenid@ a **{{server}}**, {{mention}}! 🎉',
+    footer: '',
+  },
+  goodbye: {
+    title: '👋 Hasta pronto',
+    desc: '¡Adiós {{mention}}! Te extrañaremos 😢',
+    footer: '',
+  },
   ticket_welcome: {
     title: '🎫 Ticket: {{asunto}}',
     desc: '¡Hola {{user}}! 👋\n\nGracias por abrir este ticket. Nuestro equipo de **Soporte** ha sido notificado y te atenderá a la brevedad posible.\n\n> 💡 **Mientras esperas:**\n> Intenta aportar toda la información adicional posible (fotos, pruebas o enlaces) para agilizar tu caso.\n\n📝 **Tu descripción del problema:**\n>>> {{descripcion}}',
@@ -137,6 +147,16 @@ const EN: Record<string, DefaultText> = {
     title: '🛡️ Verification Required',
     desc: 'To access the full server, please complete the security verification by clicking the button below.',
     footer: 'Protected by {{provider}}',
+  },
+  welcome: {
+    title: '👋 Welcome!',
+    desc: 'Welcome to **{{server}}**, {{mention}}! 🎉',
+    footer: '',
+  },
+  goodbye: {
+    title: '👋 Goodbye',
+    desc: 'Sad to see you go, {{mention}}! 😢',
+    footer: '',
   },
   ticket_welcome: {
     title: '🎫 Ticket: {{asunto}}',

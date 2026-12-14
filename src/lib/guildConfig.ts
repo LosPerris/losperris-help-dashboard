@@ -94,10 +94,21 @@ export const BOOLEAN_SETTINGS = [
   'unwarn_public',
   'unwarn_dm',
   'unban_public',
+  'applications_enabled',
   'mod_public_default',
   'antispam_enabled',
   'autorole_enabled',
   'autorole_skip_bots',
+  'selfrole_enabled',
+  'selfrole_exclusive',
+  'suggestions_enabled',
+  'raid_enabled',
+  'raid_kick',
+  'welcome_enabled',
+  'welcome_dm',
+  'welcome_as_embed',
+  'goodbye_enabled',
+  'goodbye_as_embed',
   'transcript_show_avatars',
   'transcript_show_timestamps',
   'transcript_show_ids',
@@ -119,6 +130,9 @@ export const INTEGER_SETTINGS: Record<string, { min: number; max: number; defaul
   antispam_mute_duration_ms: { min: 60000, max: 3600000, default: 300000, scale: 'minutes' },
   autorole_min_account_days: { min: 0, max: 365, default: 0 },
   autorole_delay_seconds: { min: 0, max: 600, default: 0 },
+  raid_join_threshold: { min: 3, max: 50, default: 10 },
+  raid_window_seconds: { min: 5, max: 120, default: 15, scale: 'seconds' },
+  raid_lockdown_minutes: { min: 1, max: 1440, default: 10, scale: 'minutes' },
 };
 
 export const CHANNEL_SETTINGS = [
@@ -132,6 +146,11 @@ export const CHANNEL_SETTINGS = [
   'temp_voice_trigger',
   'temp_voice_category',
   'verification_channel',
+  'applications_channel',
+  'welcome_channel',
+  'goodbye_channel',
+  'suggestions_channel',
+  'selfrole_channel',
 ] as const;
 
 export const COLOR_SETTINGS = [
@@ -154,6 +173,8 @@ export const COLOR_SETTINGS = [
   'ticket_paused_color',
   'ticket_resumed_color',
   'ticket_closing_color',
+  'welcome_color',
+  'goodbye_color',
 ] as const;
 
 export const STRING_SETTINGS = [
@@ -184,6 +205,10 @@ export const STRING_SETTINGS = [
   'auto_ban_public',
   'verification_title',
   'verification_desc',
+  'welcome_title',
+  'welcome_desc',
+  'goodbye_title',
+  'goodbye_desc',
   'ticket_welcome_title',
   'ticket_welcome_desc',
   ...TICKET_NOTICE_PREFIXES.flatMap((p) => [`${p}_title`, `${p}_desc`]),
@@ -192,6 +217,10 @@ export const STRING_SETTINGS = [
   'verification_remove_role',
   'verification_message_id',
   'autorole_role',
+  'applications_role',
+  'selfrole_panel_title',
+  'selfrole_panel_desc',
+  'raid_action',
   'tts_default_voice',
   /** Tema HTML de transcripts: dark | light | midnight | amoled (+ legacy discord/brand) */
   'transcript_theme',
@@ -247,6 +276,8 @@ export const EMBED_COLOR_DEFAULTS: Record<string, string> = {
   ticket_paused_color: '#b1443f',
   ticket_resumed_color: '#00ff00',
   ticket_closing_color: '#ff0000',
+  welcome_color: '#57f287',
+  goodbye_color: '#1abc9c',
 };
 
 export const EMBED_EDITOR_FIELDS = [
@@ -460,6 +491,21 @@ export const DEFAULTS: Record<string, unknown> = {
   transcript_save_images: false,
   transcript_footer: 'LosPerris Help · {number} mensaje{s}',
   transcript_title: '',
+  welcome_enabled: false,
+  welcome_dm: false,
+  welcome_as_embed: true,
+  goodbye_enabled: false,
+  goodbye_as_embed: true,
+  selfrole_enabled: false,
+  selfrole_exclusive: false,
+  selfrole_roles: [],
+  suggestions_enabled: false,
+  raid_enabled: false,
+  raid_join_threshold: 10,
+  raid_window_seconds: 15,
+  raid_lockdown_minutes: 10,
+  raid_action: 'lockdown',
+  raid_kick: false,
   ...EMBED_COLOR_DEFAULTS,
   ...Object.fromEntries(
     MESSAGE_STYLE_BOOLEANS.map((k) => {

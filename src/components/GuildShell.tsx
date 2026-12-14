@@ -20,12 +20,16 @@ const TITLE_KEYS: Record<string, string> = {
   moderation: 'titles.moderation',
   warn: 'titles.warn',
   antispam: 'titles.antispam',
+  raid: 'titles.raid',
   logs: 'titles.logs',
   custom: 'titles.custom',
   tickets: 'titles.tickets',
   transcripts: 'titles.transcripts',
   verification: 'titles.verification',
   autorole: 'titles.autorole',
+  selfroles: 'titles.selfroles',
+  suggestions: 'titles.suggestions',
+  welcome: 'titles.welcome',
   confessions: 'titles.confessions',
   tts: 'titles.tts',
   tempvoice: 'titles.tempvoice',
@@ -33,6 +37,8 @@ const TITLE_KEYS: Record<string, string> = {
   templates: 'titles.templates',
   invites: 'titles.invites',
   changelog: 'titles.changelog',
+  appeals: 'titles.appeals',
+  applications: 'titles.applications',
 };
 
 function GuildShellInner({

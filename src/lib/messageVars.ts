@@ -557,6 +557,8 @@ export const MESSAGE_TYPE_VARS: Record<string, MessageTypeVars> = {
   auto_ban: { text: [...MOD_TEXT, 'reason', 'count', 'threshold'], icons: MOD_ICONS },
   auto_ban_public: { text: [...MOD_TEXT, 'reason', 'count', 'threshold'], icons: MOD_ICONS },
   verification: { text: ['guild', 'guild_id'], icons: ['icon_server', ...BUILTIN_ICONS] },
+  welcome: { text: ['user', 'user_tag', 'user_id', 'server', 'member_count', 'mention'], icons: ['icon_server', ...BUILTIN_ICONS] },
+  goodbye: { text: ['user', 'user_tag', 'user_id', 'server', 'member_count', 'mention'], icons: ['icon_server', ...BUILTIN_ICONS] },
   ticket_welcome: { text: [...TICKET_TEXT, 'asunto', 'descripcion'], icons: TICKET_ICONS },
   ticket_claimed: { text: [...TICKET_TEXT, ...TICKET_STAFF_TEXT], icons: [...TICKET_ICONS, ...TICKET_STAFF_ICONS] },
   ticket_claimed_dm: { text: [...TICKET_TEXT, ...TICKET_STAFF_TEXT], icons: [...TICKET_ICONS, ...TICKET_STAFF_ICONS] },
@@ -614,6 +616,8 @@ export const MESSAGE_TYPE_RECOMMENDED: Record<string, MessageTypeVars> = {
   auto_ban: { text: ['guild', 'threshold', 'count', 'reason'], icons: ['icon_server', 'icon_user'] },
   auto_ban_public: { text: ['user', 'threshold', 'count', 'reason'], icons: ['icon_user', 'icon_server'] },
   verification: { text: ['guild'], icons: ['icon_server'] },
+  welcome: { text: ['mention', 'user', 'server', 'member_count'], icons: ['icon_server'] },
+  goodbye: { text: ['mention', 'user', 'server', 'member_count'], icons: ['icon_server'] },
   ticket_welcome: {
     text: ['user', 'asunto', 'descripcion', 'staff_role', 'channel'],
     icons: ['icon_user', 'icon_server', 'icon_staff_role'],

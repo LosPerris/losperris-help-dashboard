@@ -49,7 +49,10 @@ const SECTIONS: NavSection[] = [
       { href: '/moderation', labelKey: 'nav.sanctions', icon: 'badge' },
       { href: '/warn', labelKey: 'nav.warns', icon: 'alert' },
       { href: '/antispam', labelKey: 'nav.antispam', icon: 'ban' },
+      { href: '/raid', labelKey: 'nav.raid', icon: 'lock' },
       { href: '/logs', labelKey: 'nav.logs', icon: 'clipboard' },
+      { href: '/appeals', labelKey: 'nav.appeals', icon: 'chat' },
+      { href: '/applications', labelKey: 'nav.applications', icon: 'users' },
     ],
   },
   {
@@ -66,6 +69,9 @@ const SECTIONS: NavSection[] = [
     titleKey: 'nav.community',
     items: [
       { href: '/autorole', labelKey: 'nav.autorole', icon: 'users' },
+      { href: '/selfroles', labelKey: 'nav.selfroles', icon: 'badge' },
+      { href: '/suggestions', labelKey: 'nav.suggestions', icon: 'list' },
+      { href: '/welcome', labelKey: 'nav.welcome', icon: 'spark' },
       { href: '/confessions', labelKey: 'nav.confessions', icon: 'chat' },
       { href: '/tempvoice', labelKey: 'nav.tempvoice', icon: 'mic' },
       { href: '/tts', labelKey: 'nav.tts', icon: 'volume' },

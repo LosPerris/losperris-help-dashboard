@@ -17,6 +17,7 @@ const ALLOWED = new Set<string>([
   ...CHANNEL_SETTINGS,
   ...STRING_SETTINGS,
   ...LOG_TOGGLES,
+  'selfrole_roles',
 ]);
 
 const COLOR_SET = new Set<string>(COLOR_SETTINGS);
@@ -26,6 +27,7 @@ const SNOWFLAKE_STRINGS = new Set([
   'verification_remove_role',
   'verification_message_id',
   'autorole_role',
+  'applications_role',
 ]);
 const VOICES = new Set<string>(TTS_VOICES.map((v) => v.id));
 
@@ -143,6 +145,36 @@ export function buildSettingsPatch(
     if (key === 'tts_default_voice') {
       if (typeof value !== 'string' || !VOICES.has(value)) return { error: 'Invalid voice' };
       patch[key] = value;
+      continue;
+    }
+
+    if (key === 'raid_action') {
+      if (value !== 'lockdown' && value !== 'alert') return { error: 'Invalid raid action' };
+      patch[key] = value;
+      continue;
+    }
+
+    if (key === 'selfrole_roles') {
+      let list: unknown = value;
+      if (typeof value === 'string') {
+        try {
+          list = JSON.parse(value);
+        } catch {
+          return { error: 'Invalid selfrole_roles JSON' };
+        }
+      }
+      if (!Array.isArray(list)) return { error: 'selfrole_roles must be an array' };
+      if (list.length > 25) return { error: 'Max 25 self roles' };
+      const cleaned: { id: string; label: string; emoji?: string }[] = [];
+      for (const item of list) {
+        if (!item || typeof item !== 'object') continue;
+        const id = String((item as { id?: string }).id || '').trim();
+        const label = String((item as { label?: string }).label || '').trim();
+        if (!/^\d{17,20}$/.test(id) || !label) continue;
+        const emoji = String((item as { emoji?: string }).emoji || '').trim();
+        cleaned.push({ id, label: label.slice(0, 80), ...(emoji ? { emoji: emoji.slice(0, 32) } : {}) });
+      }
+      patch[key] = cleaned;
       continue;
     }
 

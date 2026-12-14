@@ -27,6 +27,7 @@ import {
   normalizePanelConfig,
   panelKey,
   validatePanelRefs,
+  type TicketStats,
   type TicketSummary,
 } from '@/lib/tickets';
 
@@ -35,8 +36,10 @@ type Ctx = { params: Promise<{ id: string }> };
 const TICKET_COLUMNS = 'ticket_id, channel_id, user_id, created_at';
 const ARCHIVE_COLUMNS =
   'channel_id, channel_name, subject, owner_id, claimed_by_id, closed_by_id, closed_by_is_owner, close_reason, open_time, close_time, rating, transcript_url';
+const ARCHIVE_STATS_COLUMNS = 'claimed_by_id, open_time, close_time, rating, claimed_at';
 const LIST_LIMIT = 25;
 const MAX_PEOPLE = 3;
+const STATS_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
 function toMs(raw: unknown): number | null {
   const n = typeof raw === 'string' ? Number(raw) : (raw as number);
@@ -66,6 +69,46 @@ function readConfig(body: unknown): Record<string, unknown> | null {
   return config as Record<string, unknown>;
 }
 
+function avg(nums: number[]): number | null {
+  if (!nums.length) return null;
+  return nums.reduce((s, n) => s + n, 0) / nums.length;
+}
+
+type ArchiveStatsRow = {
+  claimed_by_id: string | null;
+  open_time: unknown;
+  close_time: unknown;
+  rating: number | null;
+  claimed_at?: unknown;
+};
+
+function computeTicketStats(openCount: number, archives: ArchiveStatsRow[]): TicketStats {
+  const closeDurations: number[] = [];
+  const claimDurations: number[] = [];
+  const ratings: number[] = [];
+
+  for (const row of archives) {
+    const open = toMs(row.open_time);
+    const close = toMs(row.close_time);
+    if (open && close && close >= open) closeDurations.push(close - open);
+
+    const claimedAt = toMs(row.claimed_at);
+    if (row.claimed_by_id && open && claimedAt && claimedAt >= open) {
+      claimDurations.push(claimedAt - open);
+    }
+
+    if (typeof row.rating === 'number' && row.rating > 0) ratings.push(row.rating);
+  }
+
+  return {
+    openCount,
+    closedCount: archives.length,
+    avgClaimMs: avg(claimDurations),
+    avgCloseMs: avg(closeDurations),
+    avgRating: avg(ratings),
+  };
+}
+
 export async function GET(req: NextRequest, ctx: Ctx) {
   const { id } = await ctx.params;
   const access = await assertGuildAccess(id);
@@ -76,7 +119,8 @@ export async function GET(req: NextRequest, ctx: Ctx) {
 
   try {
     const db = getSupabase();
-    const [settings, open, archived] = await Promise.all([
+    const statsSince = Date.now() - STATS_WINDOW_MS;
+    const [settings, open, archived, openCountRes, archiveStatsRes] = await Promise.all([
       getGuildSettings(id),
       db
         .from('tickets')
@@ -90,10 +134,31 @@ export async function GET(req: NextRequest, ctx: Ctx) {
         .eq('guild_id', id)
         .order('close_time', { ascending: false })
         .limit(LIST_LIMIT),
+      db.from('tickets').select('ticket_id', { count: 'exact', head: true }).eq('guild_id', id),
+      db
+        .from('ticket_archives')
+        .select(ARCHIVE_STATS_COLUMNS)
+        .eq('guild_id', id)
+        .gte('close_time', statsSince),
     ]);
 
     if (open.error) console.error('tickets list', open.error.message);
     if (archived.error) console.error('ticket archives list', archived.error.message);
+    if (openCountRes.error) console.error('tickets open count', openCountRes.error.message);
+
+    let archiveStatsRows: ArchiveStatsRow[] = [];
+    if (archiveStatsRes.error) {
+      // `claimed_at` puede no existir aún en todos los despliegues.
+      const fallback = await db
+        .from('ticket_archives')
+        .select('claimed_by_id, open_time, close_time, rating')
+        .eq('guild_id', id)
+        .gte('close_time', statsSince);
+      if (fallback.error) console.error('ticket archives stats', fallback.error.message);
+      else archiveStatsRows = (fallback.data || []) as ArchiveStatsRow[];
+    } else {
+      archiveStatsRows = (archiveStatsRes.data || []) as ArchiveStatsRow[];
+    }
 
     const openTickets: TicketSummary[] = (open.data || [])
       .filter((t) => isSnowflake(String(t.channel_id || '')))
@@ -137,10 +202,14 @@ export async function GET(req: NextRequest, ctx: Ctx) {
         transcriptUrl: str(a.transcript_url),
       }));
 
+    const openCount = openCountRes.error ? openTickets.length : (openCountRes.count ?? openTickets.length);
+    const stats = computeTicketStats(openCount, archiveStatsRows);
+
     return NextResponse.json({
       panels: listPanels(settings),
       tickets: [...openTickets, ...closedTickets],
       maxPanels: MAX_PANELS,
+      stats,
     });
   } catch (e: unknown) {
     return apiFailure(e, 'tickets get');

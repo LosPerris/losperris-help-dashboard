@@ -33,6 +33,12 @@ function ChangelogInner() {
   const t = useT();
   const entries = [
     {
+      date: t('changelog.e0date'),
+      title: t('changelog.e0title'),
+      bot: splitItems(t('changelog.e0bot')),
+      panel: splitItems(t('changelog.e0panel')),
+    },
+    {
       date: t('changelog.e1date'),
       title: t('changelog.e1title'),
       bot: splitItems(t('changelog.e1bot')),
